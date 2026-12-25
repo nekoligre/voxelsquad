@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.4</title>
+  <title>Voxel Squad 4 Teams - v8.5</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.4</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.5</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -408,6 +408,7 @@
     <div class="pause-row"><button class="btn" id="resume-btn">Seguir</button><button class="btn sec" id="quit-btn">Salir al menú</button></div>
     <div id="pause-opts">
       <label><input type="checkbox" id="sound-check" checked /> Sonido</label>
+      <label><input type="checkbox" id="music-check" checked /> Música</label>
       <label>Gráficos <select id="quality-select-2">
         <option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option>
       </select></label>
@@ -484,7 +485,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.4';
+    const GAME_VERSION = '8.5';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -977,6 +978,137 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return true;
       }
     };
+    // ---------- v8.5: MÚSICA DE FONDO ----------
+    // Sintetizada al vuelo, en La menor a 124 ppm, con capas que entran según lo que pasa: calma (los dos primeros
+    // compases y con tu escuadrón caído), normal, combate (si te dan o das, o hay rivales a tiro; baja con dos compases
+    // de margen) y muerte súbita (136 ppm, progresión tensa y subida cada 4 compases). Los cambios entran al empezar
+    // compás. Pasa por el mismo compresor que los efectos, así que los golpes fuertes la bajan un poco. Programador con
+    // margen de 0,25 s (setInterval de 40 ms) sobre el reloj de audio. Suena mientras haya partida; en la pausa, más baja.
+    let musicOn = (() => { try { return localStorage.getItem('vxsq_musica') !== '0'; } catch (e) { return true; } })();
+    let musicOut = null, musicBassF = null, musicPadF = null, musicLeadF = null, musicDelay = null, musicVolT = -1;
+    let musicNext = 0, musicStep = 0, musicBar = 0, musicLevel = 0, musicCalm = 0, musicWasActive = false;
+    const MUSIC_VOL = 0.2;
+    const M_CHORDS = { Am: [[57, 60, 64], 45], F: [[53, 57, 60], 41], C: [[55, 60, 64], 36], G: [[55, 59, 62], 43], Dm: [[53, 57, 62], 38], E: [[56, 59, 64], 40] };
+    const M_SONG = { A: ['Am', 'F', 'C', 'G'], B: ['Dm', 'Am', 'F', 'E'], T: ['Am', 'F', 'Dm', 'E'] };
+    const M_FORM = ['A', 'A', 'B', 'A'];   // 16 compases y vuelta a empezar
+    const M_LEAD = {   // melodía de combate: [paso, nota MIDI, duración en pasos de semicorchea] por acorde
+      Am: [[0, 76, 3], [3, 81, 3], [6, 79, 2], [8, 76, 2], [10, 74, 2], [12, 76, 4]],
+      F:  [[0, 72, 3], [3, 77, 3], [6, 76, 2], [8, 72, 2], [10, 69, 2], [12, 72, 4]],
+      C:  [[0, 76, 3], [3, 79, 3], [6, 84, 2], [8, 83, 2], [10, 79, 2], [12, 76, 4]],
+      G:  [[0, 74, 3], [3, 79, 3], [6, 83, 2], [8, 81, 2], [10, 79, 2], [12, 74, 4]],
+      Dm: [[0, 77, 3], [3, 81, 3], [6, 86, 2], [8, 84, 2], [10, 81, 2], [12, 77, 4]],
+      E:  [[0, 76, 3], [3, 80, 3], [6, 83, 4], [11, 80, 2], [13, 76, 2], [15, 74, 1]]
+    };
+    const M_ARP = [0, 1, 2, 3, 2, 1];
+    const musicSpb = lvl => 60 / (lvl >= 3 ? 136 : 124) / 4;   // segundos por semicorchea
+    function musicBuild() {
+      const ctx = sfxOut(); if (!ctx) return null;
+      if (musicOut && musicOut.context === ctx) return ctx;
+      musicOut = ctx.createGain(); musicOut.gain.value = 0; musicOut.connect(sfxBus); musicVolT = -1;
+      const lp = f => { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.Q.value = 0.8; n.connect(musicOut); return n; };
+      musicBassF = lp(700); musicPadF = lp(1200); musicLeadF = lp(2600);
+      musicDelay = ctx.createDelay(1.5); musicDelay.delayTime.value = musicSpb(1) * 3;
+      const fb = ctx.createGain(), wet = ctx.createGain(); fb.gain.value = 0.32; wet.gain.value = 0.24;
+      musicLeadF.connect(musicDelay); musicDelay.connect(fb); fb.connect(musicDelay); musicDelay.connect(wet); wet.connect(musicOut);
+      return ctx;
+    }
+    function musicVol(ctx, target) {
+      if (Math.abs(target - musicVolT) < 0.001) return;
+      musicOut.gain.setTargetAtTime(target, ctx.currentTime, target > musicVolT ? 0.4 : 0.15); musicVolT = target;
+    }
+    function musicTargetLevel() {
+      if (suddenDeath) return 3;
+      if (musicBar < 2) return 0;
+      const me = sfxMe(); if (me && !teamAlive(me)) return 0;
+      const c = audioCtx, recent = k => c && sfxLast[k] != null && c.currentTime - sfxLast[k] < 5 && c.currentTime >= sfxLast[k];
+      if (rangeHot || recent('hitIn') || recent('hitOut') || recent('killMine') || recent('killMe')) return 2;
+      return 1;
+    }
+    // Filtros y retardo según el nivel, al empezar compás
+    function musicApplyLevel(ctx, t, lvl) {
+      musicBassF.frequency.setTargetAtTime([420, 700, 1100, 1400][lvl], t, 0.2);
+      musicPadF.frequency.setTargetAtTime([900, 1200, 1700, 2000][lvl], t, 0.3);
+      musicDelay.delayTime.setValueAtTime(musicSpb(lvl) * 3, t);
+    }
+    function mPad(ctx, t, chord, dur, peak) {
+      for (const n of chord) for (const det of [-7, 7]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = 0;
+        o.type = 'sawtooth'; o.frequency.value = NOTE(n); o.detune.value = det;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + Math.min(0.35, dur * 0.3));
+        g.gain.setValueAtTime(peak, t + dur * 0.85); g.gain.linearRampToValueAtTime(0, t + dur);
+        o.connect(g); g.connect(musicPadF); o.start(t); o.stop(t + dur + 0.05);
+      }
+    }
+    function mLead(ctx, t, n, dur, peak) {
+      const g = ctx.createGain(); g.gain.value = 0; g.connect(musicLeadF);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.012);
+      g.gain.setValueAtTime(peak * 0.8, t + Math.max(0.02, dur - 0.06)); g.gain.linearRampToValueAtTime(0, t + dur);
+      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 0; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(9, t + Math.min(dur, 0.25));
+      lfo.connect(lg);
+      for (const [type, k, v] of [['square', 0, 1], ['triangle', -12, 0.8]]) {
+        const o = ctx.createOscillator(), og = ctx.createGain(); og.gain.value = v;
+        o.type = type; o.frequency.value = NOTE(n + k); lg.connect(o.detune);
+        o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05);
+      }
+      lfo.start(t); lfo.stop(t + dur + 0.05);
+    }
+    // Un paso (semicorchea) de la canción
+    function musicStepAt(ctx, t, step, bar, lvl) {
+      const sec = lvl >= 3 ? 'T' : M_FORM[Math.floor(bar / 4) % M_FORM.length], name = M_SONG[sec][bar % 4];
+      const [chord, root] = M_CHORDS[name], spb = musicSpb(lvl), O = musicOut;
+      if (step === 0) mPad(ctx, t, chord, spb * 16, [0.034, 0.024, 0.016, 0.016][lvl]);
+      // batería
+      const kick = lvl === 0 ? false : lvl === 1 ? step === 0 || step === 8 || (step === 10 && bar % 2) : step % 4 === 0 || (lvl === 3 && step === 14);
+      if (kick) { sfxTone(ctx, O, t, 'sine', 155, 42, 0.2, 0.42, 0.002); sfxHiss(ctx, O, t, 0.012, 'highpass', 3000, 3000, 0.06); }
+      if (lvl >= 1 && (step === 4 || step === 12)) { sfxHiss(ctx, O, t, 0.14, 'bandpass', 1900, 1200, 0.17, 0.8); sfxTone(ctx, O, t, 'triangle', 190, 140, 0.08, 0.09); }
+      if (lvl >= 2 && step === 7) sfxHiss(ctx, O, t, 0.06, 'bandpass', 1900, 1500, 0.04, 0.8);
+      if (lvl === 3 && bar % 4 === 3 && step >= 13) sfxHiss(ctx, O, t, 0.07, 'bandpass', 2000, 1500, 0.06 + (step - 13) * 0.03, 0.8);
+      const hat = lvl === 0 ? step % 4 === 2 : lvl === 1 ? step % 2 === 0 : true;
+      if (hat) sfxHiss(ctx, O, t, step === 14 && lvl >= 2 ? 0.12 : 0.03, 'highpass', 7500, 7500, (step % 4 === 2 ? 0.055 : 0.03) * (lvl === 0 ? 0.6 : 1));
+      if (lvl === 3 && bar % 4 === 3 && step === 0) sfxHiss(ctx, O, t, spb * 16, 'bandpass', 400, 4000, 0.05, 1.2, spb * 14);   // subida
+      // bajo
+      const bassSteps = lvl === 0 ? [0, 8] : lvl === 1 ? [0, 3, 6, 8, 11, 14] : lvl === 2 ? [0, 2, 4, 6, 8, 10, 12, 14] : null;
+      if (bassSteps ? bassSteps.includes(step) : true) {
+        const up = lvl === 1 ? step === 6 || step === 14 : lvl === 2 ? step % 4 === 2 : lvl === 3 ? step % 2 === 1 : false;
+        const f = NOTE(root + 12 + (up ? 12 : 0)), d = spb * (lvl === 0 ? 6 : lvl === 3 ? 0.9 : 1.6);
+        sfxTone(ctx, musicBassF, t, 'sawtooth', f, f, d, [0.09, 0.11, 0.11, 0.1][lvl], 0.005);
+        sfxTone(ctx, O, t, 'sine', f / 2, f / 2, d, [0.12, 0.13, 0.12, 0.11][lvl], 0.005);
+      }
+      // arpegio
+      const arpOn = lvl === 0 ? step % 4 === 0 : lvl === 1 ? step % 2 === 0 : true;
+      if (arpOn) {
+        const tones = [chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[0] + 24], k = lvl >= 2 ? step : step >> 1;
+        const f = NOTE(tones[M_ARP[k % M_ARP.length]]);
+        sfxTone(ctx, musicLeadF, t, 'square', f, f, spb * 1.6, [0.02, 0.026, 0.022, 0.022][lvl], 0.003);
+      }
+      // melodía en combate y muerte súbita
+      if (lvl >= 2) for (const [st, n, len] of M_LEAD[name]) if (st === step) mLead(ctx, t, n, spb * len, 0.045);
+    }
+    function musicTick() {
+      try {
+        if (window.__musicHold) return;   // pruebas: grabar la música sin que el programador toque nada
+        const want = gameActive && musicOn && !soundMuted && !audioBroken && !document.hidden;
+        if (gameActive && !musicWasActive) { musicBar = 0; musicStep = 0; musicLevel = 0; musicCalm = 0; musicNext = 0; }   // partida nueva
+        musicWasActive = gameActive;
+        if (!musicOut || !audioCtx || musicOut.context !== audioCtx) { if (!want || !musicBuild()) return; }
+        const ctx = audioCtx;
+        musicVol(ctx, want ? MUSIC_VOL * (userPaused ? 0.4 : 1) : 0);
+        if (!want) { musicNext = 0; return; }
+        if (musicNext < ctx.currentTime - 0.05) musicNext = ctx.currentTime + 0.06;   // se quedó atrás (pestaña oculta, tirón): sigue desde ya
+        while (musicNext < ctx.currentTime + 0.25) {
+          if (musicStep === 0) {
+            const lv = musicTargetLevel();
+            if (lv >= musicLevel) { musicLevel = lv; musicCalm = 0; } else if (++musicCalm >= 2) { musicLevel = lv; musicCalm = 0; }
+            musicApplyLevel(ctx, musicNext, musicLevel);
+          }
+          musicStepAt(ctx, musicNext, musicStep, musicBar, musicLevel);
+          musicNext += musicSpb(musicLevel);
+          if (++musicStep >= 16) { musicStep = 0; musicBar++; }
+        }
+      } catch (e) { sfxErrs++; window.__sfxErr = String(e && e.stack || e); }
+    }
+    if (!SIM) setInterval(musicTick, 40);
+
     function sfxClock() {   // tic en los últimos 10 segundos (más agudo en los 3 últimos)
       if (!gameActive || AI_ONLY || !(timeLeft > 0) || timeLeft > 10) { sfxTicSec = -1; return; }
       const sec = Math.ceil(timeLeft);
@@ -3397,7 +3529,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const rangeFill = new THREE.Mesh(new THREE.CircleGeometry(1, 48), rangeFillMat);
     for (const m of [rangeFill, rangeRing, rangeRingX]) { m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); }
     rangeFill.renderOrder = 2; rangeRing.renderOrder = 3; rangeRingX.renderOrder = 4;
-    let rangeR = 0, rangeGeoN = null, rangeGeoH = null;
+    let rangeR = 0, rangeGeoN = null, rangeGeoH = null, rangeHot = false;
     const rangeWhite = new THREE.Color(0xffffff);
     function dashedRingGeo(R, w) {
       const n = Math.max(24, Math.round(R * 2 * Math.PI / 0.9)), pos = [], idx = [], steps = 3;
@@ -3416,7 +3548,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let cx = 0, cz = 0, n = 0;
       if (gameActive && t && inGame(t) && !(t.wipeT > 0)) for (const u of t.units) if (u.alive && !u.dying) { cx += u.x; cz += u.z; n++; }
       rangeRing.visible = rangeRingX.visible = rangeFill.visible = n > 0;
-      if (!n) return;
+      if (!n) { rangeHot = false; return; }
       cx /= n; cz /= n;
       const R = t.range * weaponOf(t).range;
       if (Math.abs(R - rangeR) > 0.01) {
@@ -3434,7 +3566,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       const y = Math.max(0, groundAt(cx, cz)) + 0.09;
       rangeRing.position.set(cx, y, cz); rangeRingX.position.set(cx, y, cz); rangeFill.position.set(cx, y - 0.01, cz); rangeFill.scale.set(R, R, 1);
-      rangeRing.geometry = rangeRingX.geometry = hot ? rangeGeoH : rangeGeoN;
+      rangeRing.geometry = rangeRingX.geometry = hot ? rangeGeoH : rangeGeoN; rangeHot = hot;
       const pulse = hot ? 0.5 + 0.5 * Math.sin(now * 0.012) : 0, col = TEAM_META[t.id].hex;
       rangeMat.color.setHex(col); rangeFillMat.color.setHex(col); rangeMatX.color.setHex(col);
       if (hot) { rangeMat.color.lerp(rangeWhite, 0.45 + 0.35 * pulse); rangeFillMat.color.lerp(rangeWhite, 0.25); }
@@ -3598,6 +3730,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         document.getElementById('pause-info').textContent =
           `Quedan ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · vas ${pos}.º con ${myTeam.gems} gemas y ${teamSize(myTeam)} unidades` + (MP ? ' · En multijugador la partida sigue mientras tanto' : '');
         document.getElementById('sound-check').checked = !soundMuted;
+        document.getElementById('music-check').checked = musicOn;
       }
       pauseEl.style.display = on ? 'flex' : 'none';
     }
@@ -3646,6 +3779,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('resume-btn').addEventListener('click', resumeGame);
       document.getElementById('quit-btn').addEventListener('click', () => { if (MP) mpLeave(); else quitMatch(); });
       document.getElementById('sound-check').addEventListener('change', e => { soundMuted = !e.target.checked; });
+      document.getElementById('music-check').addEventListener('change', e => { musicOn = e.target.checked; try { localStorage.setItem('vxsq_musica', musicOn ? '1' : '0'); } catch (er) {} });
       const rt = document.getElementById('rules-toggle'), st = document.getElementById('start-screen');
       rt.addEventListener('click', () => { const open = st.classList.toggle('rules-open'); rt.textContent = open ? 'Ocultar las reglas ▴' : 'Cómo se juega ▾'; });
     }
