@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.0</title>
+  <title>Voxel Squad 4 Teams - v8.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -321,7 +321,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.0</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -461,7 +461,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.0';
+    const GAME_VERSION = '8.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -3189,6 +3189,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function endMatch(reason) {
       gameActive = false; pausedByUpgrade = false; upgradeQueue = [];
       lastResult = buildResult(reason); window.__lastResult = lastResult;
+      mpOnEnd(reason);
       if (SIM) return;
       document.getElementById('upgrade-modal').style.display = 'none';
       document.getElementById('hud').style.display = 'none'; document.getElementById('end-screen').style.display = 'flex';
@@ -3217,7 +3218,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Cada móvil simula la partida entera con la misma semilla. El anfitrión marca el paso: cada 1/30 s manda a todos los mandos
     // de ese paso (los suyos y los que le han llegado) y todos ejecutan step() con ellos. Solo viajan los mandos, no el mapa.
     // Cada 3 s el anfitrión manda también una huella de la partida para detectar si algún móvil se ha desviado.
-    const MP_ORDER = ['blue', 'red', 'amber', 'emerald'], MP_IDLE = { m: [0, 0] }, MP_UPG_SECS = 5, MP_HASH_EVERY = 90, MP_TIMEOUT = 15000;
+    const MP_ORDER = ['blue', 'red', 'amber', 'emerald'], MP_IDLE = { m: [0, 0] }, MP_UPG_SECS = 5, MP_HASH_EVERY = 30, MP_TIMEOUT = 15000, MP_SNAP_CHUNK = 6000;
     const MP_NET = QS.get('red') || 'peer', MP_PREFIX = 'vxsq8-', MP_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
     const mpQ = v => Math.round((+v || 0) * 100) / 100;
     const mpClamp = v => Math.max(-1, Math.min(1, mpQ(v)));
@@ -3269,8 +3270,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       try { return buildArena(seed); } finally { voxLib = lib; mapChoice = mc; }
     }
 
-    // Huella de la partida: azar, posiciones, vida y gemas (bit a bit)
+    // Huella de la partida: azar, posiciones, vida, gemas y (v8.1) el mapa bloque a bloque, bit a bit
     const mpHB = new Float64Array(1), mpHU = new Uint32Array(mpHB.buffer);
+    const mpG32 = new Uint32Array(grid.buffer), mpHp32 = new Uint32Array(gridHp.buffer), mpLy32 = new Uint32Array(lyingAt.buffer);
     function mpHash() {
       let h = rngState >>> 0;
       const mix = v => { mpHB[0] = v === v ? v : 1e300; h = Math.imul(h ^ mpHU[0], 0x9E3779B1) >>> 0; h = Math.imul(h ^ mpHU[1], 0x85EBCA77) >>> 0; };
@@ -3279,6 +3281,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         mix(t.x); mix(t.z); mix(t.gems); mix(t.ulti); mix(t.units.length);
         for (const u of t.units) { mix(u.x); mix(u.z); mix(u.hp); mix(u.alive ? 1 : 0); }
       }
+      let g = 0x811C9DC5;
+      for (const arr of [mpG32, mpHp32, mpLy32]) for (let i = 0; i < arr.length; i++) g = Math.imul(g ^ arr[i], 16777619);
+      mix(g >>> 0);
       return h;
     }
 
@@ -3304,6 +3309,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // Anfitrión: un paso = juntar los mandos, repartirlos y ejecutarlo
     function mpHostTick() {
+      if (MP.snapReq.size) { mpSendSnap([...MP.snapReq]); MP.snapReq.clear(); }
       const i = {};
       i[MP.myId] = Object.assign({ m: mpSample() }, MP.pend); MP.pend = {};
       for (const id of MP.conns.keys()) if (MP.humans.has(id)) { i[id] = Object.assign({ m: MP.inp[id] || [0, 0] }, MP.ev[id] || {}); MP.ev[id] = {}; }
@@ -3314,11 +3320,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       mpRunTick(msg);
     }
     function mpRunTick(msg) {
-      if (!MP.host && msg.h != null && !MP.desync && mpHash() !== msg.h) {
-        MP.desync = true;
-        showBanner('Este móvil se ha desincronizado: lo que ves puede no coincidir con los demás', 4000);
-        if (MP.hostConn) MP.hostConn.send({ t: 'desync', k: msg.k });
-      }
+      if (!MP.host && msg.h != null && !MP.snapWait && mpHash() !== msg.h) mpAskSnap(msg.k);
       if (Array.isArray(msg.x)) for (const id of msg.x) {
         // Un jugador se ha ido: su equipo pasa a la IA (y se le aplican al azar las mejoras que tuviera pendientes)
         if (!MP.humans.delete(id)) continue;
@@ -3339,12 +3341,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       } else {
         mpSendInput(false);
-        // Ejecuta los pasos que hayan llegado (si va atrasado, varios por fotograma hasta ponerse al día)
-        const t0 = performance.now(); let n = 0;
-        while (gameActive && MP.buf.has(MP.tick) && (n < 2 || performance.now() - t0 < 12)) {
-          const m = MP.buf.get(MP.tick); MP.buf.delete(MP.tick); mpRunTick(m); n++;
+        if (MP.snapWait && performance.now() - MP.snapWait > 4000) MP.snapWait = 0;   // no ha llegado: se volverá a pedir
+        if (!MP.snapWait) {
+          // Ejecuta los pasos que hayan llegado (si va atrasado, varios por fotograma hasta ponerse al día)
+          const t0 = performance.now(); let n = 0;
+          while (gameActive && !MP.snapWait && MP.buf.has(MP.tick) && (n < 2 || performance.now() - t0 < 12)) {
+            const m = MP.buf.get(MP.tick); MP.buf.delete(MP.tick); mpRunTick(m); n++;
+          }
+          // v8.1: el anfitrión ha acabado y aquí no, o aquí se ha acabado y el anfitrión sigue: también es un descuadre
+          if (!MP.snapWait && gameActive && MP.fin && MP.tick >= MP.fin.k) mpAskSnap(MP.tick);
+          else if (!MP.snapWait && !gameActive && !MP.fin && MP.buf.size) mpAskSnap(MP.tick);
         }
-        document.getElementById('mp-lag').classList.toggle('on', gameActive && now - MP.lastTickAt > 1500);
+        const lag = document.getElementById('mp-lag');
+        lag.textContent = MP.snapWait ? 'Recuperando la partida…' : 'Esperando al anfitrión…';
+        lag.classList.toggle('on', !!MP.snapWait || (gameActive && now - MP.lastTickAt > 1500));
       }
       mpUpgradeUi();
       if (MP) present(dt, now);
@@ -3369,6 +3379,169 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         row.appendChild(card);
       }
       modal.style.display = 'flex';
+    }
+
+
+    // ---------- v8.1: FOTO DE LA PARTIDA (para recuperar un móvil desincronizado) ----------
+    // Todo lo que mueve la partida: mapa (por tramos iguales), equipos y unidades (con sus referencias entre sí: objetivos de la IA,
+    // golpes de Ulti por unidad, embestidas), gemas, cofres, proyectiles, Ultis en camino, barriles, derrumbes y torres en caída,
+    // escombros que hieren, bonos y temporizadores. Lo que solo se ve (mallas, barras de vida) se vuelve a crear al cargarla.
+    const SNAP_SKIP = new Set(['mesh', 'hpEl', 'hpFill', 'ring', 'warn', 'beam', 'el']);
+    function snapEncode(root) {
+      const ids = new Map(), errs = []; let next = 0;
+      const enc = v => {
+        if (v === null || typeof v === 'boolean' || typeof v === 'string') return v;
+        if (typeof v === 'number') return Number.isFinite(v) && !Object.is(v, -0) ? v : { $n: Object.is(v, -0) ? '-0' : String(v) };
+        if (v === undefined) return { $u: 1 };
+        if (typeof v !== 'object') { errs.push(typeof v); return null; }
+        if (ids.has(v)) return { $r: ids.get(v) };
+        const id = next++; ids.set(v, id);
+        if (Array.isArray(v)) return { $a: id, v: v.map(enc) };
+        if (v instanceof Set) return { $s: id, v: [...v].map(enc) };
+        if (v instanceof Map) return { $m: id, v: [...v].map(([k, x]) => [enc(k), enc(x)]) };
+        const proto = Object.getPrototypeOf(v);
+        if (proto !== Object.prototype && proto !== null) { errs.push((v.constructor && v.constructor.name) || 'objeto'); return null; }
+        const o = {};
+        for (const k of Object.keys(v)) if (!SNAP_SKIP.has(k)) o[k] = enc(v[k]);
+        return { $o: id, v: o };
+      };
+      return { data: enc(root), errs };
+    }
+    function snapDecode(data) {
+      const byId = [];
+      const dec = e => {
+        if (e === null || typeof e !== 'object') return e;
+        if ('$n' in e) return e.$n === '-0' ? -0 : Number(e.$n);
+        if ('$u' in e) return undefined;
+        if ('$r' in e) return byId[e.$r];
+        if ('$a' in e) { const a = []; byId[e.$a] = a; for (const x of e.v) a.push(dec(x)); return a; }
+        if ('$s' in e) { const st = new Set(); byId[e.$s] = st; for (const x of e.v) st.add(dec(x)); return st; }
+        if ('$m' in e) { const m = new Map(); byId[e.$m] = m; for (const [k, x] of e.v) m.set(dec(k), dec(x)); return m; }
+        if ('$o' in e) { const o = {}; byId[e.$o] = o; for (const k of Object.keys(e.v)) o[k] = dec(e.v[k]); return o; }
+        return null;
+      };
+      return dec(data);
+    }
+    function rleEnc(a) { const out = []; for (let i = 0, n = a.length; i < n;) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v) j++; out.push(v, j - i); i = j; } return out; }
+    function rleDec(r, a) { let p = 0; for (let i = 0; i < r.length; i += 2) { a.fill(r[i], p, p + r[i + 1]); p += r[i + 1]; } if (p !== a.length) throw new Error('mapa incompleto'); }
+
+    function mpSnapshot() {
+      const o = {
+        sc: [rngState, timeLeft, midEventDone, suddenDeath, gemDropTimer, chestDropTimer, demolitions, debrisCursor, currentSeed, mapName],
+        teams, projectiles, pendingUltis, chests, pendingBlasts, collapseQueue, falling, topples, pendingBonuses, fallStats, stats, mapPlaced,
+        humans: MP ? [...MP.humans] : [],
+        gems: gems.map(g => [g.mesh.position.x, g.mesh.position.z, g.bob, g.value, g.lockTeam, g.lockT]),
+        debris: debrisPool.map(d => d.active ? [d.life, d.mat, d.owner, d.harm ? 1 : 0, d.baseScale, d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.vel.x, d.vel.y, d.vel.z] : 0)
+      };
+      const e = snapEncode(o);
+      return { v: MP_SIG, h: mpHash(), act: gameActive, o: e.data, errs: e.errs, grid: rleEnc(grid), lying: rleEnc(lyingAt), hp: rleEnc(mpHp32) };
+    }
+    function unitVisual(u) {
+      const meta = TEAM_META[u.team] || TEAM_META.blue;
+      const mat = new THREE.MeshStandardMaterial({ color: u.colorHex, roughness: 0.35, metalness: u.merc ? 0.55 : 0.15 });
+      const mesh = new THREE.Mesh(unitGeo, mat); mesh.castShadow = true; mesh.position.set(u.x, 0.35, u.z); scene.add(mesh);
+      const hpEl = document.createElement('div'); hpEl.className = 'unit-hp';
+      const hpFill = document.createElement('div'); hpFill.className = 'unit-hp-fill'; hpFill.style.background = u.merc ? '#facc15' : meta.css;
+      hpEl.appendChild(hpFill); hpLayer.appendChild(hpEl);
+      u.mesh = mesh; u.hpEl = hpEl; u.hpFill = hpFill; u.glow = false;
+      if (u.dying) { mat.transparent = true; hpEl.style.display = 'none'; }
+      else if (!u.alive) { mesh.visible = false; hpEl.style.display = 'none'; }
+    }
+    function chestVisual(c) {
+      c.mesh = null; c.beam = null;
+      if (SIM) return;
+      c.mesh = new THREE.Group();
+      const body = new THREE.Mesh(chestBodyGeo, chestBodyMat); body.castShadow = true; c.mesh.add(body);
+      const band = new THREE.Mesh(chestBandGeo, chestBandMat); band.position.y = 0.18; c.mesh.add(band);
+      c.mesh.position.set(c.x, CHEST_Y, c.z); c.mesh.rotation.y = ((c.x * 7 + c.z * 3) % 4) * Math.PI / 2 + 0.35; scene.add(c.mesh);
+      if (c.kind === 'aire' && c.state === 'aviso') { c.mesh.visible = false; c.beam = new THREE.Mesh(beamGeo, beamMat); c.beam.position.set(c.x, 7.5, c.z); scene.add(c.beam); }
+    }
+    function mpRestore(S) {
+      // Fuera lo que se ve de la partida que llevaba este móvil
+      for (const t of teams) t.units.forEach(u => { if (u.mesh) { scene.remove(u.mesh); u.mesh.material.dispose(); } if (u.hpEl) u.hpEl.remove(); });
+      gems.forEach(g => scene.remove(g.mesh));
+      projectiles.forEach(p => { if (p.mesh) scene.remove(p.mesh); });
+      pendingUltis.forEach(u => { if (u.ring) { scene.remove(u.ring); u.ring.geometry.dispose(); u.ring.material.dispose(); } });
+      chests.forEach(c => { if (c.mesh) scene.remove(c.mesh); if (c.beam) scene.remove(c.beam); });
+      topples.forEach(removeToppleWarning);
+      // La partida del anfitrión
+      const o = snapDecode(S.o);
+      [rngState, timeLeft, midEventDone, suddenDeath, gemDropTimer, chestDropTimer, demolitions, debrisCursor, currentSeed, mapName] = o.sc;
+      teams = o.teams; teamsById = {}; for (const t of teams) teamsById[t.id] = t;
+      projectiles = o.projectiles; pendingUltis = o.pendingUltis; chests = o.chests; pendingBlasts = o.pendingBlasts; collapseQueue = o.collapseQueue;
+      falling = o.falling; topples = o.topples; pendingBonuses = o.pendingBonuses; fallStats = o.fallStats; stats = o.stats; mapPlaced = o.mapPlaced;
+      if (MP) MP.humans = new Set(o.humans);
+      rleDec(S.grid, grid); rleDec(S.lying, lyingAt); rleDec(S.hp, mpHp32);
+      gems = o.gems.map(([x, z, bob, value, lockTeam, lockT]) => {
+        const gold = value === 3, m = new THREE.Mesh(gemGeo, gold ? voxelMaterials[5] : gemMat);
+        m.position.set(x, 0.5, z); m.scale.setScalar(gold ? 1.45 : 1); scene.add(m);
+        return { mesh: m, bob, value, lockTeam, lockT };
+      });
+      debrisPool.forEach((d, i) => {
+        const e = o.debris[i];
+        if (!e) { d.active = false; d.harm = false; d.mesh.visible = false; return; }
+        d.active = true; d.life = e[0]; d.mat = e[1]; d.owner = e[2]; d.harm = !!e[3]; d.baseScale = e[4];
+        d.mesh.position.set(e[5], e[6], e[7]); d.vel.set(e[8], e[9], e[10]); d.mesh.scale.setScalar(e[4]); d.mesh.visible = true;
+        d.rotVel.set(Math.random() * 8, Math.random() * 8, Math.random() * 8);
+      });
+      // Lo que se ve, otra vez
+      for (const t of teams) for (const u of t.units) unitVisual(u);
+      for (const p of projectiles) {
+        p.mesh = null; if (SIM) continue;
+        const m = new THREE.Mesh(p.grenade ? grenadeGeo : bulletGeo, p.grenade ? grenadeMat : (bulletMats[p.teamId] || bulletMats.blue));
+        m.position.set(p.x, 0.45, p.z); m.rotation.y = Math.atan2(p.vx, p.vz); scene.add(m); p.mesh = m;
+      }
+      for (const pu of pendingUltis) {
+        pu.ring = null; if (SIM) continue;
+        pu.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, pu.r, 32),
+          new THREE.MeshBasicMaterial({ color: TEAM_META[pu.team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        pu.ring.rotation.x = -Math.PI / 2; pu.ring.position.set(pu.x, 0.15, pu.z); scene.add(pu.ring);
+      }
+      chests.forEach(chestVisual);
+      for (const tp of topples) { tp.warn = null; addToppleWarning(tp); }
+      chunks.forEach(c => c.dirty = true); miniBgDirty = true; lastRoofKey = '';
+      if (!SIM) flushChunks();
+      gameActive = S.act !== false; pausedByUpgrade = false; hudLeader = null;
+      if (gameActive) lastResult = null;
+      myTeam = (MP && teamsById[MP.myId]) || teams[0];
+    }
+
+    // Invitado: pide la foto y deja de avanzar hasta que llegue (sigue guardando los pasos que manda el anfitrión)
+    function mpAskSnap(k) {
+      if (!MP || MP.host || !MP.hostConn || MP.snapWait) return;
+      MP.snapWait = performance.now(); MP.desync = true;
+      MP.hostConn.send({ t: 'desync', k });   // lo avisa el cartel «Recuperando la partida…»
+    }
+    function mpApplySnap(S) {
+      if (!MP || !MP.playing || S.v !== MP_SIG) return;
+      const wasActive = gameActive;
+      mpRestore(S);
+      for (const k of [...MP.buf.keys()]) if (k < S.k) MP.buf.delete(k);
+      MP.tick = S.k; MP.snapWait = 0; MP.desync = false; MP.resyncs++; mpUpgShown = -1;
+      if (mpHash() !== S.h) { MP.resyncBad++; console.warn('Voxel Squad: la foto del anfitrión no cuadra'); }
+      if (S.act) {
+        if (!wasActive) {   // aquí se había acabado por su cuenta: vuelve a la partida
+          document.getElementById('end-screen').style.display = 'none';
+          document.getElementById('hud').style.display = 'block'; hpLayer.style.display = '';
+        }
+        showBanner('Partida recuperada: vuelves a ir a la par', 2000);
+      } else endMatch(S.why || (MP.fin && MP.fin.why) || 'Fin de la partida');
+    }
+    // Anfitrión: la foto en trozos (PeerJS no deja mandar mensajes de más de 16 KB)
+    let mpSnapSeq = 0;
+    function mpSendSnap(ids) {
+      const S = mpSnapshot(); S.k = MP.tick; S.why = MP.finWhy || '';
+      const txt = JSON.stringify(S), n = Math.ceil(txt.length / MP_SNAP_CHUNK), id = ++mpSnapSeq;
+      for (const pid of ids) {
+        const c = MP.conns.get(pid); if (!c) continue;
+        for (let i = 0; i < n; i++) c.send({ t: 'snap', id, i, n, d: txt.slice(i * MP_SNAP_CHUNK, (i + 1) * MP_SNAP_CHUNK) });
+        MP.snapsSent++; MP.snapBytes = txt.length;
+      }
+    }
+    function mpOnEnd(reason) {
+      if (!MP || !MP.host || !MP.playing) return;
+      MP.finWhy = reason;
+      for (const c of MP.conns.values()) c.send({ t: 'fin', k: MP.tick, why: reason });
     }
 
     // ---------- Red: PeerJS (WebRTC; su servidor público solo sirve para encontrarse, luego va de móvil a móvil) ----------
@@ -3565,7 +3738,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (Number.isInteger(m.g)) ev.g = m.g;
         }
         else if (m.t === 'eq' && !MP.playing) { if (SQUADS[m.sq]) MP.squads[id] = m.sq; mpLobbySync(); }
-        else if (m.t === 'desync' && TEAM_META[id]) showBanner(`El móvil de ${TEAM_META[id].label} se ha desincronizado`, 3000);
+        else if (m.t === 'desync') {
+          // v8.1: se le manda la partida entera (como mucho una vez cada 2 s por móvil)
+          const now = performance.now();
+          if (!MP.playing || now - (MP.snapLast[id] || 0) < 2000) return;
+          MP.snapLast[id] = now;
+          if (gameActive) MP.snapReq.add(id); else mpSendSnap([id]);   // partida acabada: la foto final
+        }
       };
       c.drop = c.onClose = () => {
         if (MP !== me || !id || !MP.conns.has(id)) return;
@@ -3608,13 +3787,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         mpStartGame(m.seed >>> 0);
       }
       else if (m.t === 'lobby') { if (MP.playing) mpToLobby(); }
+      else if (m.t === 'snap') {
+        if (!MP.playing) return;
+        if (!MP.snapParts || MP.snapParts.id !== m.id) MP.snapParts = { id: m.id, n: m.n, got: 0, parts: new Array(m.n) };
+        const P = MP.snapParts;
+        if (P.parts[m.i] == null) { P.parts[m.i] = m.d; P.got++; }
+        if (P.got === P.n) { MP.snapParts = null; mpApplySnap(JSON.parse(P.parts.join(''))); }
+      }
+      else if (m.t === 'fin') MP.fin = { k: m.k, why: m.why };
       else if (m.t === 'no') { const why = m.why; mpLeave(); mpOpen('join'); mpStatus(why, true); }
       else if (m.t === 'adios') mpLeave(m.why || 'Te has quedado fuera de la sala');
     }
     function mpStartGame(seed) {
       DM = DET; document.body.classList.add('mp');
       Object.assign(MP, { playing: true, tick: 0, buf: new Map(), acc: 0, cur: null, pend: {}, inp: {}, ev: {}, leftQ: [],
-                          desync: false, lastTickAt: performance.now(), lastSent: null, lastSentAt: 0 });
+                          desync: false, lastTickAt: performance.now(), lastSent: null, lastSentAt: 0,
+                          snapWait: 0, snapParts: null, snapReq: new Set(), snapLast: {}, fin: null, finWhy: '', resyncs: 0, resyncBad: 0, snapsSent: 0, snapBytes: 0 });
       mpUpgShown = -1;
       document.getElementById('mp-screen').style.display = 'none';
       const rs = document.querySelector('#rotate-notice span'); if (rs) rs.textContent = 'El juego se ve en horizontal. En multijugador la partida sigue mientras tanto.';
