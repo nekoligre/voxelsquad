@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v7.3</title>
+  <title>Voxel Squad 4 Teams - v7.4</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -274,7 +274,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.3</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.4</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -389,7 +389,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '7.3';
+    const GAME_VERSION = '7.4';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -455,6 +455,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const AI_DEMO_MIN_H = T('AI_DEMO_MIN_H', 3), AI_DEMO_RADIUS = T('AI_DEMO_RADIUS', 3); // altura mínima de lo que intenta tumbar y distancia al rival
     const TOPPLE = T('TOPPLE', true);               // las torres vuelcan enteras hacia el lado del golpe y aplastan una franja
     const TOPPLE_MIN_H = T('TOPPLE_MIN_H', 4), TOPPLE_TIME = T('TOPPLE_TIME', 1.2), TOPPLE_DMG = T('TOPPLE_DMG', 40), TOPPLE_IMPACT = T('TOPPLE_IMPACT', 4);
+    // v7.4: la torre volcada se queda tumbada entera (sirve de cobertura y se puede seguir rompiendo) en vez de deshacerse.
+    // Queda agrietada (TUMBADA_VIDA de su vida) y algo rota: cada bloque se rompe con TUMBADA_ROTURA, la punta (el último
+    // cuarto, que es lo que más golpea) con TUMBADA_PUNTA. TUMBADAS false = la v7.3.
+    const TUMBADAS = T('TUMBADAS', true), TUMBADA_VIDA = T('TUMBADA_VIDA', 0.65), TUMBADA_ROTURA = T('TUMBADA_ROTURA', 0.12), TUMBADA_PUNTA = T('TUMBADA_PUNTA', 0.35);
     const DEATH_DROP_FRAC = T('DEATH_DROP_FRAC', 0.25), DEATH_DROP_MAX = T('DEATH_DROP_MAX', 8), DEATH_GEM_LOCK = T('DEATH_GEM_LOCK', 2.5);
     // v7.0: escuadrones que crecen con las gemas y ayudas para remontar.
     // EQUIPO_INICIAL 3, EQUIPO_MAX 3, RECOMPENSA 0, DUROS 0, REFUERZO_EXTRA 0 y DESERTORES false = la v6.9 idéntica.
@@ -802,6 +806,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- CHUNKED VOXEL GRID ----------
     const grid = new Uint8Array(GRID_X * GRID_Y * GRID_Z);
     const gridHp = new Float32Array(GRID_X * GRID_Y * GRID_Z);
+    const lyingAt = new Uint8Array(GRID_X * GRID_Y * GRID_Z);   // v7.4: bloque de una torre tumbada
     const idx = (x,y,z) => x + GRID_X * (z + GRID_Z * y);
     const inBounds = (x,y,z) => x>=0 && x<GRID_X && y>=0 && y<GRID_Y && z>=0 && z<GRID_Z;
     const solidAt = (x,y,z) => inBounds(x,y,z) && grid[idx(x,y,z)] !== 0;
@@ -859,7 +864,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function setVoxel(x, y, z, mat) {
       if (!inBounds(x,y,z)) return;
       const i = idx(x,y,z);
-      grid[i] = mat; gridHp[i] = MAT_HP[mat] || 0;
+      grid[i] = mat; gridHp[i] = MAT_HP[mat] || 0; lyingAt[i] = 0;
       markChunkDirtyAt(x, z); miniBgDirty = true;
     }
 
@@ -1081,7 +1086,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     // Mapa simétrico de 96×96: se diseña un cuadrante y un eje, y se reflejan.
     function buildArenaClasico() {
-      grid.fill(0); gridHp.fill(0);
+      grid.fill(0); gridHp.fill(0); lyingAt.fill(0);
       const N = GRID_X - 1;
       const lowWall = (x1, z1, x2, z2) => { for (let x=x1; x<=x2; x++) for (let z=z1; z<=z2; z++) for (let y=0; y<2; y++) setVoxel(x,y,z, (x+z)%2===0 ? 1 : 2); };
       // Repite un rectángulo en las 4 esquinas (k = 0 o 1 alterna el material)
@@ -1217,7 +1222,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function buildArena(mapSeed) {
       const full = (mapChoice !== 'ciudad' && mapChoice !== 'clasico') ? voxLib.find(p => p.tag === 'mapa' && p.name === mapChoice) : null;
       if (mapChoice === 'clasico' || (!full && !voxLib.some(p => p.tag !== 'mapa' && voxUsable(p)))) { buildArenaClasico(); mapName = 'clasico'; mapPlaced = []; flushChunks(); return CLASSIC_GEMS; }
-      grid.fill(0); gridHp.fill(0);
+      grid.fill(0); gridHp.fill(0); lyingAt.fill(0);
       let gemsAt;
       if (full) { buildFullMap(full); mapName = full.name; mapPlaced = [full.name]; gemsAt = CLASSIC_GEMS.map(([x, z, n]) => [...freeSpotNear(x, z), n]); }
       else { mapPlaced = buildCity(makeMapRng(MAPA_SEMILLA ?? mapSeed)); mapName = 'ciudad'; gemsAt = CITY_GEMS; }
@@ -1905,6 +1910,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const [x, y, z] of cells) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
       const H = y1 - y0 + 1, W = x1 - x0 + 1, D = z1 - z0 + 1;
       if (H < TOPPLE_MIN_H || H < 0.7 * Math.min(W, D)) return null;
+      if (TUMBADAS) { let ly = 0; for (const [x, y, z] of cells) ly += lyingAt[idx(x, y, z)]; if (ly * 3 >= cells.length) return null; }
       const alongX = Math.abs(dx) >= Math.abs(dz), sgn = (alongX ? dx : dz) >= 0 ? 1 : -1;
       const strip = alongX
         ? { x0: sgn > 0 ? x1 + 1 : x0 - H, x1: sgn > 0 ? x1 + H : x0 - 1, z0, z1 }
@@ -1948,8 +1954,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (gridHp[i] <= 0) { destroyVoxel(nx, yy, nz, owner, dirX, dirZ, true); stats.toppleBreaks++; }
         }
       }
+      // v7.4: la torre se queda tumbada. Se decide qué bloques se rompen (la punta más), se calcula cuánto puede bajar
+      // la pieza entera sin meterse en nada y todos caen juntos esa distancia (sin girar ni desviarse)
+      if (TUMBADAS) {
+        const keep = [];
+        for (const [x, y, z, m] of tp.cells) {
+          const [nx, ny, nz] = toppledCell(tp, x, y, z);
+          if (nx < 0 || nz < 0 || nx >= GRID_X || nz >= GRID_Z) { spawnDebris(Math.max(0, Math.min(GRID_X - 1, nx)), Math.min(GRID_Y - 1, ny), Math.max(0, Math.min(GRID_Z - 1, nz)), m, dirX, dirZ); continue; }
+          if ((ny < GRID_Y && grid[idx(nx, ny, nz)]) || rng() < (y - tp.y0 >= tp.H * 0.75 ? TUMBADA_PUNTA : TUMBADA_ROTURA)) { shatterBlock({ m }, nx, Math.min(ny, GRID_Y - 1), nz); continue; }
+          keep.push([nx, ny, nz, m]);
+        }
+        let drop = Infinity;
+        for (const [nx, ny, nz] of keep) drop = Math.min(drop, ny > 0 ? ny - landHeight(nx, nz, Math.min(ny - 1, GRID_Y - 1)) : 0);
+        if (!isFinite(drop) || drop < 0) drop = 0;
+        for (const [nx, ny, nz, m] of keep) {
+          if (ny - drop >= GRID_Y) { spawnDebris(nx, GRID_Y - 1, nz, m, dirX, dirZ); continue; }
+          const n = falling.length; spawnFallingBlock(nx, ny, nz, m, 0, 0, owner);
+          if (falling.length > n) Object.assign(falling[n], { hit: true, keep: true, delay: 0, landY: ny - drop, rx: 0, rz: 0 });
+        }
+      }
       // Cada bloque de la torre acaba en su casilla girada y cae desde ahí (si está ocupada, se hace añicos)
-      for (const [x, y, z, m] of tp.cells) {
+      if (!TUMBADAS) for (const [x, y, z, m] of tp.cells) {
         const [nx, ny, nz] = toppledCell(tp, x, y, z);
         if (!inBounds(nx, ny, nz)) { spawnDebris(Math.max(0, Math.min(GRID_X - 1, nx)), Math.min(GRID_Y - 1, ny), Math.max(0, Math.min(GRID_Z - 1, nz)), m, dirX, dirZ); continue; }
         const i = idx(nx, ny, nz);
@@ -2001,6 +2026,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (!u.alive || u.crushCd > 0) continue;
             if (Math.hypot(u.x - b.x, u.z - b.z) < 0.85) { u.crushCd = 0.2; b.hit = true; damageUnit(u, CRUSH_DMG, b.owner, 'aplastado'); }
           }
+        }
+        if (b.keep) {
+          if (b.y > b.landY) continue;
+          falling.splice(i, 1);
+          const ki = idx(b.sx, b.landY, b.sz);
+          if (grid[ki] || (b.landY <= 1 && unitNear(b.sx, b.sz, 0.8))) { shatterBlock(b, b.sx, b.landY, b.sz); continue; }
+          setVoxel(b.sx, b.landY, b.sz, b.m); gridHp[ki] = MAT_HP[b.m] * TUMBADA_VIDA; lyingAt[ki] = 1; settled = true; fallStats.settled++;
+          fallStats.kept = (fallStats.kept || 0) + 1;
+          if (b.landY === 0) groundFill(b.sx, b.sz);
+          continue;
         }
         const cx = Math.round(b.x), cz = Math.round(b.z);
         const floor = landHeight(cx, cz, b.y);
