@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.9</title>
+  <title>Voxel Squad 4 Teams - v9.0</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.9</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.0</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -485,7 +485,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.9';
+    const GAME_VERSION = '9.0';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -587,7 +587,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const ESCOMBROS_CHOCAN = T('ESCOMBROS_CHOCAN', true), ESCOMBRO_REBOTE = T('ESCOMBRO_REBOTE', 0.35);
     // v8.0: MATE_FIJA true = el simulador usa las matemáticas del multijugador (para comprobar Chrome contra Safari)
     const MATE_FIJA = T('MATE_FIJA', false); if (MATE_FIJA) DM = DET;
-    const DEATH_DROP_FRAC = T('DEATH_DROP_FRAC', 0.25), DEATH_DROP_MAX = T('DEATH_DROP_MAX', 8), DEATH_GEM_LOCK = T('DEATH_GEM_LOCK', 2.5);
+    const DEATH_DROP_FRAC = T('DEATH_DROP_FRAC', 0.4), DEATH_DROP_MAX = T('DEATH_DROP_MAX', 16), DEATH_GEM_LOCK = T('DEATH_GEM_LOCK', 2.5);   // v9.0: antes 0,25 y 8
+    const ARRASADO_SUELTA = T('ARRASADO_SUELTA', 0.85);   // v9.0: parte de sus gemas que suelta un escuadrón al caer entero
     // v7.0: escuadrones que crecen con las gemas y ayudas para remontar.
     // EQUIPO_INICIAL 3, EQUIPO_MAX 3, RECOMPENSA 0, DUROS 0, REFUERZO_EXTRA 0 y DESERTORES false = la v6.9 idéntica.
     const EQUIPO_INICIAL = T('EQUIPO_INICIAL', 2), EQUIPO_MAX = T('EQUIPO_MAX', 5);
@@ -950,6 +951,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         sfxHiss(ctx, o, t + 0.08, 0.5, 'highpass', 5000, 5000, 0.03, 0.7, 0.05);
         if (a.r >= 1) [91, 96].forEach((n, i) => sfxTone(ctx, o, t + 0.36 + i * 0.07, 'triangle', NOTE(n), NOTE(n), 0.4, 0.04, 0.008));   // v8.6: raro
         if (a.r === 2) { [72, 76, 79, 84].forEach(n => sfxTone(ctx, o, t + 0.52, 'triangle', NOTE(n), NOTE(n), 1.1, 0.03, 0.02)); sfxTone(ctx, o, t + 0.52, 'sine', NOTE(48), NOTE(48), 0.9, 0.06, 0.01); }
+        return true;
+      },
+      gemas(ctx, t, x, z, a) {   // v9.0: gemas que saltan al caer una unidad (cascada; más larga y con golpe grave si cae el escuadrón)
+        if (!sfxGate('gemas', 120, t)) return false;
+        const pl = sfxPlace(x, z, 30); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, a.big ? 1.3 : 0.8), k = Math.min(a.big ? 16 : 8, 3 + Math.round((a.n || 3) / 3));
+        for (let i = 0; i < k; i++) { const n = 84 + Math.floor(Math.random() * 14); sfxTone(ctx, o, t + i * (a.big ? 0.045 : 0.035) + Math.random() * 0.02, 'triangle', NOTE(n), NOTE(n), 0.18, 0.035, 0.004); }
+        if (a.big) { sfxTone(ctx, o, t, 'sine', NOTE(40), NOTE(28), 0.5, 0.12, 0.01); sfxHiss(ctx, o, t, 0.6, 'highpass', 6000, 6000, 0.025, 0.7, 0.1); }
         return true;
       },
       oro(ctx, t) {   // v8.6: cae un cofre legendario
@@ -2111,13 +2120,49 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     // Gemas que suelta una unidad al caer: salen en corro y su equipo no puede recogerlas durante un momento
-    function spawnGemBurst(x, z, n, lockTeam) {
-      for (let k = 0; k < n; k++) {
-        const a = rng() * Math.PI * 2, r = 1.3 + rng() * 1.9;
-        const m = new THREE.Mesh(gemGeo, gemMat);
+    // v9.0: salen volando desde donde cae (se ve el vuelo; en la partida están ya en su sitio). Si cae el escuadrón entero
+    // (big), más lejos y lo gordo en gemas de oro (valen 3) para no llenar el mapa de mallas.
+    function spawnGemBurst(x, z, n, lockTeam, big = false) {
+      const gold = big ? Math.max(0, Math.floor((n - 10) / 3)) : n > 20 ? Math.floor((n - 14) / 3) : 0, ones = n - gold * 3;   // una sola baja: de 20 para arriba, también algo de oro
+      for (let k = 0; k < ones + gold; k++) {
+        const v = k < ones ? 1 : 3;
+        const a = rng() * Math.PI * 2, r = big ? 1.4 + rng() * 4.2 : 1.3 + rng() * 1.9;
+        const m = new THREE.Mesh(gemGeo, v > 1 ? voxelMaterials[5] : gemMat);
+        if (v > 1) m.scale.setScalar(1.45);
         m.position.set(THREE.MathUtils.clamp(x + DM.cos(a) * r, 1, GRID_X - 2), 0.5, THREE.MathUtils.clamp(z + DM.sin(a) * r, 1, GRID_Z - 2));
         scene.add(m);
-        gems.push({ mesh: m, bob: rng()*Math.PI*2, value: 1, lockTeam, lockT: DEATH_GEM_LOCK, born: matchTime() });
+        const g = { mesh: m, bob: rng()*Math.PI*2, value: v, lockTeam, lockT: DEATH_GEM_LOCK, born: matchTime() };
+        gems.push(g); gemFlyAdd(g, x, z, big);
+      }
+      if (!SIM && n > 0) {
+        const gy = groundAt(x, z);
+        spawnSparkle(x, 0.8 + gy, z, 0x4ade80, Math.min(36, 6 + n)); if (big) { spawnSparkle(x, 1 + gy, z, 0xfde047, 24); groundRing(x, z, 0x4ade80, 0.5, 5.5, 0.6, 0.7); }
+        sfx('gemas', x, z, { n, big });
+      }
+    }
+    // Vuelo de las gemas: una copia sube en arco desde donde cayó la unidad hasta su sitio; la de verdad se ve al llegar
+    const gemFly = [];
+    function gemFlyAdd(g, x0, z0, big) {
+      if (SIM) return;
+      const m = new THREE.Mesh(g.mesh.geometry, g.mesh.material); m.scale.copy(g.mesh.scale); m.visible = false; scene.add(m);
+      g.mesh.visible = false;
+      g.fly = { g, m, x0, z0, t: -Math.random() * (big ? 0.3 : 0.08), dur: 0.42 + Math.random() * (big ? 0.45 : 0.28), h: 1.1 + Math.random() * (big ? 2.6 : 1.5), spin: (Math.random() - 0.5) * 24 };
+      gemFly.push(g.fly);
+    }
+    function updateGemFly(dt) {
+      for (let i = gemFly.length - 1; i >= 0; i--) {
+        const f = gemFly[i], g = f.g; f.t += dt;
+        const alive = gems.includes(g);
+        if (!alive || f.t >= f.dur) {
+          scene.remove(f.m); g.fly = null; gemFly.splice(i, 1);
+          if (alive) { g.mesh.visible = true; if (Math.random() < 0.5) spawnSparkle(g.mesh.position.x, g.mesh.position.y, g.mesh.position.z, g.value > 1 ? 0xfde047 : 0x86efac, 2); }
+          continue;
+        }
+        if (f.t < 0) continue;
+        const p = f.t / f.dur, x1 = g.mesh.position.x, z1 = g.mesh.position.z, x = f.x0 + (x1 - f.x0) * p, z = f.z0 + (z1 - f.z0) * p;
+        f.m.visible = true;
+        f.m.position.set(x, 0.6 + groundAt(x, z) + 4 * f.h * p * (1 - p) - 0.1 * p, z);
+        f.m.rotation.y += f.spin * dt; f.m.rotation.x = (1 - p) * 0.8;
       }
     }
     // Lluvia de gemas: con 3 minutos y un mapa más grande, sin esto las gemas se agotan y la partida se para.
@@ -2591,7 +2636,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     function newStats() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
-      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, demolitionGems: 0, voxelsAtStart: 0 };
+      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, demolitionGems: 0, voxelsAtStart: 0 };
     }
     let stats = newStats();
     const aliveCount = t => t.units.filter(u => u.alive).length;
@@ -3351,7 +3396,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       pieceMesh.count = n; pieceMesh.instanceMatrix.needsUpdate = true; if (pieceMesh.instanceColor) pieceMesh.instanceColor.needsUpdate = true;
     }
-    function clearPieces() { pieces = []; gunDrops = []; if (!SIM) pieceMesh.count = 0; }
+    function clearPieces() { pieces = []; gunDrops = []; if (!SIM) pieceMesh.count = 0; for (const f of gemFly) scene.remove(f.m); gemFly.length = 0; }
     function renderShields() {
       let n = 0;
       if (gameActive) for (const t of teams) for (const u of t.units) {
@@ -3557,6 +3602,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (deserts) desertUnit(u, own, att);
         // Momento de eliminación del equipo: decide el puesto entre los equipos caídos.
         if (own && own.eliminatedAt === null && !teamAlive(own)) {
+          // v9.0: el escuadrón entero ha caído: suelta casi todas sus gemas
+          if (ARRASADO_SUELTA > 0 && own.gems > 0) {
+            const n = Math.floor(own.gems * ARRASADO_SUELTA);
+            if (n > 0) { own.gems -= n; stats.wipeGems += n; spawnGemBurst(u.x, u.z, n, u.team, true); spawnFloatText(u.x, 4.4, u.z, `¡SUELTA ${n} GEMAS!`, own.css, true); }
+          }
           if (WIPE_RESPAWN_TIME > 0 && !suddenDeath) {
             own.wipeT = WIPE_RESPAWN_TIME; own.wipes++; stats.wipes++;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause;   // v8.2: para el aviso grande
@@ -4039,7 +4089,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const fxMine = t => t === (AI_ONLY ? teamsById[autoFocusId] : myTeam);
     function gemPickFx(g, t) {
       if (SIM || !g.mesh) return false;
-      const p = g.mesh.position, lag = !AI_ONLY && t === myTeam;
+      const F = g.fly && g.fly.m.visible ? g.fly.m : null, p = F ? F.position.clone() : g.mesh.position, lag = !AI_ONLY && t === myTeam;
+      g.mesh.visible = true;   // v9.0: estaba escondida mientras volaba
       if (lag) hudGemLag += g.value;
       pickFx.push({ k: 'gem', mesh: g.mesh, t, x0: p.x, y0: p.y, z0: p.z, s0: g.mesh.scale.x, age: 0,
         dur: (g.value > 1 ? 0.5 : 0.34) + Math.random() * 0.08, value: g.value, gold: g.value > 1, lag });
@@ -5581,6 +5632,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderShields();
       renderGuns(dt, now);
       renderPieces(dt);
+      updateGemFly(dt);
       renderChests(now);
       renderFires(dt);
 
