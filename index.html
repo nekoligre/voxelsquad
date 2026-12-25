@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v7.4</title>
+  <title>Voxel Squad 4 Teams - v7.5</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -274,7 +274,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.4</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.5</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -389,7 +389,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '7.4';
+    const GAME_VERSION = '7.5';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -459,6 +459,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Queda agrietada (TUMBADA_VIDA de su vida) y algo rota: cada bloque se rompe con TUMBADA_ROTURA, la punta (el último
     // cuarto, que es lo que más golpea) con TUMBADA_PUNTA. TUMBADAS false = la v7.3.
     const TUMBADAS = T('TUMBADAS', true), TUMBADA_VIDA = T('TUMBADA_VIDA', 0.65), TUMBADA_ROTURA = T('TUMBADA_ROTURA', 0.12), TUMBADA_PUNTA = T('TUMBADA_PUNTA', 0.35);
+    // v7.5: los escombros chocan con los bloques: rebotan en las paredes (que ahora también paran la metralla) y se quedan
+    // encima de lo que pisen. ESCOMBROS_CHOCAN false = la v7.4.
+    const ESCOMBROS_CHOCAN = T('ESCOMBROS_CHOCAN', true), ESCOMBRO_REBOTE = T('ESCOMBRO_REBOTE', 0.35);
     const DEATH_DROP_FRAC = T('DEATH_DROP_FRAC', 0.25), DEATH_DROP_MAX = T('DEATH_DROP_MAX', 8), DEATH_GEM_LOCK = T('DEATH_GEM_LOCK', 2.5);
     // v7.0: escuadrones que crecen con las gemas y ayudas para remontar.
     // EQUIPO_INICIAL 3, EQUIPO_MAX 3, RECOMPENSA 0, DUROS 0, REFUERZO_EXTRA 0 y DESERTORES false = la v6.9 idéntica.
@@ -1316,6 +1319,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     restMesh.setColorAt(0, new THREE.Color(1, 1, 1));
     if (!SIM) scene.add(restMesh);
     const restX = new Float32Array(REST_MAX), restZ = new Float32Array(REST_MAX), restS = new Float32Array(REST_MAX), restR = new Float32Array(REST_MAX * 3);
+    const restY = new Float32Array(REST_MAX);   // v7.5: altura de la superficie en la que está (NaN = en el suelo)
     const restOn = new Uint8Array(REST_MAX), restCell = new Uint8Array(GRID_X * GRID_Z);
     let restCursor = 0, restTop = 0, restLive = 0, restD0 = Infinity, restD1 = -1;
     const restFree = [];   // huecos que ha dejado libres una explosión: se usan antes que pisar los más viejos
@@ -1325,7 +1329,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function restMark(i) { if (i < restD0) restD0 = i; if (i > restD1) restD1 = i; }
     function placeRest(i) {
       const x = restX[i], z = restZ[i], s = restS[i];
-      restDummy.position.set(x, -0.5 + groundAt(x, z) + 0.17 * s, z);
+      restDummy.position.set(x, (isNaN(restY[i]) ? -0.5 + groundAt(x, z) : restY[i]) + 0.17 * s, z);
       restDummy.rotation.set(restR[i * 3], restR[i * 3 + 1], restR[i * 3 + 2]); restDummy.scale.setScalar(s); restDummy.updateMatrix();
       restDummy.matrix.toArray(restMesh.instanceMatrix.array, i * 16); restMark(i);
     }
@@ -1335,14 +1339,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       restMesh.instanceMatrix.array.set(REST_ZERO, i * 16); restMark(i);
       if (!reuse) restFree.push(i);
     }
-    function addRest(x, z, m, scale) {
+    function addRest(x, z, m, scale, sy = NaN) {
       if (!RESTOS || SIM || x < -0.5 || z < -0.5 || x > GRID_X - 0.5 || z > GRID_Z - 0.5) return;
       const c = restCellOf(x, z);
-      if (restCell[c] >= REST_PER_CELL || grid[c]) return;   // casilla llena, o hay un bloque en el suelo (grid[c] = y 0)
+      if (restCell[c] >= REST_PER_CELL || (isNaN(sy) && grid[c])) return;   // casilla llena, o en el suelo bajo un bloque (grid[c] = y 0)
       const cap = restCap(); let i = -1;
       while (restFree.length) { const f = restFree.pop(); if (f < cap && !restOn[f]) { i = f; break; } }
       if (i < 0) { if (restCursor >= cap) restCursor = 0; i = restCursor++; dropRest(i, true); }
-      restX[i] = x; restZ[i] = z; restS[i] = scale * (0.7 + Math.random() * 0.35);
+      restX[i] = x; restZ[i] = z; restY[i] = sy; restS[i] = scale * (0.7 + Math.random() * 0.35);
       restR[i * 3] = (Math.random() - 0.5) * 0.7; restR[i * 3 + 1] = Math.random() * Math.PI * 2; restR[i * 3 + 2] = (Math.random() - 0.5) * 0.7;
       restOn[i] = 1; restLive++; restCell[c]++; if (i + 1 > restTop) restTop = i + 1;
       restMesh.setColorAt(i, restColor.copy(REST_TINT[m] || REST_TINT[2]).multiplyScalar(0.6 + Math.random() * 0.32));
@@ -1369,7 +1373,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let i = cap; i < restTop; i++) dropRest(i);
       restTop = Math.min(restTop, cap); if (restCursor >= cap) restCursor = 0;
     }
+    // Los que estaban encima de un bloque que ya no está bajan a lo que haya debajo (cada 6 fotogramas)
+    let restSettleN = 0;
+    function settleRest() {
+      if (++restSettleN % 6) return;
+      for (let i = 0; i < restTop; i++) {
+        if (!restOn[i] || isNaN(restY[i])) continue;
+        const c = restCellOf(restX[i], restZ[i]), gx = c % GRID_X, gz = (c - gx) / GRID_X, cy = Math.round(restY[i] - 0.5);
+        if (cy >= 0 && grid[idx(gx, cy, gz)]) continue;
+        const h = landHeight(gx, gz, Math.max(0, cy));
+        restY[i] = h > 0 ? h - 0.5 : NaN; placeRest(i);
+      }
+    }
+    // Superficie en la que se queda un escombro: encima de un bloque (su cara de arriba), el suelo (NaN) o ninguna (null, en el aire)
+    function restSurface(d) {
+      const p = d.mesh.position;
+      if (ESCOMBROS_CHOCAN) {
+        const gx = Math.round(p.x), gz = Math.round(p.z), cy = Math.round(p.y - 0.45);
+        if (gx >= 0 && gz >= 0 && gx < GRID_X && gz < GRID_Z && cy >= 0 && cy < GRID_Y && grid[idx(gx, cy, gz)] && p.y - (cy + 0.5) < 0.45) return cy + 0.5;
+      }
+      return p.y < 1.2 ? NaN : null;
+    }
     function renderRest() {
+      settleRest();
       restMesh.count = restTop;
       if (restD1 < 0) return;
       const im = restMesh.instanceMatrix, ic = restMesh.instanceColor, n = restD1 - restD0 + 1;
@@ -1377,12 +1403,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ic.clearUpdateRanges(); ic.addUpdateRange(restD0 * 3, n * 3); ic.needsUpdate = true;
       restD0 = Infinity; restD1 = -1;
     }
-    const restReady = d => RESTOS && !SIM && d.mesh.position.y < 1.2;
+    const restReady = d => RESTOS && !SIM && restSurface(d) !== null;
     let debrisCursor = 0;
     // owner != null → es metralla: si va rápida y baja, hiere a los demás equipos
     function spawnDebris(x, y, z, mat, dirX, dirZ, owner = null, speed = 1, scale = 1) {
       const d = debrisPool[debrisCursor]; debrisCursor = (debrisCursor + 1) % MAX_DEBRIS;
-      if (d.active && restReady(d)) addRest(d.mesh.position.x, d.mesh.position.z, d.mat, d.baseScale); // se recicla uno que ya estaba en el suelo
+      if (d.active && restReady(d)) addRest(d.mesh.position.x, d.mesh.position.z, d.mat, d.baseScale, restSurface(d)); // se recicla uno que ya estaba en el suelo
       d.mat = (mat >= 1 && mat <= MAT_COUNT) ? mat : 1;
       d.mesh.position.set(x,y,z); d.baseScale = scale; d.mesh.scale.setScalar(scale); d.mesh.visible = true;
       d.active = true; d.life = 1.4; d.owner = owner; d.harm = owner !== null;
@@ -3089,13 +3115,33 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return teamsById[autoFocusId];
     }
 
+    // Punto dentro de un bloque
+    function solidPt(x, y, z) {
+      const gx = Math.round(x), gy = Math.round(y), gz = Math.round(z);
+      return gx >= 0 && gx < GRID_X && gy >= 0 && gy < GRID_Y && gz >= 0 && gz < GRID_Z && grid[idx(gx, gy, gz)] !== 0;
+    }
+    // Mueve un escombro eje a eje: si el siguiente paso (más su radio) entra en un bloque, rebota en esa cara;
+    // si cae sobre uno, se posa encima. Si nace dentro de un bloque, sale sin chocar.
+    function moveDebrisSolid(d, dt) {
+      const p = d.mesh.position, v = d.vel, r = 0.2;
+      if (solidPt(p.x, p.y, p.z)) { p.addScaledVector(v, dt); return; }
+      const nx = p.x + v.x * dt;
+      if (v.x && solidPt(nx + Math.sign(v.x) * r, p.y, p.z)) v.x *= -ESCOMBRO_REBOTE; else p.x = nx;
+      const nz = p.z + v.z * dt;
+      if (v.z && solidPt(p.x, p.y, nz + Math.sign(v.z) * r)) v.z *= -ESCOMBRO_REBOTE; else p.z = nz;
+      const ny = p.y + v.y * dt;
+      if (v.y < 0 && solidPt(p.x, ny - r, p.z)) { p.y = Math.round(ny - r) + 0.5 + r; v.y *= -ESCOMBRO_REBOTE; v.x *= 0.72; v.z *= 0.72; }
+      else if (v.y > 0 && solidPt(p.x, ny + r, p.z)) v.y = 0;
+      else p.y = ny;
+    }
     function updateDebris(dt, harmful) {
       for (const d of debrisPool) {
-        if (!d.active) continue; d.life -= dt; d.vel.y -= 18*dt; d.mesh.position.addScaledVector(d.vel, dt);
+        if (!d.active) continue; d.life -= dt; d.vel.y -= 18*dt;
+        if (ESCOMBROS_CHOCAN) moveDebrisSolid(d, dt); else d.mesh.position.addScaledVector(d.vel, dt);
         if (d.mesh.position.y < -0.25) { d.mesh.position.y = -0.25; d.vel.y *= -0.35; d.vel.x *= 0.72; d.vel.z *= 0.72; }
         d.mesh.rotation.x += d.rotVel.x*dt; d.mesh.rotation.y += d.rotVel.y*dt;
         if (d.life < 0.55 && !restReady(d)) d.mesh.scale.setScalar(d.baseScale * Math.max(0.01, d.life/0.55));
-        if (d.life <= 0) { if (restReady(d)) addRest(d.mesh.position.x, d.mesh.position.z, d.mat, d.baseScale); d.active = false; d.mesh.visible = false; continue; }
+        if (d.life <= 0) { if (restReady(d)) addRest(d.mesh.position.x, d.mesh.position.z, d.mat, d.baseScale, restSurface(d)); d.active = false; d.mesh.visible = false; continue; }
         // Metralla: los fragmentos rápidos y a ras de suelo hieren (una vez cada uno, y cada unidad como mucho cada 0,3 s)
         if (d.harm && harmful) {
           const pos = d.mesh.position;
