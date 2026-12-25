@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.1</title>
+  <title>Voxel Squad 4 Teams - v8.2</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -153,6 +153,22 @@
       pointer-events: none; white-space: nowrap;
     }
     .dmg-float.big { font-size: 17px; font-weight: 900; letter-spacing: 0.03em; }
+    /* v8.2: lo que te quitan (rojo) y lo que recuperas (verde) */
+    .dmg-float.mine { font-size: 19px; font-weight: 900; color: #f87171; -webkit-text-stroke: 0.6px rgba(69,10,10,0.9); text-shadow: 0 2px 5px rgba(0,0,0,0.9); }
+    .dmg-float.heal { font-size: 15px; font-weight: 900; color: #4ade80; text-shadow: 0 2px 5px rgba(0,0,0,0.9); }
+    .dmg-float.heal.mine { font-size: 19px; color: #4ade80; -webkit-text-stroke: 0.6px rgba(5,46,22,0.9); }
+    #elim-msg { position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%); display: none; text-align: center; pointer-events: none; z-index: 6;
+      padding: 12px 26px 14px; border-radius: 16px; background: rgba(15, 23, 42, 0.78); border: 2px solid rgba(248, 113, 113, 0.75);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-width: 92vw; }
+    #elim-msg.show { display: block; }
+    #elim-msg .em-t { font-size: clamp(18px, min(4.2vw, 6.4vh), 34px); font-weight: 900; color: #f87171; letter-spacing: 0.04em; text-shadow: 0 3px 8px rgba(0,0,0,0.8); white-space: nowrap; }
+    #elim-msg .em-s { white-space: pre-line; margin-top: 6px; font-size: clamp(11px, min(2vw, 3.6vh), 16px); font-weight: 700; color: #e2e8f0; }
+    #elim-msg.mini { top: 98px; transform: translate(-50%, 0); padding: 4px 14px; border-width: 1px; border-radius: 99px; }
+    #elim-msg.mini .em-t { font-size: 12px; letter-spacing: 0.03em; }
+    #elim-msg.mini .em-s { display: none; }
+    /* fuera de la partida: sin los mandos ni los datos de tu escuadrón */
+    #hud.out #ability-row, #hud.out #xp-panel, #hud.out #stick-left, #hud.out #stick-right, #hud.out #dash-btn { display: none !important; }
+    @media (max-height: 520px) { #elim-msg:not(.mini) { top: 33%; padding: 7px 18px 9px; border-radius: 12px; } #elim-msg .em-s { margin-top: 3px; } }
 
     /* Overlay Screens */
     .overlay {
@@ -321,7 +337,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.1</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.2</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -426,6 +442,7 @@
 
     <div id="event-banner">¡Alijo dorado en la bóveda central!</div>
     <div id="mp-lag">Esperando al anfitrión…</div>
+    <div id="elim-msg"><div class="em-t"></div><div class="em-s"></div></div>
 
     <div id="minimap-wrap"><canvas id="minimap" width="132" height="132"></canvas></div>
 
@@ -461,7 +478,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.1';
+    const GAME_VERSION = '8.2';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -540,6 +557,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const RESPAWN_TIME = T('RESPAWN_TIME', 10);
     // Escuadrón arrasado (caen las 3 unidades): antes de la muerte súbita se reagrupa en la esquina más segura en vez de quedar eliminado (0 = como la v6.5)
     const WIPE_RESPAWN_TIME = T('WIPE_RESPAWN_TIME', 8);
+    // v8.2: segundos que se ve «¡Te han eliminado!» antes de la pantalla final (solo con jugadores; el simulador no cambia)
+    const ELIM_PAUSA = T('ELIM_PAUSA', 2);
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
     // v6.7: más destrucción (cada una se puede apagar para medirla en el simulador; las cuatro a false = v6.6)
@@ -626,7 +645,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       { title: '+Daño', desc: 'Más pegada en combate (+5)', apply: s => s.dmg += 5 },
       { title: '+Erosión', desc: 'Abre muros más rápido (+0.7)', apply: s => s.dig += 0.7 },
       { title: '+Cadencia', desc: 'Disparos más frecuentes (-12% cd)', apply: s => s.fireRate = Math.max(0.22, s.fireRate * 0.88) },
-      { title: '+Vida y Curación', desc: '+30 HP máx. y sana +45 a vivos', apply: s => { s.maxHp += 30; s.units.forEach(u => { if (u.alive) u.hp = Math.min(s.maxHp, u.hp + 45); }); } }
+      { title: '+Vida y Curación', desc: '+30 HP máx. y sana +45 a vivos', apply: s => { s.maxHp += 30; s.units.forEach(u => { if (u.alive) { const b = u.hp; u.hp = Math.min(s.maxHp, u.hp + 45); hpFloat(u, u.hp - b, true); } }); } }
     ];
 
     // ---------- PROCEDURAL WEB AUDIO ----------
@@ -1755,14 +1774,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (!dead.length) id = 'botiquin';  // nadie a quien traer: cura
         else { for (const u of dead) respawnUnit(t, u, true); return id; }
       }
-      if (id === 'botiquin') { for (const u of t.units) if (u.alive) u.hp = t.maxHp; return id; }
+      if (id === 'botiquin') { for (const u of t.units) if (u.alive) { const b = u.hp; u.hp = t.maxHp; hpFloat(u, u.hp - b, true); } return id; }
       if (id === 'escudo') { t.shieldT = ESCUDO_SEG; for (const u of t.units) if (u.alive) u.shield = ESCUDO_VIDA; return id; }
       if (WEAPONS[id]) { t.weapon = id; t.weaponT = ARMA_SEG; return id; }
       if (id === 'iman') { t.magnetT = IMAN_SEG; return id; }
       if (id === 'turbo') { t.turboT = TURBO_SEG; t.dashCd = 0; return id; }
       if (id === 'mercenario') {
         const cur = t.units.find(u => u.merc && u.alive);
-        if (cur) { cur.mercT = MERCENARIO_SEG; cur.hp = t.maxHp; return id; }
+        if (cur) { cur.mercT = MERCENARIO_SEG; const b = cur.hp; cur.hp = t.maxHp; hpFloat(cur, cur.hp - b, true); return id; }
         const u = makeUnit(t, t.units.length); u.merc = true; u.mercT = MERCENARIO_SEG;
         u.colorHex = 0xfacc15; u.mesh.material.color.setHex(0xfacc15); u.mesh.material.metalness = 0.55; u.hpFill.style.background = '#facc15';
         t.units.push(u); resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
@@ -1837,6 +1856,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const el = document.createElement('div'); el.className = big ? 'dmg-float big' : 'dmg-float'; el.textContent = text; el.style.color = color;
       const life = big ? 1.4 : 0.65;
       hpLayer.appendChild(el); floatTexts.push({ el, x, y, z, life, maxLife: life });
+    }
+    // v8.2: lo que quita cada golpe (rojo y grande si es a tu escuadrón) y lo que se recupera (verde).
+    // Los golpes que llegan casi a la vez a la misma unidad (perdigones, metralla) se suman en una sola cifra.
+    const hpFloatOf = new WeakMap();
+    function hpFloat(u, amt, heal) {
+      if (SIM || !(amt >= 0.5)) return;
+      const mine = !AI_ONLY && !!myTeam && u.team === myTeam.id;
+      let slot = hpFloatOf.get(u); if (!slot) hpFloatOf.set(u, slot = {});
+      const key = heal ? 'h' : 'd', prev = slot[key];
+      if (prev && prev.maxLife - prev.life < 0.3 && floatTexts.includes(prev)) {
+        prev.sum += amt; prev.el.textContent = (heal ? '+' : '-') + Math.round(prev.sum); return;
+      }
+      const el = document.createElement('div');
+      el.className = 'dmg-float' + (heal ? ' heal' : '') + (mine ? ' mine' : '');
+      el.textContent = (heal ? '+' : '-') + Math.round(amt);
+      const life = mine ? 1.15 : heal ? 0.95 : 0.65, dx = (Math.random() - 0.5) * 0.6;
+      hpLayer.appendChild(el);
+      const f = { el, x: u.x + dx, y: heal ? 1.8 : 1.4, z: u.z, life, maxLife: life, sum: amt };
+      floatTexts.push(f); slot[key] = f;
     }
     const projVec = new THREE.Vector3();
     function projectToScreen(x, y, z) {
@@ -2377,7 +2415,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         range: cfg.range + roleBoost.range, fireRate: cfg.fireRate * roleBoost.fireRate,
         ultiRadius: cfg.ultiRadius, ultiDmg: cfg.ultiDmg, ulti: ULTI_START, squadKey, eliminatedAt: null,
         kills: 0, deaths: 0, respawns: 0, ultisCast: 0, dashes: 0, dmgDealt: 0, demolitions: 0, mode: 'gemas', modeTime: { gemas: 0, caza: 0, huye: 0, esquiva: 0, demoler: 0 }, demo: null, demoT: 0, demoSince: 0,
-        wipeT: 0, wipes: 0, homeX: spawnX, homeZ: spawnZ, blockedT: 0, stuckTime: 0, unstickT: 0, unstickX: 0, unstickZ: 0, unstickN: 0,
+        wipeT: 0, wipes: 0, outBy: '', outPlace: 0, homeX: spawnX, homeZ: spawnZ, blockedT: 0, stuckTime: 0, unstickT: 0, unstickX: 0, unstickZ: 0, unstickN: 0,
         dashCd: 0, dashT: 0, dashDirX: 0, dashDirZ: 0, dashHit: null,
         lastDirX: (CENTER_X - spawnX) / toC, lastDirZ: (CENTER_Z - spawnZ) / toC,
         // v7.0: plazas (por gemas + las ganadas con desertores), tamaño y desventaja frente al más grande
@@ -2451,7 +2489,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       u.hp -= amount;
       if (stats.damageBy[cause] !== undefined) stats.damageBy[cause] += dealt;
       if (att && att.id !== u.team) att.dmgDealt += dealt;
-      spawnFloatText(u.x, 1.4, u.z, `-${Math.round(amount)}`, myTeam && u.team === myTeam.id ? '#fca5a5' : '#fef08a');
+      hpFloat(u, amount, false);
       u.mesh.scale.set(1.22, 0.82, 1.22);
       u.hitFlash = 0.1;
       if (u.hp <= 0) {
@@ -2493,11 +2531,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (own && own.eliminatedAt === null && !teamAlive(own)) {
           if (WIPE_RESPAWN_TIME > 0 && !suddenDeath) {
             own.wipeT = WIPE_RESPAWN_TIME; own.wipes++; stats.wipes++;
-            if (own === myTeam && !AI_ONLY) showBanner(`¡Escuadrón arrasado! Te reagrupas en ${WIPE_RESPAWN_TIME} s`, WIPE_RESPAWN_TIME * 1000);
+            own.outBy = (att && att !== own ? att.id : '') + '|' + cause;   // v8.2: para el aviso grande
           } else {
             own.eliminatedAt = MATCH_SECONDS - timeLeft;
+            own.outBy = (att && att !== own ? att.id : '') + '|' + cause; own.outPlace = teams.filter(inGame).length + 1;
             if (suddenDeath) stats.suddenDeathElims++;
-            showBanner(`${own.label} queda eliminado`, 2200);
+            if (own !== myTeam || AI_ONLY) showBanner(`${own.label} queda eliminado`, 2200);
           }
         }
       }
@@ -2907,6 +2946,92 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         m.visible = i < n;
         if (i < n) { m.position.set(blasts[i].x, 0.08, blasts[i].z); m.scale.set(blasts[i].r, blasts[i].r, 1); }
       });
+    }
+
+    // ---------- v8.2: ALCANCE DE TU ESCUADRÓN ----------
+    // Círculo discontinuo en el suelo con el alcance de tiro (cambia con el arma del cofre). Se enciende cuando algún
+    // rival entra a tiro de cualquiera de tus unidades. Tenue también a través de los edificios.
+    const rangeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+    const rangeMatX = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+    const rangeFillMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false });
+    const rangeRing = new THREE.Mesh(new THREE.BufferGeometry(), rangeMat), rangeRingX = new THREE.Mesh(rangeRing.geometry, rangeMatX);   // X: lo que tapan los edificios
+    const rangeFill = new THREE.Mesh(new THREE.CircleGeometry(1, 48), rangeFillMat);
+    for (const m of [rangeFill, rangeRing, rangeRingX]) { m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); }
+    rangeFill.renderOrder = 2; rangeRing.renderOrder = 3; rangeRingX.renderOrder = 4;
+    let rangeR = 0, rangeGeoN = null, rangeGeoH = null;
+    const rangeWhite = new THREE.Color(0xffffff);
+    function dashedRingGeo(R, w) {
+      const n = Math.max(24, Math.round(R * 2 * Math.PI / 0.9)), pos = [], idx = [], steps = 3;
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2, a1 = ((i + 0.6) / n) * Math.PI * 2, b = pos.length / 3;
+        for (let k = 0; k <= steps; k++) {
+          const a = a0 + (a1 - a0) * k / steps, c = Math.cos(a), sn = Math.sin(a);
+          pos.push(c * (R - w), sn * (R - w), 0, c * R, sn * R, 0);
+        }
+        for (let k = 0; k < steps; k++) { const p = b + k * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+    }
+    function updateRangeRing(now) {
+      const t = AI_ONLY ? focusTeam() : myTeam;
+      let cx = 0, cz = 0, n = 0;
+      if (gameActive && t && inGame(t) && !(t.wipeT > 0)) for (const u of t.units) if (u.alive && !u.dying) { cx += u.x; cz += u.z; n++; }
+      rangeRing.visible = rangeRingX.visible = rangeFill.visible = n > 0;
+      if (!n) return;
+      cx /= n; cz /= n;
+      const R = t.range * weaponOf(t).range;
+      if (Math.abs(R - rangeR) > 0.01) {
+        rangeR = R; if (rangeGeoN) { rangeGeoN.dispose(); rangeGeoH.dispose(); }
+        rangeGeoN = dashedRingGeo(R, 0.2); rangeGeoH = dashedRingGeo(R, 0.32);
+      }
+      let hot = false;
+      for (const u of t.units) {
+        if (hot) break;
+        if (!u.alive || u.dying) continue;
+        for (const o of teams) {
+          if (o === t || hot) continue;
+          for (const e of o.units) if (e.alive && !e.dying && Math.hypot(e.x - u.x, e.z - u.z) <= R) { hot = true; break; }
+        }
+      }
+      const y = Math.max(0, groundAt(cx, cz)) + 0.09;
+      rangeRing.position.set(cx, y, cz); rangeRingX.position.set(cx, y, cz); rangeFill.position.set(cx, y - 0.01, cz); rangeFill.scale.set(R, R, 1);
+      rangeRing.geometry = rangeRingX.geometry = hot ? rangeGeoH : rangeGeoN;
+      const pulse = hot ? 0.5 + 0.5 * Math.sin(now * 0.012) : 0, col = TEAM_META[t.id].hex;
+      rangeMat.color.setHex(col); rangeFillMat.color.setHex(col); rangeMatX.color.setHex(col);
+      if (hot) { rangeMat.color.lerp(rangeWhite, 0.45 + 0.35 * pulse); rangeFillMat.color.lerp(rangeWhite, 0.25); }
+      rangeMat.opacity = hot ? 0.8 + 0.2 * pulse : 0.55;
+      rangeFillMat.opacity = hot ? 0.11 + 0.05 * pulse : 0.045;
+    }
+
+    // ---------- v8.2: AVISO CUANDO CAE TU ESCUADRÓN ----------
+    const hudEl = document.getElementById('hud'), elimEl = document.getElementById('elim-msg'), elimT = elimEl.querySelector('.em-t'), elimS = elimEl.querySelector('.em-s');
+    let elimKey = '';
+    const OUT_CAUSE = { bala: 'a tiros', ulti: 'con su Ulti', embestida: 'de una embestida', torre: 'tirándote una torre encima', aplastado: 'con un derrumbe', metralla: 'con metralla', evento: 'con una explosión' };
+    const OUT_SOLO = { torre: 'Te ha caído una torre encima', aplastado: 'Te ha aplastado un derrumbe', metralla: 'Te ha alcanzado la metralla', evento: 'Te ha pillado una explosión', ulti: 'Te ha pillado una Ulti' };
+    function outByText(t) {
+      const [aid, cause] = (t.outBy || '|').split('|'), a = teamsById[aid];
+      if (a) return `Te ha eliminado ${a.label}${OUT_CAUSE[cause] ? ' ' + OUT_CAUSE[cause] : ''}`;
+      return OUT_SOLO[cause] || 'Has caído';
+    }
+    function updateElimMsg() {
+      let t = '', sub = '', mini = false, out = false;
+      const me = myTeam;
+      if (gameActive && me && !AI_ONLY) {
+        if (me.wipeT > 0) { t = '¡TU ESCUADRÓN HA CAÍDO!'; sub = `${outByText(me)} · Vuelves en ${Math.max(1, Math.ceil(me.wipeT))} s`; }
+        else if (!inGame(me)) {
+          const place = me.outPlace || teams.length; out = true;
+          t = '¡TE HAN ELIMINADO!'; sub = `${outByText(me)} · Puesto ${place}º${MP ? '\nSigues viendo la partida' : ''}`;
+          if (MP && matchTime() - me.eliminatedAt > 4) {
+            const f = focusTeam(); mini = true;
+            t = `ELIMINADO · PUESTO ${place}º${f && f !== me ? ' · VIENDO A ' + f.label.toUpperCase() : ''}`;
+          }
+        }
+      }
+      const key = t + '|' + sub + '|' + mini;
+      if (key === elimKey) return;
+      elimKey = key; hudEl.classList.toggle('out', out);
+      elimEl.classList.toggle('show', !!t); elimEl.classList.toggle('mini', mini);
+      elimT.textContent = t; elimS.textContent = sub;
     }
 
     // ---------- MINIMAP ----------
@@ -4112,9 +4237,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       } else if (MP) {
         // Multijugador: hasta que quede uno, se acabe el tiempo o no quede ningún jugador en pie
         const humansIn = teams.some(t => MP.humans.has(t.id) && inGame(t));
-        if (!anyDying && (stillAlive.length <= 1 || !humansIn || timeLeft <= 0))
+        const outWait = timeLeft > 0 && teams.some(t => MP.humans.has(t.id) && !inGame(t) && matchTime() - t.eliminatedAt < ELIM_PAUSA);
+        if (!anyDying && !outWait && (stillAlive.length <= 1 || !humansIn || timeLeft <= 0))
           endMatch(stillAlive.length <= 1 ? 'Último escuadrón en pie' : !humansIn ? 'Han caído todos los jugadores' : 'Tiempo agotado');
-      } else if (!anyDying && (stillAlive.length <= 1 || !blueAlive || timeLeft <= 0)) {
+      } else if (!anyDying && !(!blueAlive && timeLeft > 0 && matchTime() - myTeam.eliminatedAt < ELIM_PAUSA) && (stillAlive.length <= 1 || !blueAlive || timeLeft <= 0)) {
         endMatch(!blueAlive ? 'Tu escuadrón cayó' : (stillAlive.length <= 1 ? 'Último escuadrón en pie' : 'Tiempo agotado'));
       }
     }
@@ -4195,6 +4321,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           `<span style="color:#94a3b8">1-4 equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps</span>`;
       }
       updateUltiPreview();
+      updateRangeRing(now); updateElimMsg();
       renderFalling();
 
       // Particles & debris
