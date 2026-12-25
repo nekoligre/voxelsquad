@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.7</title>
+  <title>Voxel Squad 4 Teams - v8.8</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.7</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.8</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -485,7 +485,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.7';
+    const GAME_VERSION = '8.8';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -601,6 +601,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const DASH_TIME = T('DASH_TIME', 0.22), DASH_SPEED = T('DASH_SPEED', 28), DASH_CD = T('DASH_CD', 4), DASH_DIG = T('DASH_DIG', 9), DASH_DMG = T('DASH_DMG', 18);
     // IA: velocidad al moverse, vida (fracción) por debajo de la que huye y ventaja necesaria para ir de caza
     const AI_SPEED = T('AI_SPEED', 0.78), AI_FLEE_HP = T('AI_FLEE_HP', 0.35), AI_HUNT_RATIO = T('AI_HUNT_RATIO', 1.3);
+    const AI_GEMAS = T('AI_GEMAS', true), AI_GEMAS_RADIO = T('AI_GEMAS_RADIO', 16);   // v8.8: la IA va primero a por las gemas que tenga a este radio
     // Arreglos de la v6.5 (se pueden apagar para comparar con la v6.4 en el simulador)
     const DIG_PER_AXIS = T('DIG_PER_AXIS', true);   // cava el bloque que de verdad frena (en la v6.4, en diagonal no cavaba nada)
     const AI_UNSTICK = T('AI_UNSTICK', true);       // la IA da un rodeo si lleva más de 1,2 s sin avanzar
@@ -2099,7 +2100,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const m = new THREE.Mesh(gemGeo, isGoldDrop ? voxelMaterials[5] : gemMat);
         m.position.set(x + (rng()-0.5)*1.4, 0.5, z + (rng()-0.5)*1.4);
         m.scale.setScalar(isGoldDrop ? 1.45 : 1); scene.add(m);
-        gems.push({ mesh: m, bob: rng()*Math.PI*2, value: isGoldDrop ? 3 : 1, lockTeam: null, lockT: 0 });
+        gems.push({ mesh: m, bob: rng()*Math.PI*2, value: isGoldDrop ? 3 : 1, lockTeam: null, lockT: 0, born: matchTime() });
       }
     }
     // Gemas que suelta una unidad al caer: salen en corro y su equipo no puede recogerlas durante un momento
@@ -2109,7 +2110,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const m = new THREE.Mesh(gemGeo, gemMat);
         m.position.set(THREE.MathUtils.clamp(x + DM.cos(a) * r, 1, GRID_X - 2), 0.5, THREE.MathUtils.clamp(z + DM.sin(a) * r, 1, GRID_Z - 2));
         scene.add(m);
-        gems.push({ mesh: m, bob: rng()*Math.PI*2, value: 1, lockTeam, lockT: DEATH_GEM_LOCK });
+        gems.push({ mesh: m, bob: rng()*Math.PI*2, value: 1, lockTeam, lockT: DEATH_GEM_LOCK, born: matchTime() });
       }
     }
     // Lluvia de gemas: con 3 minutos y un mapa más grande, sin esto las gemas se agotan y la partida se para.
@@ -2312,7 +2313,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const cur = t.units.find(u => u.merc && u.alive);
         if (cur) { cur.mercT = MERCENARIO_SEG * R.dur; const b = cur.hp; cur.hp = t.maxHp; hpFloat(cur, cur.hp - b, true); return id; }
         const u = makeUnit(t, t.units.length); u.merc = true; u.mercT = MERCENARIO_SEG * R.dur;
-        u.colorHex = 0xfacc15; u.mesh.material.color.setHex(0xfacc15); u.mesh.material.metalness = 0.55; u.hpFill.style.background = '#facc15';
+        u.colorHex = 0xfacc15; u.mesh.geometry = unitGeoFor('merc'); u.mesh.material.metalness = 0.45; u.mesh.material.roughness = 0.3; u.hpFill.style.background = '#facc15';
         t.units.push(u); resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
         return id;
       }
@@ -2583,7 +2584,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     function newStats() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
-      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, demolitionGems: 0, voxelsAtStart: 0 };
+      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, demolitionGems: 0, voxelsAtStart: 0 };
     }
     let stats = newStats();
     const aliveCount = t => t.units.filter(u => u.alive).length;
@@ -3015,7 +3016,58 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
-    const unitGeo = new THREE.CapsuleGeometry(0.38, 0.65, 4, 8);
+    // ---------- v8.8: UNIDADES DE VÓXELES ----------
+    // Un soldadito de 7×13×5 vóxeles de 0,105: botas, piernas, cinturón con hebilla, cuerpo con peto, mochila, brazos al frente
+    // (sujetan el arma) y casco con visera. El color del equipo va en el casco, los hombros y el cuerpo, que es lo que se ve
+    // desde arriba. Solo se dibujan las caras que dan al aire; una geometría por equipo (y otra dorada para el mercenario).
+    // Los mismos vóxeles son los pedazos en los que salta al caer.
+    const UV = 0.105, UNIT_FOOT = -0.85;   // los pies, respecto al centro de siempre (0,35 sobre el suelo, que está a -0,5)
+    const UNIT_SHAPE = (() => {
+      const m = new Map(), put = (x0, x1, y0, y1, z0, z1, c) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) m.set(x + ',' + y + ',' + z, c); };
+      for (const x0 of [-2, 1]) { put(x0, x0 + 1, 0, 1, -1, 1, 'B'); put(x0, x0 + 1, 2, 3, -1, 0, 'D'); }   // botas y piernas
+      put(-2, 2, 4, 4, -1, 1, 'K'); put(0, 0, 4, 4, 1, 1, 'Y');                                            // cinturón y hebilla
+      put(-2, 2, 5, 8, -1, 1, 'T'); put(-1, 1, 6, 7, 1, 1, 'L');                                           // cuerpo y peto
+      put(-1, 1, 5, 7, -2, -2, 'P'); put(-1, 1, 8, 8, -2, -2, 'K');                                        // mochila
+      for (const x of [-3, 3]) { put(x, x, 8, 8, -1, 0, 'L'); put(x, x, 7, 7, 0, 1, 'T'); put(x, x, 7, 7, 2, 2, 'G'); }   // hombreras, brazos y guantes
+      put(-2, 2, 9, 11, -1, 1, 'T'); put(-2, 2, 9, 9, -1, 1, 'D');                                         // casco
+      put(-2, 2, 10, 10, 1, 1, 'V'); put(-1, -1, 10, 10, 1, 1, 'C'); put(1, 1, 10, 10, 1, 1, 'C');          // visera con dos ojos
+      put(-1, 1, 12, 12, -1, 0, 'L');                                                                      // cresta
+      return m;
+    })();
+    const UNIT_VOX = [...UNIT_SHAPE].map(([k, ch]) => { const [x, y, z] = k.split(',').map(Number); return [x * UV, UNIT_FOOT + (y + 0.5) * UV, z * UV, ch, x, y, z]; });
+    const UNIT_FIXED = { B: 0x1e293b, K: 0x111827, Y: 0xfbbf24, P: 0x4b5563, G: 0x292524, V: 0x0f172a, C: 0x7dd3fc };
+    const unitPals = {};
+    function unitPalFor(key) {
+      if (unitPals[key]) return unitPals[key];
+      const base = new THREE.Color(key === 'merc' ? 0xfacc15 : (TEAM_META[key] || TEAM_META.blue).hex), pal = {};
+      for (const k in UNIT_FIXED) pal[k] = new THREE.Color(UNIT_FIXED[k]);
+      pal.T = base.clone(); pal.D = base.clone().multiplyScalar(0.55); pal.L = base.clone().lerp(new THREE.Color(0xffffff), 0.4);
+      if (key === 'merc') { pal.D = new THREE.Color(0xb45309); pal.P = new THREE.Color(0x92400e); }
+      return unitPals[key] = pal;
+    }
+    const voxJit = (x, y, z) => 0.93 + 0.12 * ((((x + 7) * 73856093 ^ (y + 3) * 19349663 ^ (z + 5) * 83492791) >>> 0) % 1000) / 1000;   // cada vóxel, un pelín distinto
+    // Caras: normal y dos ejes de la cara con u × v = normal (así quedan del derecho)
+    const VOX_FACES = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+                       [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+    function unitVoxGeo(shape, pal) {
+      const pos = [], nor = [], col = [], h = UV / 2, c = new THREE.Color();
+      for (const [key, ch] of shape) {
+        const [x, y, z] = key.split(',').map(Number), cx = x * UV, cy = UNIT_FOOT + (y + 0.5) * UV, cz = z * UV;
+        c.copy(pal[ch]).multiplyScalar(voxJit(x, y, z));
+        for (const [n, u, v] of VOX_FACES) {
+          if (shape.has((x + n[0]) + ',' + (y + n[1]) + ',' + (z + n[2]))) continue;
+          const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + (n[0] + a * u[0] + b * v[0]) * h, cy + (n[1] + a * u[1] + b * v[1]) * h, cz + (n[2] + a * u[2] + b * v[2]) * h]);
+          for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...q[k]); nor.push(...n); col.push(c.r, c.g, c.b); }
+        }
+      }
+      const G = new THREE.BufferGeometry();
+      G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      G.computeBoundingSphere();
+      return G;
+    }
+    const unitGeos = {};
+    const unitGeoFor = key => unitGeos[key] || (unitGeos[key] = unitVoxGeo(UNIT_SHAPE, unitPalFor(key)));
+    const unitMatFor = merc => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: merc ? 0.3 : 0.55, metalness: merc ? 0.45 : 0.08 });
     const blobMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.62, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }), 28);
     blobMesh.count = 0; blobMesh.frustumCulled = false; blobMesh.renderOrder = 1;
     if (!SIM) scene.add(blobMesh);
@@ -3033,7 +3085,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- v8.7: ARMAS EN LAS UNIDADES ----------
     // Piezas de cada arma: [ancho, alto, largo, x, y, z, color]; z hacia delante; 'a' = color del arma (sin luz: siempre vivo).
     // hold: dónde la lleva respecto al centro de la unidad (a la derecha; la bazuca, al hombro); tip: la boca, desde hold.
-    const GUN_SCALE = 1.35, GUN_MAX = 40, GUN_LV = [1, 1.1, 1.22];
+    const GUN_SCALE = 1.35, GUN_MAX = 64, GUN_LV = [1, 1.1, 1.22];
     const GUN_PARTS = {
       normal: { hold: [0.32, -0.02, 0.2], tip: 0.52, parts: [
         [0.12, 0.14, 0.5, 0, 0, 0.1, 0x374151], [0.09, 0.18, 0.1, 0, -0.12, -0.04, 0x1f2937], [0.06, 0.06, 0.16, 0, 0.02, 0.43, 0x111827],
@@ -3054,7 +3106,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       lanzallamas: { hold: [0.32, -0.02, 0.22], tip: 0.5, parts: [
         [0.2, 0.36, 0.2, 0, 0.02, -0.3, 0xb91c1c], [0.04, 0.04, 0.2, 0, -0.08, -0.12, 0x111827], [0.12, 0.12, 0.42, 0, 0, 0.14, 0x44403c],
         [0.15, 0.15, 0.08, 0, 0, 0.38, 0x1c1917], [0.1, 0.12, 0.12, 0, 0, 0.47, 'a'], [0.21, 0.05, 0.21, 0, 0.12, -0.3, 'a']] },
-      bazuca: { hold: [0.26, 0.34, 0.0], tip: 0.62, parts: [
+      bazuca: { hold: [0.27, 0.15, 0.0], tip: 0.62, parts: [
         [0.2, 0.2, 0.95, 0, 0, 0.05, 0x4b5320], [0.24, 0.24, 0.08, 0, 0, -0.44, 0x27272a], [0.08, 0.16, 0.08, 0, -0.16, 0.1, 0x1f2937],
         [0.05, 0.1, 0.06, 0, 0.14, 0.15, 0x18181b], [0.14, 0.14, 0.12, 0, 0, 0.56, 'a'], [0.21, 0.06, 0.21, 0, 0, -0.2, 'a']] },
       rayo: { hold: [0.32, -0.02, 0.2], tip: 0.54, parts: [
@@ -3133,7 +3185,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const H = gunHeld(t), kind = H.kind, G = GUN_PARTS[kind], lv = H.lv, M = gunMeshes[kind];
         const acc = gunAccent(t, kind), s0 = GUN_SCALE * GUN_LV[lv - 1];
         for (const u of t.units) {
-          if (!u.mesh || !u.mesh.visible || !u.alive || u.dying || n[kind] >= GUN_MAX) continue;
+          if (!u.mesh || !u.mesh.visible || !u.alive || u.dying) continue;
           const A = gunAimOf(u);
           // hacia dónde: al blanco si acaba de disparar; si no, hacia donde anda
           const mvx = u.x - A.lx, mvz = u.z - A.lz; A.lx = u.x; A.lz = u.z;
@@ -3141,6 +3193,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (now - A.shot < 900 && A.to != null) want = A.to;
           else if (mvx * mvx + mvz * mvz > 1e-5) want = Math.atan2(mvx, mvz);
           let d = want - A.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); A.yaw += d * Math.min(1, dt * 12);
+          // v8.8: el cuerpo mira a donde apunta y, si anda, va a saltitos balanceándose
+          const sp = dt > 0 ? Math.sqrt(mvx * mvx + mvz * mvz) / dt : 0, walk = sp > 0.6 ? 1 : 0;
+          A.ph = (A.ph || 0) + dt * (9 + Math.min(sp, 6) * 1.5) * walk;
+          A.w = (A.w || 0) + (walk - (A.w || 0)) * Math.min(1, dt * 10);
+          u.mesh.rotation.set(0, A.yaw, Math.sin(A.ph) * 0.13 * A.w);
+          u.mesh.position.y = 0.35 + groundAt(u.x, u.z) + Math.abs(Math.sin(A.ph)) * 0.08 * A.w;
+          if (n[kind] >= GUN_MAX) continue;
           const kick = Math.max(0, 1 - (now - A.shot) / 120);
           const P = u.mesh.position, cy = Math.cos(A.yaw), sy = Math.sin(A.yaw);
           const hx = G.hold[0] * s0, hy = G.hold[1] * s0, hz = G.hold[2] * s0 - kick * 0.12;
@@ -3159,11 +3218,133 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
         }
       }
+      // v8.8: las armas de los caídos, en el suelo
+      for (const D of gunDrops) {
+        if (n[D.kind] >= GUN_MAX) continue;
+        const M = gunMeshes[D.kind], k = D.t > D.life - 0.5 ? Math.max(0.01, (D.life - D.t) / 0.5) : 1;
+        gunDummy.position.set(D.x, D.y, D.z); gunDummy.rotation.set(D.pitch, D.yaw, D.roll); gunDummy.scale.setScalar(D.s * k); gunDummy.updateMatrix();
+        const i = n[D.kind]++;
+        M.body.setMatrixAt(i, gunDummy.matrix);
+        if (M.glow) { M.glow.setMatrixAt(i, gunDummy.matrix); M.glow.setColorAt(i, gunCol.setHex(D.acc).multiplyScalar(D.land ? 0.6 : 1)); }
+      }
       for (const k of GUN_KINDS) {
         const M = gunMeshes[k]; M.body.count = n[k]; M.body.instanceMatrix.needsUpdate = true;
         if (M.glow) { M.glow.count = n[k]; M.glow.instanceMatrix.needsUpdate = true; if (M.glow.instanceColor) M.glow.instanceColor.needsUpdate = true; }
       }
     }
+    // ---------- v8.8: PEDAZOS Y ARMAS EN EL SUELO ----------
+    // Solo se ve (Math.random, nada de la partida): al caer, la unidad salta en sus vóxeles, que rebotan en el suelo y en las
+    // paredes, se quedan un rato y se encogen. Su arma sale despedida, cae de lado y dura lo mismo que los pedazos.
+    const PIEZA_MAX = 1500, PIEZA_SEG = 4, GUN_DROP_MAX = 24;
+    const PIEZA_FUERTE = new Set(['ulti', 'barril', 'granada', 'cohete', 'torre', 'aplastado', 'evento', 'metralla']);
+    const pieceMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.05 }), PIEZA_MAX);
+    pieceMesh.count = 0; pieceMesh.frustumCulled = false;
+    if (!SIM) { pieceMesh.setColorAt(0, new THREE.Color(0xffffff)); scene.add(pieceMesh); }
+    const pieceDummy = new THREE.Object3D();
+    let pieces = [], gunDrops = [];
+    const HALF_PI = Math.PI / 2;
+    const pzSolid = (x, y, z) => { const gx = Math.round(x), gy = Math.round(y), gz = Math.round(z); return gy >= 0 && gy < GRID_Y && gx >= 0 && gz >= 0 && gx < GRID_X && gz < GRID_Z && grid[idx(gx, gy, gz)] !== 0; };
+    // Lo más alto que hay debajo: un bloque o el suelo (con sus cráteres)
+    function pzFloor(x, y, z) {
+      const gx = Math.round(x), gz = Math.round(z), g = groundAt(x, z) - 0.5;
+      if (gx < 0 || gz < 0 || gx >= GRID_X || gz >= GRID_Z) return g;
+      for (let yi = Math.min(GRID_Y - 1, Math.floor(y - 0.25)); yi >= 0; yi--) if (grid[idx(gx, yi, gz)]) return Math.max(g, yi + 0.5);
+      return g;
+    }
+    for (const k of GUN_KINDS) { let w = 0; for (const p of GUN_PARTS[k].parts) w = Math.max(w, Math.abs(p[3]) + p[0] / 2); GUN_PARTS[k].halfW = w; }
+    function unitBreak(u, att, cause) {
+      if (SIM || !u.mesh) return;
+      const own = teamsById[u.team], A = gunAimOf(u), yaw = A.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const px = u.x, py = 0.35 + groundAt(u.x, u.z), pz = u.z;
+      u.mesh.visible = false;
+      let ax = 0, az = 0;
+      if (att && att.id !== u.team) { const dx = u.x - att.x, dz = u.z - att.z, d = Math.hypot(dx, dz); if (d > 0.01) { ax = dx / d; az = dz / d; } }
+      const pow = PIEZA_FUERTE.has(cause) ? 1.6 : 1, pal = unitPalFor(u.merc ? 'merc' : u.team), keep = Math.min(1, 0.6 * Q.sparks);
+      for (const [lx, ly, lz, ch] of UNIT_VOX) {
+        if (pieces.length >= PIEZA_MAX) break;
+        if (Math.random() > keep) continue;
+        // hacia fuera desde el pecho, hacia arriba y lejos de quien la ha tumbado
+        const rx = lx * cy + lz * sy, rz = -lx * sy + lz * cy, ry = ly + 0.25, rl = Math.hypot(rx, ry, rz) || 1;
+        const sp = (1.6 + Math.random() * 2.6) * pow, push = (0.8 + Math.random() * 2) * pow, big = Math.random() < 0.12;
+        pieces.push({ x: px + rx, y: py + ly, z: pz + rz,
+          vx: rx / rl * sp + ax * push + (Math.random() - 0.5), vy: ry / rl * sp * 0.6 + (2.2 + Math.random() * 2.8) * pow, vz: rz / rl * sp + az * push + (Math.random() - 0.5),
+          rx: 0, ry: yaw, rz: 0, wx: (Math.random() - 0.5) * 18, wy: (Math.random() - 0.5) * 18, wz: (Math.random() - 0.5) * 18,
+          s: UV * (big ? 1.6 : 0.8 + Math.random() * 0.35), c: pal[ch].clone().multiplyScalar(0.92 + Math.random() * 0.12),
+          t: 0, life: PIEZA_SEG + Math.random() * 1.2, rest: false });
+      }
+      if (!own) return;
+      // el arma sale despedida y cae
+      const H = gunHeld(own), G = GUN_PARTS[H.kind], s = GUN_SCALE * GUN_LV[H.lv - 1];
+      const hx = G.hold[0] * s, hz = G.hold[2] * s;
+      if (gunDrops.length >= GUN_DROP_MAX) gunDrops.shift();
+      gunDrops.push({ kind: H.kind, s, acc: gunAccent(own, H.kind), rest: G.halfW * s,
+        x: px + hx * cy + hz * sy, y: py + G.hold[1] * s, z: pz - hx * sy + hz * cy,
+        vx: ax * 2 * pow + sy * 0.8 + (Math.random() - 0.5), vy: (3 + Math.random() * 1.5) * pow, vz: az * 2 * pow + cy * 0.8 + (Math.random() - 0.5),
+        yaw, pitch: 0, roll: 0, wp: (Math.random() - 0.5) * 9, wr: (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 6),
+        t: 0, life: PIEZA_SEG + 0.6, land: false, bounced: false, side: 1, flip: 0 });
+    }
+    function updateGunDrops(dt) {
+      const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+      for (let i = gunDrops.length - 1; i >= 0; i--) {
+        const D = gunDrops[i]; D.t += dt;
+        if (D.t >= D.life) { gunDrops.splice(i, 1); continue; }
+        if (D.land) {   // se tumba de lado, se para y al final se hunde
+          const e = Math.min(1, dt * 12);
+          D.roll += (D.side * HALF_PI - D.roll) * e; D.pitch += (D.flip - D.pitch) * e;
+          const f = Math.max(0, 1 - dt * 7); D.vx *= f; D.vz *= f;
+          const nx = D.x + D.vx * dt, nz = D.z + D.vz * dt;
+          if (!pzSolid(nx, D.y, D.z)) D.x = nx; if (!pzSolid(D.x, D.y, nz)) D.z = nz;
+          D.y = pzFloor(D.x, D.y + 0.3, D.z) + D.rest - Math.max(0, D.t - (D.life - 0.5)) * 0.3;
+          continue;
+        }
+        D.vy -= 16 * dt;
+        const nx = D.x + D.vx * dt; if (pzSolid(nx, D.y, D.z)) D.vx *= -0.35; else D.x = nx;
+        const nz = D.z + D.vz * dt; if (pzSolid(D.x, D.y, nz)) D.vz *= -0.35; else D.z = nz;
+        D.y += D.vy * dt; D.pitch += D.wp * dt; D.roll += D.wr * dt;
+        const fl = pzFloor(D.x, D.y, D.z) + D.rest;
+        if (D.y <= fl) {
+          D.y = fl;
+          if (D.vy < -2.5 && !D.bounced) { D.vy = -D.vy * 0.3; D.bounced = true; D.vx *= 0.6; D.vz *= 0.6; D.wr *= 0.5; D.wp *= 0.5; }
+          else {
+            D.land = true; D.vy = 0; D.vx *= 0.5; D.vz *= 0.5;
+            D.roll = wrap(D.roll); D.side = D.roll >= 0 ? 1 : -1;
+            D.pitch = wrap(D.pitch); D.flip = Math.abs(D.pitch) > HALF_PI ? Math.sign(D.pitch) * Math.PI : 0;
+          }
+        }
+      }
+    }
+    function renderPieces(dt) {
+      if (SIM) return;
+      updateGunDrops(dt);
+      let n = 0;
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i]; p.t += dt;
+        if (p.t >= p.life) { pieces[i] = pieces[pieces.length - 1]; pieces.pop(); continue; }
+        if (p.rest) {   // quieto: se asienta plano; si le quitan el bloque de debajo, vuelve a caer
+          const e = Math.min(1, dt * 14); p.rx += (p.tx - p.rx) * e; p.rz += (p.tz - p.rz) * e;
+          if (p.y - p.s * 0.5 > pzFloor(p.x, p.y, p.z) + 0.05) p.rest = false;
+        } else if (dt > 0) {
+          p.vy -= 18 * dt;
+          const nx = p.x + p.vx * dt; if (pzSolid(nx, p.y, p.z)) p.vx *= -0.35; else p.x = nx;
+          const nz = p.z + p.vz * dt; if (pzSolid(p.x, p.y, nz)) p.vz *= -0.35; else p.z = nz;
+          p.y += p.vy * dt; p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
+          const fl = pzFloor(p.x, p.y, p.z) + p.s * 0.5;
+          if (p.y <= fl) {
+            p.y = fl;
+            if (p.vy < -1.6) { p.vy = -p.vy * 0.32; p.vx *= 0.62; p.vz *= 0.62; p.wx *= 0.6; p.wy *= 0.6; p.wz *= 0.6; }
+            else {
+              p.vy = 0; p.vx *= 0.75; p.vz *= 0.75; p.wx *= 0.5; p.wy *= 0.5; p.wz *= 0.5;
+              if (p.vx * p.vx + p.vz * p.vz < 0.05) { p.rest = true; p.tx = Math.round(p.rx / HALF_PI) * HALF_PI; p.tz = Math.round(p.rz / HALF_PI) * HALF_PI; }
+            }
+          }
+        }
+        const k = p.t > p.life - 0.6 ? Math.max(0.01, (p.life - p.t) / 0.6) : 1;
+        pieceDummy.position.set(p.x, p.y - (1 - k) * p.s * 0.5, p.z); pieceDummy.rotation.set(p.rx, p.ry, p.rz); pieceDummy.scale.setScalar(p.s * k); pieceDummy.updateMatrix();
+        pieceMesh.setMatrixAt(n, pieceDummy.matrix); pieceMesh.setColorAt(n, p.c); n++;
+      }
+      pieceMesh.count = n; pieceMesh.instanceMatrix.needsUpdate = true; if (pieceMesh.instanceColor) pieceMesh.instanceColor.needsUpdate = true;
+    }
+    function clearPieces() { pieces = []; gunDrops = []; if (!SIM) pieceMesh.count = 0; }
     function renderShields() {
       let n = 0;
       if (gameActive) for (const t of teams) for (const u of t.units) {
@@ -3214,8 +3395,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function makeUnit(team, i) {
       const meta = TEAM_META[team.id], off = unitOffset(i);
       // Opaco mientras vive; se vuelve transparente solo al morir (para el fundido).
-      const mat = new THREE.MeshStandardMaterial({ color: meta.hex, roughness: 0.35, metalness: 0.15 });
-      const mesh = new THREE.Mesh(unitGeo, mat); mesh.castShadow = true;
+      const mat = unitMatFor(false);
+      const mesh = new THREE.Mesh(unitGeoFor(team.id), mat); mesh.castShadow = true;
       mesh.position.set(team.x + off[0], 0.35, team.z + off[1]); scene.add(mesh);
       const hpEl = document.createElement('div'); hpEl.className = 'unit-hp';
       const hpFill = document.createElement('div'); hpFill.className = 'unit-hp-fill'; hpFill.style.background = meta.css;
@@ -3338,8 +3519,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!deserts) {
           u.alive = false; u.dying = true; u.deathTimer = 0.7; u.hpEl.style.display = 'none';
           u.respawnT = own ? respawnTimeFor(own) : RESPAWN_TIME;
-          u.mesh.material.transparent = true; u.mesh.material.needsUpdate = true;
-          u.mesh.material.emissive.setHex(0xffffff); u.mesh.material.emissiveIntensity = 0.8; u.glow = false;
+          u.glow = false; u.mesh.material.emissive.setHex(0x000000);
+          unitBreak(u, att, cause);   // v8.8: salta en pedazos y suelta el arma
           spawnDeathBurst(u.x, u.z, u.colorHex);
           { const k = sfxKind(u.team, att); sfx('baja', u.x, u.z, { k: k === 'doy' ? 'mia' : k }); }
           // Sin plaza (el equipo ha bajado del umbral de gemas): esta unidad ya no vuelve
@@ -3393,7 +3574,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       rep.alive = false; rep.respawnT = respawnTimeFor(own); rep.mesh.visible = false; rep.hpEl.style.display = 'none';
       own.units[i] = rep;
       own.desertersLost++; att.desertersWon++; att.bonusSlots++; stats.desertions++;
-      u.team = att.id; u.colorHex = TEAM_META[att.id].hex; u.mesh.material.color.setHex(u.colorHex); u.hpFill.style.background = att.css;
+      u.team = att.id; u.colorHex = TEAM_META[att.id].hex; u.mesh.geometry = unitGeoFor(att.id); u.hpFill.style.background = att.css;
       u.hp = Math.max(1, Math.round(att.maxHp * DESERTOR_VIDA)); u.invuln = 1.5; u.hitFlash = 0;
       att.units.push(u); layoutUnits(att);
       att.slots = Math.max(1, Math.min(EQUIPO_MAX, att.gemSlots + att.bonusSlots));
@@ -3527,6 +3708,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       let threat = null, threatD = Infinity;
       for (const t of aliveTeams) if (t !== ai) { const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d < threatD) { threatD = d; threat = t; } }
+      // v8.8: el mejor montón de gemas (o cofre) a su alcance
+      const G8 = AI_GEMAS && !dodge ? aiGemTarget(ai, aliveTeams, myStr) : null;
 
       if (dodge) {
         speedMul = 1.05; dashWanted = DM.hypot(mvx, mvz) > 0.3;
@@ -3535,8 +3718,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // Huir del rival, con un poco de tirón hacia el centro para no quedar acorralado en una esquina
         mvx = (ai.x - threat.x) / threatD + (CENTER_X - ai.x) * 0.012;
         mvz = (ai.z - threat.z) / threatD + (CENTER_Z - ai.z) * 0.012;
+        // v8.8: si de camino hay gemas, se desvía a cogerlas
+        if (G8 && G8.d < 6) { const gx = (G8.x - ai.x) / (G8.d || 1), gz = (G8.z - ai.z) / (G8.d || 1); if (gx * mvx + gz * mvz > 0.2) { mvx += gx * 0.8; mvz += gz * 0.8; } }
         speedMul = 0.95; dashWanted = threatD < 5;
         ai.mode = 'huye';
+      } else if (G8 && G8.d <= AI_GEMAS_RADIO && !aiEasyPrey(ai, aliveTeams, myStr)) {
+        // v8.8: a por las gemas antes que cazar o derribar (si no tiene a un rival muy débil al lado)
+        const ax = G8.x - ai.x, az = G8.z - ai.z, ad = G8.d || 1;
+        if (ad > 0.6) { mvx = ax / ad; mvz = az / ad; }
+        ai.mode = 'gemas';
       } else if (AI_DEMOLISH && demoPlan(ai, aliveTeams, dt, myStr)) {
         // Derribar: se pone a tiro del apoyo y sus unidades lo tirotean (y la Ulti, abajo, va al lado del rival)
         const P = ai.demo, d = DM.hypot(P.sx - ai.x, P.sz - ai.z) || 0.01, keep = Math.max(3.2, ai.range * 0.8);
@@ -3628,6 +3818,40 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         if (target) queueUlti(ai, target.x + target.vx * 0.6, target.z + target.vz * 0.6);
       }
+    }
+
+    // v8.8: el montón de gemas que más le conviene. Cuenta todo lo que recogería de una vez, resta la distancia y el peligro
+    // (los rivales cerca, según su fuerza) y vale la mitad si un rival está bastante más cerca. Los cofres, como antes.
+    function aiGemTarget(ai, aliveTeams, myStr) {
+      const R = GEM_PICK_RADIUS * (ai.magnetT > 0 ? 3 : 1) * 0.9, R2 = R * R, far = AI_GEMAS_RADIO + 6;
+      const danger = (x, z) => { let dg = 0; for (const o of aliveTeams) if (o !== ai && DM.hypot(o.x - x, o.z - z) < 7) dg += 12 * Math.min(2.5, teamStrength(o) / Math.max(0.5, myStr)); return dg; };
+      const closer = (x, z, d) => { for (const o of aliveTeams) if (o !== ai && DM.hypot(o.x - x, o.z - z) < d - 3) return true; return false; };
+      let best = null, bestSc = 0;
+      for (const g of gems) {
+        if (g.lockT > 0 && g.lockTeam === ai.id) continue;
+        const gx = g.mesh.position.x, gz = g.mesh.position.z, d = DM.hypot(gx - ai.x, gz - ai.z);
+        if (d > far) continue;
+        let val = 0;
+        for (const h of gems) {
+          if (h.lockT > 0 && h.lockTeam === ai.id) continue;
+          const dx = h.mesh.position.x - gx, dz = h.mesh.position.z - gz;
+          if (dx * dx + dz * dz < R2) val += h.value;
+        }
+        const sc = val * 18 * (closer(gx, gz, d) ? 0.5 : 1) - d * 1.1 - danger(gx, gz);
+        if (sc > bestSc) { bestSc = sc; best = { x: gx, z: gz, d, val }; }
+      }
+      for (const c of chests) {
+        if (c.state === 'aviso' && c.t > (c.rar === 2 ? 6 : 2)) continue;
+        const d = DM.hypot(c.x - ai.x, c.z - ai.z); if (d > far) continue;
+        const sc = COFRE_VALOR * (c.rar === 2 ? 3 : c.rar === 1 ? 1.6 : 1) * (c.state === 'listo' ? 1 : 0.8) - d * 1.1 - danger(c.x, c.z);
+        if (sc > bestSc) { bestSc = sc; best = { x: c.x, z: c.z, d, val: 0 }; }
+      }
+      return best;
+    }
+    // Un rival muy débil al lado: ese sí lo caza (suelta gemas al caer)
+    function aiEasyPrey(ai, aliveTeams, myStr) {
+      for (const t of aliveTeams) if (t !== ai && DM.hypot(t.x - ai.x, t.z - ai.z) < 7) { const st = teamStrength(t); if (st > 0 && myStr >= st * 1.8) return true; }
+      return false;
     }
 
     // IA: ¿hay un rival junto a una estructura alta? Apoyo a tirotear (el más cercano a la IA) y apoyo para la Ulti (el más cercano al rival)
@@ -4101,7 +4325,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       debrisPool.forEach(d => { d.active = false; d.mesh.visible = false; d.harm = false; }); debrisCursor = 0; resetGround();
       falling = []; for (let m = 1; m <= MAT_COUNT; m++) fallMeshes[m].count = 0;
       chests.forEach(c => { if (c.mesh) scene.remove(c.mesh); if (c.beam) scene.remove(c.beam); }); chests = []; chestDropTimer = COFRE_CADA;
-      fires = []; fireMark.fill(0);
+      fires = []; fireMark.fill(0); clearPieces();
       collapseQueue = []; pendingBlasts = []; pendingBonuses = []; topples.forEach(removeToppleWarning); topples = []; demolitions = 0; fallStats = { maxFalling: 0, settled: 0, shattered: 0 };
       upgradeQueue = []; pendingUpgradeChoices = [];
       stats = newStats(); lastResult = null; simAcc = 0; autoFocusId = null;
@@ -4124,7 +4348,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       for (const k in keys) keys[k] = false;
       leftStick.reset(); rightStick.reset();
-      pausedByUpgrade = false; midEventDone = false; suddenDeath = false; timeLeft = MATCH_SECONDS; gemDropTimer = GEM_DROP_EVERY; gameActive = true;
+      pausedByUpgrade = false; midEventDone = false; suddenDeath = false; timeLeft = MATCH_SECONDS; gemDropTimer = GEM_DROP_EVERY; gameActive = true; for (const g of gems) g.born = 0;
       document.getElementById('upgrade-modal').style.display = 'none';
       document.getElementById('start-screen').style.display = 'none';
       document.getElementById('end-screen').style.display = 'none';
@@ -4299,7 +4523,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         stats: {
           ...stats, killsBy: { ...stats.killsBy }, chestItems: { ...stats.chestItems }, chestRar: [...stats.chestRar], chestKinds: { ...stats.chestKinds }, armaTiros: { ...stats.armaTiros },
           chestAvgPlace: stats.chestsOpened ? Math.round(100 * stats.chestPSum / stats.chestsOpened) / 100 : null, damageBy: Object.fromEntries(Object.entries(stats.damageBy).map(([k, v]) => [k, Math.round(v)])),
-          voxelsEnd, standingEnd,
+          voxelsEnd, standingEnd, gemsLeft: gems.length, gemAge: stats.gemAgeN ? r1(stats.gemAgeSum / stats.gemAgeN) : null,
           destroyedPct: r1(100 * (1 - voxelsEnd / Math.max(1, stats.voxelsAtStart))),
           standingLostPct: r1(100 * (1 - standingEnd / Math.max(1, stats.standingAtStart))),
           fallSettled: fallStats.settled, fallShattered: fallStats.shattered, maxFalling: fallStats.maxFalling,
@@ -4565,13 +4789,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function unitVisual(u) {
       const meta = TEAM_META[u.team] || TEAM_META.blue;
-      const mat = new THREE.MeshStandardMaterial({ color: u.colorHex, roughness: 0.35, metalness: u.merc ? 0.55 : 0.15 });
-      const mesh = new THREE.Mesh(unitGeo, mat); mesh.castShadow = true; mesh.position.set(u.x, 0.35, u.z); scene.add(mesh);
+      const mat = unitMatFor(u.merc);
+      const mesh = new THREE.Mesh(unitGeoFor(u.merc ? 'merc' : u.team), mat); mesh.castShadow = true; mesh.position.set(u.x, 0.35, u.z); scene.add(mesh);
       const hpEl = document.createElement('div'); hpEl.className = 'unit-hp';
       const hpFill = document.createElement('div'); hpFill.className = 'unit-hp-fill'; hpFill.style.background = u.merc ? '#facc15' : meta.css;
       hpEl.appendChild(hpFill); hpLayer.appendChild(hpEl);
       u.mesh = mesh; u.hpEl = hpEl; u.hpFill = hpFill; u.glow = false;
-      if (u.dying) { mat.transparent = true; hpEl.style.display = 'none'; }
+      if (u.dying) { mesh.visible = false; hpEl.style.display = 'none'; }
       else if (!u.alive) { mesh.visible = false; hpEl.style.display = 'none'; }
     }
     function chestVisual(c) {
@@ -5146,9 +5370,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (u.respawnT <= 0 && !u.dying && teamAlive(team)) respawnUnit(team, u);
           }
           if (u.dying) {
-            u.deathTimer -= dt; const p = 1 - Math.max(0, u.deathTimer/0.7);
-            u.mesh.rotation.z = p * Math.PI/2; u.mesh.position.y = Math.max(-0.2, 0.35 - p*0.55) + groundAt(u.x, u.z);
-            const sc = Math.max(0.05, 1 - p*0.65); u.mesh.scale.set(sc, sc, sc); u.mesh.material.opacity = Math.max(0, 1 - p);
+            u.deathTimer -= dt;   // v8.8: ya no se ve (saltó en pedazos); el tiempo sigue contando igual
             if (u.deathTimer <= 0) { u.dying = false; u.mesh.visible = false; if (u.leaving) gone.push([team, u]); }
             continue;
           }
@@ -5222,7 +5444,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let collected = null;
         for (const t of aliveTeams) {
           if (g.lockT > 0 && g.lockTeam === t.id) continue;
-          if (DM.hypot(g.mesh.position.x - t.x, g.mesh.position.z - t.z) < GEM_PICK_RADIUS * (t.magnetT > 0 ? 3 : 1)) { addGems(t, g.value); collected = t; break; }
+          if (DM.hypot(g.mesh.position.x - t.x, g.mesh.position.z - t.z) < GEM_PICK_RADIUS * (t.magnetT > 0 ? 3 : 1)) { addGems(t, g.value); stats.gemsPicked += g.value; stats.gemAgeSum += matchTime() - (g.born ?? matchTime()); stats.gemAgeN++; collected = t; break; }
         }
         if (collected) { if (!gemPickFx(g, collected)) scene.remove(g.mesh); gems.splice(i, 1); }
       }
@@ -5264,7 +5486,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (gameActive) {
         for (const team of teams) for (const u of team.units) {
           if (!u.alive || u.dying) continue;
-          u.mesh.position.set(u.x, 0.35 + DM.sin(now*0.008 + u.offX)*0.06 + groundAt(u.x, u.z), u.z);
+          u.mesh.position.set(u.x, 0.35 + groundAt(u.x, u.z), u.z);
           const glow = u.invuln > 0 && Math.floor(now / 90) % 2 === 0; // parpadeo de invulnerable
           if (glow !== u.glow) { u.glow = glow; u.mesh.material.emissive.setHex(glow ? 0xbfdbfe : 0x000000); }
           const scr = projectToScreen(u.x, 1.35 + groundAt(u.x, u.z), u.z);
@@ -5346,6 +5568,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderBlobs();
       renderShields();
       renderGuns(dt, now);
+      renderPieces(dt);
       renderChests(now);
       renderFires(dt);
 
