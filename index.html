@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v7.2</title>
+  <title>Voxel Squad 4 Teams - v7.3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -274,7 +274,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.2</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.3</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -389,7 +389,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '7.2';
+    const GAME_VERSION = '7.3';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -579,9 +579,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // sin grietas, niebla más cerca y menos chispas. Automática: empieza en Alta (Media en táctil) y baja sola un
     // escalón si pasa 3 s por debajo de AUTO_MIN_FPS jugando.
     const QUALITY = [
-      { id: 'baja', label: 'Baja', shadows: false, soft: false, shadowEvery: 1, pr: 1, lambert: true, groundLambert: true, cracks: false, fog: [40, 90], far: 100, sparks: 0.4, budgetMs: 4, fallShadow: false },
-      { id: 'media', label: 'Media', shadows: true, soft: false, shadowEvery: 2, pr: 1.25, lambert: false, groundLambert: true, cracks: true, fog: [50, 115], far: 150, sparks: 0.7, budgetMs: 6, fallShadow: false },
-      { id: 'alta', label: 'Alta', shadows: true, soft: true, shadowEvery: 1, pr: 2, lambert: false, groundLambert: false, cracks: true, fog: [50, 115], far: 180, sparks: 1, budgetMs: Infinity, fallShadow: true }
+      { id: 'baja', label: 'Baja', shadows: false, soft: false, shadowEvery: 1, pr: 1, lambert: true, groundLambert: true, cracks: false, fog: [40, 90], far: 100, sparks: 0.4, budgetMs: 4, fallShadow: false, rest: 5000 },
+      { id: 'media', label: 'Media', shadows: true, soft: false, shadowEvery: 2, pr: 1.25, lambert: false, groundLambert: true, cracks: true, fog: [50, 115], far: 150, sparks: 0.7, budgetMs: 6, fallShadow: false, rest: 8000 },
+      { id: 'alta', label: 'Alta', shadows: true, soft: true, shadowEvery: 1, pr: 2, lambert: false, groundLambert: false, cracks: true, fog: [50, 115], far: 180, sparks: 1, budgetMs: Infinity, fallShadow: true, rest: 12000 }
     ];
     const Q_STORE = 'voxelsquad_calidad', FPS_STORE = 'voxelsquad_fps', AUTO_MIN_FPS = 40;
     const IS_TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -683,12 +683,120 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const GROUND_PAD = 16;
     const groundTex = makeTex('#26303d', '#1b222c', 0.06);
     groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set((GRID_X + GROUND_PAD) / 4, (GRID_Z + GROUND_PAD) / 4);
-    const groundMatHigh = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }), groundMatLow = new THREE.MeshLambertMaterial({ map: groundTex });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(GRID_X + GROUND_PAD, GRID_Z + GROUND_PAD), groundMatHigh);
+    const groundMatHigh = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1, vertexColors: true }), groundMatLow = new THREE.MeshLambertMaterial({ map: groundTex, vertexColors: true });
+    // v7.3: suelo que se deforma. Solo se ve: rejilla de alturas con 2 vértices por casilla dentro del mapa (el borde, de un tramo).
+    // Las explosiones abren cráteres y queman, lo que cae desde lo alto abolla y el escombro que se asienta rellena el hueco.
+    // La partida no lo mira: las unidades siguen en el mismo plano y solo se dibujan hundidas. CRATERES false = suelo liso.
+    const CRATERES = T('CRATERES', true), RESTOS = T('RESTOS', true);
+    const CRATER_MAX = T('CRATER_MAX', 0.65);   // lo más hondo que llega un cráter (en bloques)
+    const GV = [-0.5 - GROUND_PAD / 2];
+    for (let k = 0; k <= GRID_X * 2; k++) GV.push(-0.5 + k * 0.5);
+    GV.push(GRID_X - 0.5 + GROUND_PAD / 2);
+    const GN = GV.length;
+    const gH = new Float32Array(GN * GN);
+    const gPos = new Float32Array(GN * GN * 3), gNor = new Float32Array(GN * GN * 3), gCol = new Float32Array(GN * GN * 3), gUv = new Float32Array(GN * GN * 2);
+    const groundGeo = new THREE.BufferGeometry();
+    {
+      const x0 = GV[0], span = GV[GN - 1] - GV[0];
+      for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
+        const v = j * GN + i;
+        gPos[v * 3] = GV[i]; gPos[v * 3 + 1] = -0.5; gPos[v * 3 + 2] = GV[j];
+        gNor[v * 3 + 1] = 1; gCol[v * 3] = gCol[v * 3 + 1] = gCol[v * 3 + 2] = 1;
+        gUv[v * 2] = (GV[i] - x0) / span; gUv[v * 2 + 1] = 1 - (GV[j] - x0) / span;
+      }
+      const ind = new Uint16Array((GN - 1) * (GN - 1) * 6); let t = 0;
+      for (let j = 0; j < GN - 1; j++) for (let i = 0; i < GN - 1; i++) {
+        const a = j * GN + i, b = a + 1, c = a + GN, d = c + 1;
+        ind[t++] = a; ind[t++] = c; ind[t++] = b; ind[t++] = b; ind[t++] = c; ind[t++] = d;
+      }
+      groundGeo.setIndex(new THREE.BufferAttribute(ind, 1));
+      groundGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+      groundGeo.setAttribute('normal', new THREE.BufferAttribute(gNor, 3));
+      groundGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+      groundGeo.setAttribute('uv', new THREE.BufferAttribute(gUv, 2));
+      groundGeo.computeBoundingSphere();
+    }
+    let groundUsed = false, gRow0 = Infinity, gRow1 = -1;
+    // Hundimiento del suelo en (x, z), interpolado: para dibujar unidades, gemas y cofres a la altura del suelo
+    function groundAt(x, z) {
+      if (!groundUsed) return 0;
+      const fx = Math.min(GRID_X * 2 - 1e-3, Math.max(0, (x + 0.5) * 2)), fz = Math.min(GRID_Z * 2 - 1e-3, Math.max(0, (z + 0.5) * 2));
+      const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, v = (j + 1) * GN + i + 1;
+      return (gH[v] * (1 - tx) + gH[v + 1] * tx) * (1 - tz) + (gH[v + GN] * (1 - tx) + gH[v + GN + 1] * tx) * tz;
+    }
+    // Un vértice (k, l de 0 a 2·GRID) solo se hunde si no hay bloque en el suelo en ninguna de las casillas que toca
+    function groundVertexFree(k, l) {
+      const xa = k % 2 ? (k - 1) / 2 : k / 2 - 1, xb = k % 2 ? xa : k / 2, za = l % 2 ? (l - 1) / 2 : l / 2 - 1, zb = l % 2 ? za : l / 2;
+      for (let cz = za; cz <= zb; cz++) for (let cx = xa; cx <= xb; cx++)
+        if (cx >= 0 && cx < GRID_X && cz >= 0 && cz < GRID_Z && grid[idx(cx, 0, cz)]) return false;
+      return true;
+    }
+    function groundNormals(k0, k1, l0, l1) {
+      const i0 = Math.max(1, k0 + 1), i1 = Math.min(GN - 2, k1 + 1), j0 = Math.max(1, l0 + 1), j1 = Math.min(GN - 2, l1 + 1);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const v = j * GN + i;
+        const dx = (gH[v + 1] - gH[v - 1]) / (GV[i + 1] - GV[i - 1]), dz = (gH[v + GN] - gH[v - GN]) / (GV[j + 1] - GV[j - 1]);
+        const inv = 1 / Math.hypot(dx, 1, dz);
+        gNor[v * 3] = -dx * inv; gNor[v * 3 + 1] = inv; gNor[v * 3 + 2] = -dz * inv;
+      }
+      gRow0 = Math.min(gRow0, Math.max(0, j0 - 1)); gRow1 = Math.max(gRow1, Math.min(GN - 1, j1 + 1));
+    }
+    // Cráter o abolladura: cuenco de radio R y hondo depth (sin pasar de maxDepth), borde levantado si rim,
+    // y quemado (burn = cuánto oscurece en el centro, hasta burnR)
+    function groundHit(cx, cz, R, depth, maxDepth, burn, burnR, rim) {
+      if (!CRATERES || SIM) return;
+      groundUsed = true;
+      const Rr = rim ? R * 1.4 : R, ext = Math.max(Rr, burnR);
+      const k0 = Math.max(0, Math.floor((cx - ext + 0.5) * 2)), k1 = Math.min(GRID_X * 2, Math.ceil((cx + ext + 0.5) * 2));
+      const l0 = Math.max(0, Math.floor((cz - ext + 0.5) * 2)), l1 = Math.min(GRID_Z * 2, Math.ceil((cz + ext + 0.5) * 2));
+      for (let l = l0; l <= l1; l++) for (let k = k0; k <= k1; k++) {
+        const v = (l + 1) * GN + k + 1, d = Math.hypot(-0.5 + k * 0.5 - cx, -0.5 + l * 0.5 - cz);
+        if (d < Rr && groundVertexFree(k, l)) {
+          if (d < R) {
+            const q = d / R, nh = gH[v] - depth * (1 - q * q);
+            if (nh > -maxDepth) gH[v] = nh; else if (gH[v] > -maxDepth) gH[v] = -maxDepth;
+          } else gH[v] = Math.min(0.12, gH[v] + depth * 0.22 * Math.sin(Math.PI * (d - R) / (Rr - R)));
+          gPos[v * 3 + 1] = -0.5 + gH[v];
+        }
+        if (burn > 0 && d < burnR) {
+          const f = 1 - burn * (1 - d / burnR) * (0.75 + Math.random() * 0.5);
+          for (let c = 0; c < 3; c++) gCol[v * 3 + c] = Math.max(0.2, gCol[v * 3 + c] * f);
+        }
+      }
+      groundNormals(k0 - 1, k1 + 1, l0 - 1, l1 + 1);
+      reseatRest(cx, cz, R, ext);
+    }
+    // Un bloque de escombro se asienta en el suelo: rellena el hueco de su casilla (si no, flotaría sobre el cráter)
+    function groundFill(cx, cz) {
+      if (!groundUsed || SIM) return;
+      let ch = false;
+      for (let l = 2 * cz; l <= 2 * cz + 2; l++) for (let k = 2 * cx; k <= 2 * cx + 2; k++) {
+        if (k < 0 || l < 0 || k > GRID_X * 2 || l > GRID_Z * 2) continue;
+        const v = (l + 1) * GN + k + 1; if (gH[v] < 0) { gH[v] = 0; gPos[v * 3 + 1] = -0.5; ch = true; }
+      }
+      if (ch) groundNormals(2 * cx - 1, 2 * cx + 3, 2 * cz - 1, 2 * cz + 3);
+    }
+    // Sube a la tarjeta gráfica solo las filas que han cambiado (una vez por fotograma)
+    function flushGround() {
+      if (gRow1 < 0) return;
+      const a = gRow0 * GN * 3, n = (gRow1 - gRow0 + 1) * GN * 3;
+      for (const at of [groundGeo.attributes.position, groundGeo.attributes.normal, groundGeo.attributes.color]) { at.clearUpdateRanges(); at.addUpdateRange(a, n); at.needsUpdate = true; }
+      gRow0 = Infinity; gRow1 = -1;
+    }
+    function resetGround() {
+      if (groundUsed) {
+        gH.fill(0);
+        for (let v = 0; v < GN * GN; v++) { gPos[v * 3 + 1] = -0.5; gNor[v * 3] = 0; gNor[v * 3 + 1] = 1; gNor[v * 3 + 2] = 0; gCol[v * 3] = gCol[v * 3 + 1] = gCol[v * 3 + 2] = 1; }
+        for (const at of [groundGeo.attributes.position, groundGeo.attributes.normal, groundGeo.attributes.color]) { at.clearUpdateRanges(); at.needsUpdate = true; }
+        groundUsed = false; gRow0 = Infinity; gRow1 = -1;
+      }
+      clearRest();
+    }
+    const ground = new THREE.Mesh(groundGeo, groundMatHigh);
     // Calidad Baja: los mismos bloques con iluminación sencilla (mucho más barata por píxel en móvil)
     const voxelMaterialsLow = voxelMaterials.map(m => !m ? null : new THREE.MeshLambertMaterial({ map: m.map, transparent: m.transparent, opacity: m.opacity, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity }));
     const curVoxMat = m => (Q.lambert ? voxelMaterialsLow : voxelMaterials)[m];
-    ground.rotation.x = -Math.PI / 2; ground.position.set(GRID_X/2 - 0.5, -0.5, GRID_Z/2 - 0.5); ground.receiveShadow = true;
+    ground.receiveShadow = true;
     scene.add(ground);
 
     // ---------- CHUNKED VOXEL GRID ----------
@@ -1191,10 +1299,85 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       for (let m = 1; m <= MAT_COUNT; m++) { debrisMeshes[m].count = counts[m]; debrisMeshes[m].instanceMatrix.needsUpdate = true; }
     }
+    // v7.3: restos que se quedan. Los trozos que llegan al suelo ya no encogen hasta desaparecer: se quedan tirados
+    // (solo se ven; la partida no los mira). Tope según la calidad (se van los más viejos) y una explosión encima los barre.
+    // Una partida suelta unos 10.000 trozos: van todos en un solo dibujo (un hueco por trozo, se reutilizan en círculo),
+    // como mucho RESTOS_CASILLA por casilla y sin guardar los que caen dentro de un bloque (no se verían).
+    const REST_MAX = 12000, REST_PER_CELL = T('RESTOS_CASILLA', 5);
+    const REST_TINT = [null, '#b45346', '#7c8796', '#a16a3f', '#7dd3fc', '#eab308', '#7f1d1d'].map(h => h && new THREE.Color(h));
+    const restMatHigh = new THREE.MeshStandardMaterial({ roughness: 0.92 }), restMatLow = new THREE.MeshLambertMaterial();
+    const restMesh = new THREE.InstancedMesh(debrisGeo, restMatHigh, REST_MAX);
+    restMesh.count = 0; restMesh.frustumCulled = false; restMesh.castShadow = false; restMesh.receiveShadow = true;
+    restMesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    if (!SIM) scene.add(restMesh);
+    const restX = new Float32Array(REST_MAX), restZ = new Float32Array(REST_MAX), restS = new Float32Array(REST_MAX), restR = new Float32Array(REST_MAX * 3);
+    const restOn = new Uint8Array(REST_MAX), restCell = new Uint8Array(GRID_X * GRID_Z);
+    let restCursor = 0, restTop = 0, restLive = 0, restD0 = Infinity, restD1 = -1;
+    const restFree = [];   // huecos que ha dejado libres una explosión: se usan antes que pisar los más viejos
+    const restDummy = new THREE.Object3D(), restColor = new THREE.Color(), REST_ZERO = new Float32Array(16);
+    const restCap = () => Math.min(REST_MAX, Q.rest || 8000);
+    const restCellOf = (x, z) => Math.min(GRID_X - 1, Math.max(0, Math.round(x))) + GRID_X * Math.min(GRID_Z - 1, Math.max(0, Math.round(z)));
+    function restMark(i) { if (i < restD0) restD0 = i; if (i > restD1) restD1 = i; }
+    function placeRest(i) {
+      const x = restX[i], z = restZ[i], s = restS[i];
+      restDummy.position.set(x, -0.5 + groundAt(x, z) + 0.17 * s, z);
+      restDummy.rotation.set(restR[i * 3], restR[i * 3 + 1], restR[i * 3 + 2]); restDummy.scale.setScalar(s); restDummy.updateMatrix();
+      restDummy.matrix.toArray(restMesh.instanceMatrix.array, i * 16); restMark(i);
+    }
+    function dropRest(i, reuse = false) {
+      if (!restOn[i]) return;
+      restOn[i] = 0; restLive--; restCell[restCellOf(restX[i], restZ[i])]--;
+      restMesh.instanceMatrix.array.set(REST_ZERO, i * 16); restMark(i);
+      if (!reuse) restFree.push(i);
+    }
+    function addRest(x, z, m, scale) {
+      if (!RESTOS || SIM || x < -0.5 || z < -0.5 || x > GRID_X - 0.5 || z > GRID_Z - 0.5) return;
+      const c = restCellOf(x, z);
+      if (restCell[c] >= REST_PER_CELL || grid[c]) return;   // casilla llena, o hay un bloque en el suelo (grid[c] = y 0)
+      const cap = restCap(); let i = -1;
+      while (restFree.length) { const f = restFree.pop(); if (f < cap && !restOn[f]) { i = f; break; } }
+      if (i < 0) { if (restCursor >= cap) restCursor = 0; i = restCursor++; dropRest(i, true); }
+      restX[i] = x; restZ[i] = z; restS[i] = scale * (0.7 + Math.random() * 0.35);
+      restR[i * 3] = (Math.random() - 0.5) * 0.7; restR[i * 3 + 1] = Math.random() * Math.PI * 2; restR[i * 3 + 2] = (Math.random() - 0.5) * 0.7;
+      restOn[i] = 1; restLive++; restCell[c]++; if (i + 1 > restTop) restTop = i + 1;
+      restMesh.setColorAt(i, restColor.copy(REST_TINT[m] || REST_TINT[2]).multiplyScalar(0.6 + Math.random() * 0.32));
+      placeRest(i);
+    }
+    // Tras un cráter: lo que había en el centro sale volando y lo de alrededor se recoloca a la nueva altura
+    function reseatRest(cx, cz, R, ext) {
+      if (!restLive) return;
+      const r2 = (R * 0.8) ** 2, e2 = (ext + 0.5) ** 2;
+      for (let i = 0; i < restTop; i++) {
+        if (!restOn[i]) continue;
+        const dx = restX[i] - cx, dz = restZ[i] - cz, d2 = dx * dx + dz * dz;
+        if (d2 < r2) dropRest(i); else if (d2 < e2) placeRest(i);
+      }
+    }
+    function clearRest() {
+      restOn.fill(0); restCell.fill(0); restFree.length = 0; restCursor = 0; restTop = 0; restLive = 0; restD0 = Infinity; restD1 = -1;
+      restMesh.instanceMatrix.array.fill(0); restMesh.count = 0;
+      restMesh.instanceMatrix.clearUpdateRanges(); restMesh.instanceMatrix.needsUpdate = true;
+    }
+    // Al bajar la calidad: fuera lo que pasa del nuevo tope
+    function trimRest() {
+      const cap = restCap();
+      for (let i = cap; i < restTop; i++) dropRest(i);
+      restTop = Math.min(restTop, cap); if (restCursor >= cap) restCursor = 0;
+    }
+    function renderRest() {
+      restMesh.count = restTop;
+      if (restD1 < 0) return;
+      const im = restMesh.instanceMatrix, ic = restMesh.instanceColor, n = restD1 - restD0 + 1;
+      im.clearUpdateRanges(); im.addUpdateRange(restD0 * 16, n * 16); im.needsUpdate = true;
+      ic.clearUpdateRanges(); ic.addUpdateRange(restD0 * 3, n * 3); ic.needsUpdate = true;
+      restD0 = Infinity; restD1 = -1;
+    }
+    const restReady = d => RESTOS && !SIM && d.mesh.position.y < 1.2;
     let debrisCursor = 0;
     // owner != null → es metralla: si va rápida y baja, hiere a los demás equipos
     function spawnDebris(x, y, z, mat, dirX, dirZ, owner = null, speed = 1, scale = 1) {
       const d = debrisPool[debrisCursor]; debrisCursor = (debrisCursor + 1) % MAX_DEBRIS;
+      if (d.active && restReady(d)) addRest(d.mesh.position.x, d.mesh.position.z, d.mat, d.baseScale); // se recicla uno que ya estaba en el suelo
       d.mat = (mat >= 1 && mat <= MAT_COUNT) ? mat : 1;
       d.mesh.position.set(x,y,z); d.baseScale = scale; d.mesh.scale.setScalar(scale); d.mesh.visible = true;
       d.active = true; d.life = 1.4; d.owner = owner; d.harm = owner !== null;
@@ -1599,6 +1782,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       if (!SIM) {
+        groundHit(cx, cz, 0.55 + radius * 0.75, 0.1 + radius * 0.1, CRATER_MAX, 0.45, radius * 1.45 + 0.6, true);
         const ringGeo = new THREE.RingGeometry(0.2, radius, 24);
         const ringMat = new THREE.MeshBasicMaterial({ color: opts.color ?? (isUlti ? 0xfacc15 : 0xf97316), transparent: true, opacity: 0.78, side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
@@ -1821,6 +2005,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const cx = Math.round(b.x), cz = Math.round(b.z);
         const floor = landHeight(cx, cz, b.y);
         if (floor < 0 || b.y <= floor) {
+          if (floor === 0 && (b.from ?? b.y0) >= 2) groundHit(b.x, b.z, 0.8, 0.05, 0.4, 0.07, 1, false);
           // Derrumbe en cadena: si cae desde 3+ golpea lo de debajo (y algo lo de al lado); si lo rompe, sigue cayendo por el hueco
           const fellFrom = b.from ?? b.y0;
           if (CHAIN_FALL && floor >= 1 && fellFrom - floor >= CHAIN_MIN_FALL) {
@@ -1855,6 +2040,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           if (ly > RUBBLE_MAX_Y || (ly <= 1 && unitNear(lx, lz, 0.8))) { shatterBlock(b, cx, Math.max(0, Math.min(floor, GRID_Y - 1)), cz); continue; }
           setVoxel(lx, ly, lz, b.m); gridHp[idx(lx, ly, lz)] = MAT_HP[b.m] * 0.5; settled = true; fallStats.settled++;
+          if (ly === 0) groundFill(lx, lz);
         }
       }
       if (settled) rebuildDirtyChunks();
@@ -1955,7 +2141,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let n = 0;
       if (gameActive) for (const t of teams) for (const u of t.units) {
         if (!u.alive || u.dying || !(u.shield > 0) || n >= 28) continue;
-        shieldDummy.position.set(u.x, 0.35, u.z); shieldDummy.scale.setScalar(0.85 + 0.15 * u.shield / ESCUDO_VIDA); shieldDummy.updateMatrix();
+        shieldDummy.position.set(u.x, 0.35 + groundAt(u.x, u.z), u.z); shieldDummy.scale.setScalar(0.85 + 0.15 * u.shield / ESCUDO_VIDA); shieldDummy.updateMatrix();
         shieldMesh.setMatrixAt(n++, shieldDummy.matrix);
       }
       shieldMesh.count = n; shieldMesh.instanceMatrix.needsUpdate = true;
@@ -1967,10 +2153,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!c.mesh) continue;
         if (c.state === 'aviso') {
           const fall = c.t < 0.6; c.mesh.visible = fall;
-          if (fall) c.mesh.position.y = CHEST_Y + (c.t / 0.6) * 12;
+          if (fall) c.mesh.position.y = CHEST_Y + groundAt(c.mesh.position.x, c.mesh.position.z) + (c.t / 0.6) * 12;
         } else {
           if (c.beam && c.beam.visible) c.beam.visible = false;
-          c.mesh.visible = true; c.mesh.position.y = CHEST_Y;
+          c.mesh.visible = true; c.mesh.position.y = CHEST_Y + groundAt(c.mesh.position.x, c.mesh.position.z);
         }
       }
     }
@@ -1978,7 +2164,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let n = 0;
       if (!Q.shadows && gameActive) for (const t of teams) for (const u of t.units) {
         if (!u.alive || u.dying || n >= 28) continue;
-        blobDummy.position.set(u.x, -0.47, u.z); blobDummy.updateMatrix(); blobMesh.setMatrixAt(n++, blobDummy.matrix);
+        blobDummy.position.set(u.x, -0.47 + groundAt(u.x, u.z), u.z); blobDummy.updateMatrix(); blobMesh.setMatrixAt(n++, blobDummy.matrix);
       }
       blobMesh.count = n; blobMesh.instanceMatrix.needsUpdate = true;
     }
@@ -2618,7 +2804,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       pendingUltis.forEach(u => { if (u.ring) { scene.remove(u.ring); u.ring.geometry.dispose(); u.ring.material.dispose(); } }); pendingUltis = [];
       fxParticles = [];
       floatTexts.forEach(f => f.el.remove()); floatTexts = [];
-      debrisPool.forEach(d => { d.active = false; d.mesh.visible = false; d.harm = false; }); debrisCursor = 0;
+      debrisPool.forEach(d => { d.active = false; d.mesh.visible = false; d.harm = false; }); debrisCursor = 0; resetGround();
       falling = []; for (let m = 1; m <= MAT_COUNT; m++) fallMeshes[m].count = 0;
       chests.forEach(c => { if (c.mesh) scene.remove(c.mesh); if (c.beam) scene.remove(c.beam); }); chests = []; chestDropTimer = COFRE_CADA;
       collapseQueue = []; pendingBlasts = []; pendingBonuses = []; topples.forEach(removeToppleWarning); topples = []; demolitions = 0; fallStats = { maxFalling: 0, settled: 0, shattered: 0 };
@@ -2873,8 +3059,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!d.active) continue; d.life -= dt; d.vel.y -= 18*dt; d.mesh.position.addScaledVector(d.vel, dt);
         if (d.mesh.position.y < -0.25) { d.mesh.position.y = -0.25; d.vel.y *= -0.35; d.vel.x *= 0.72; d.vel.z *= 0.72; }
         d.mesh.rotation.x += d.rotVel.x*dt; d.mesh.rotation.y += d.rotVel.y*dt;
-        if (d.life < 0.55) d.mesh.scale.setScalar(d.baseScale * Math.max(0.01, d.life/0.55));
-        if (d.life <= 0) { d.active = false; d.mesh.visible = false; continue; }
+        if (d.life < 0.55 && !restReady(d)) d.mesh.scale.setScalar(d.baseScale * Math.max(0.01, d.life/0.55));
+        if (d.life <= 0) { if (restReady(d)) addRest(d.mesh.position.x, d.mesh.position.z, d.mat, d.baseScale); d.active = false; d.mesh.visible = false; continue; }
         // Metralla: los fragmentos rápidos y a ras de suelo hieren (una vez cada uno, y cada unidad como mucho cada 0,3 s)
         if (d.harm && harmful) {
           const pos = d.mesh.position;
@@ -2965,7 +3151,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           if (u.dying) {
             u.deathTimer -= dt; const p = 1 - Math.max(0, u.deathTimer/0.7);
-            u.mesh.rotation.z = p * Math.PI/2; u.mesh.position.y = Math.max(-0.2, 0.35 - p*0.55);
+            u.mesh.rotation.z = p * Math.PI/2; u.mesh.position.y = Math.max(-0.2, 0.35 - p*0.55) + groundAt(u.x, u.z);
             const sc = Math.max(0.05, 1 - p*0.65); u.mesh.scale.set(sc, sc, sc); u.mesh.material.opacity = Math.max(0, 1 - p);
             if (u.deathTimer <= 0) { u.dying = false; u.mesh.visible = false; if (u.leaving) gone.push([team, u]); }
             continue;
@@ -3028,7 +3214,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       // Gems (solo las recogen equipos vivos; las que suelta una unidad al caer, su equipo no puede cogerlas al momento)
       for (let i = gems.length - 1; i >= 0; i--) {
-        const g = gems[i]; g.bob += dt*4; g.mesh.position.y = 0.5 + Math.sin(g.bob)*0.16; g.mesh.rotation.y += dt*2;
+        const g = gems[i]; g.bob += dt*4; g.mesh.position.y = 0.5 + Math.sin(g.bob)*0.16 + groundAt(g.mesh.position.x, g.mesh.position.z); g.mesh.rotation.y += dt*2;
         if (g.lockT > 0) g.lockT -= dt;
         let collected = false;
         for (const t of aliveTeams) {
@@ -3068,10 +3254,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (gameActive) {
         for (const team of teams) for (const u of team.units) {
           if (!u.alive || u.dying) continue;
-          u.mesh.position.set(u.x, 0.35 + Math.sin(now*0.008 + u.offX)*0.06, u.z);
+          u.mesh.position.set(u.x, 0.35 + Math.sin(now*0.008 + u.offX)*0.06 + groundAt(u.x, u.z), u.z);
           const glow = u.invuln > 0 && Math.floor(now / 90) % 2 === 0; // parpadeo de invulnerable
           if (glow !== u.glow) { u.glow = glow; u.mesh.material.emissive.setHex(glow ? 0xbfdbfe : 0x000000); }
-          const scr = projectToScreen(u.x, 1.35, u.z);
+          const scr = projectToScreen(u.x, 1.35 + groundAt(u.x, u.z), u.z);
           if (scr.visible) { u.hpEl.style.display = 'block'; u.hpEl.style.left = scr.x+'px'; u.hpEl.style.top = scr.y+'px'; u.hpFill.style.width = `${Math.max(0,(u.hp/team.maxHp)*100)}%`; }
           else u.hpEl.style.display = 'none';
         }
@@ -3109,7 +3295,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         const lu = hudLeader && hudLeader.units.find(u => u.alive && !u.dying);
         crownMesh.visible = !!lu;
-        if (lu) { crownMesh.position.set(lu.x, 2.15 + Math.sin(now * 0.004) * 0.15, lu.z); crownMesh.rotation.y = now * 0.002; }
+        if (lu) { crownMesh.position.set(lu.x, 2.15 + Math.sin(now * 0.004) * 0.15 + groundAt(lu.x, lu.z), lu.z); crownMesh.rotation.y = now * 0.002; }
         const ht = AI_ONLY ? ft : blueTeam;
         hudEls.lvl.textContent = `${AI_ONLY ? ht.label + ' · ' : ''}Nivel ${ht.level} · ${SQUADS[ht.squadKey].name}`;
         hudEls.xp.textContent = `${ht.xp} / ${ht.nextXp} XP`;
@@ -3143,6 +3329,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderSparks(dt);
       if (!gameActive || pausedByUpgrade) updateDebris(dt, false); // en partida los mueve step()
       renderDebris();
+      renderRest();
+      flushGround();
       renderBlobs();
       renderShields();
       renderChests(now);
@@ -3206,6 +3394,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         fallMeshes[m].material = curVoxMat(m); fallMeshes[m].castShadow = Q.fallShadow && m !== 4;
         debrisMeshes[m].material = curVoxMat(m);
       }
+      restMesh.material = Q.lambert ? restMatLow : restMatHigh; trimRest();
       ground.material = Q.groundLambert ? groundMatLow : groundMatHigh;
       renderer.shadowMap.autoUpdate = Q.shadowEvery <= 1; renderer.shadowMap.needsUpdate = true;
       chunks.forEach(c => c.dirty = true); chunkFlushNow = true;   // grietas sí o no
