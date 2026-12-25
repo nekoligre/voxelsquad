@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.5</title>
+  <title>Voxel Squad 4 Teams - v8.6</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.5</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.6</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -485,7 +485,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.5';
+    const GAME_VERSION = '8.6';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -614,7 +614,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (DUROS > 0) parts.push(`Por cada unidad de menos que el equipo más grande pegas y aguantas un ${Math.round(DUROS * 100)} % más.`);
       if (RECOMPENSA > 0) parts.push(`Cazar a un equipo más grande da ${RECOMPENSA} gemas más por unidad de diferencia.`);
       if (DESERTORES) parts.push(`Si matas a una unidad de un equipo con ${DESERTOR_DIF > 1 ? DESERTOR_DIF + ' o más unidades más' : 'más unidades'} que tú, se pasa a tu bando.`);
-      if (T('COFRES', true)) parts.push('Cofres: unos escondidos en edificios y otros que caen del cielo (mira el minimapa); traen vida, armas o habilidades, mejores cuanto más atrás vas.');
+      if (T('COFRES', true)) parts.push('Cofres: en edificios, entre los escombros de los derrumbes, en el botín de un equipo eliminado y cayendo del cielo (mira el minimapa). Azul = raro (dura más y el arma sale a nivel II); cada minuto cae uno dorado legendario (arma a nivel III, vida y escudo). 7 armas: si repites arma, sube de nivel.');
       if (WIPE_RESPAWN_TIME > 0) parts.push(`Si caen todas tus unidades te reagrupas en ${WIPE_RESPAWN_TIME} s.`);
       if (SUDDEN_DEATH_AT > 0) parts.push(`En el último ${Math.floor(SUDDEN_DEATH_AT / 60)}:${String(SUDDEN_DEATH_AT % 60).padStart(2, '0')} (muerte súbita) no hay refuerzos: quien cae, queda fuera.`);
       document.getElementById('rule-hint').textContent = parts.join(' ');
@@ -770,11 +770,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const SFX = {
       // disparo de tu escuadrón, según el arma del cofre
       disparo(ctx, t, x, z, a) {
-        if (!sfxGate('shot', a.w === 'normal' ? 75 : 110, t)) return false;
+        if (!sfxGate('shot', a.w === 'normal' ? 75 : a.w === 'metra' ? 65 : a.w === 'llamas' ? 130 : 110, t)) return false;
         const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.3), r = 1 + (Math.random() - 0.5) * 0.12;
         if (a.w === 'escopeta') { sfxHiss(ctx, o, t, 0.16, 'bandpass', 1600, 500, 0.08, 0.9); sfxTone(ctx, o, t, 'sine', 150, 55, 0.12, 0.06); }
         else if (a.w === 'franco') { sfxHiss(ctx, o, t, 0.06, 'highpass', 2600, 2600, 0.05); sfxTone(ctx, o, t, 'triangle', 1500 * r, 260, 0.2, 0.035); sfxTone(ctx, o, t, 'sine', 110, 50, 0.1, 0.05); }
         else if (a.w === 'granada') { sfxTone(ctx, o, t, 'sine', 320 * r, 110, 0.13, 0.06, 0.006); sfxHiss(ctx, o, t, 0.07, 'lowpass', 700, 300, 0.06); }
+        else if (a.w === 'metra') { sfxTone(ctx, o, t, 'square', 1150 * r, 520, 0.04, 0.02); sfxHiss(ctx, o, t, 0.03, 'bandpass', 2400, 1800, 0.035, 1.2); }
+        else if (a.w === 'llamas') { sfxHiss(ctx, o, t, 0.2, 'bandpass', 900 * r, 520, 0.05, 0.8, 0.02); sfxHiss(ctx, o, t, 0.16, 'lowpass', 400, 250, 0.04, 0.7, 0.02); }
+        else if (a.w === 'bazuca') { sfxTone(ctx, o, t, 'sine', 150, 48, 0.22, 0.09, 0.004); sfxHiss(ctx, o, t, 0.4, 'bandpass', 1400, 500, 0.055, 0.8, 0.01); }
+        else if (a.w === 'rayo') { sfxTone(ctx, o, t, 'sawtooth', 2600 * r, 240, 0.2, 0.028); sfxTone(ctx, o, t, 'sine', 1300 * r, 1300 * r, 0.12, 0.03, 0.003, 25); sfxHiss(ctx, o, t, 0.08, 'highpass', 4000, 4000, 0.03); }
         else { sfxTone(ctx, o, t, 'square', 900 * r, 420, 0.055, 0.028); sfxHiss(ctx, o, t, 0.035, 'highpass', 3200, 3200, 0.03); }
         return true;
       },
@@ -941,6 +945,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         sfxTone(ctx, o, t, 'sawtooth', 140, 210, 0.12, 0.03, 0.03);
         [72, 76, 79, 84, 88].forEach((n, i) => sfxTone(ctx, o, t + 0.08 + i * 0.05, 'triangle', NOTE(n), NOTE(n), 0.3, 0.05, 0.008));
         sfxHiss(ctx, o, t + 0.08, 0.5, 'highpass', 5000, 5000, 0.03, 0.7, 0.05);
+        if (a.r >= 1) [91, 96].forEach((n, i) => sfxTone(ctx, o, t + 0.36 + i * 0.07, 'triangle', NOTE(n), NOTE(n), 0.4, 0.04, 0.008));   // v8.6: raro
+        if (a.r === 2) { [72, 76, 79, 84].forEach(n => sfxTone(ctx, o, t + 0.52, 'triangle', NOTE(n), NOTE(n), 1.1, 0.03, 0.02)); sfxTone(ctx, o, t + 0.52, 'sine', NOTE(48), NOTE(48), 0.9, 0.06, 0.01); }
+        return true;
+      },
+      oro(ctx, t) {   // v8.6: cae un cofre legendario
+        if (!sfxGate('oro', 1500, t)) return false;
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.3);
+        [79, 83, 86, 91, 95].forEach((n, i) => sfxTone(ctx, o, t + i * 0.06, 'triangle', NOTE(n), NOTE(n), 0.5, 0.045, 0.006));
+        sfxTone(ctx, o, t + 0.32, 'sine', NOTE(103), NOTE(103), 1.1, 0.03, 0.01);
+        sfxHiss(ctx, o, t, 1.0, 'highpass', 6000, 6000, 0.02, 0.7, 0.2);
+        return true;
+      },
+      fuego(ctx, t, x, z) {   // v8.6: madera que arde
+        if (!sfxGate('fuego', 150, t)) return false;
+        const pl = sfxPlace(x, z, 26); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 0.9);
+        sfxHiss(ctx, o, t, 0.22, 'lowpass', 700, 300, 0.05, 0.7, 0.03);
+        for (let k = 0; k < 3; k++) sfxHiss(ctx, o, t + Math.random() * 0.18, 0.025, 'bandpass', 2500 + Math.random() * 2500, 2000, 0.045, 2);
         return true;
       },
       nivel(ctx, t) {   // subes de nivel
@@ -2048,12 +2070,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let projectiles = [];
     const grenadeGeo = new THREE.SphereGeometry(0.2, 10, 8);
     const grenadeMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, emissive: 0xf97316, emissiveIntensity: 0.6, roughness: 0.5 });
+    // v8.6: trazadora (ametralladora), llama (crece al alejarse) y cohete
+    const tracerGeo = new THREE.BoxGeometry(0.13, 0.13, 0.75), flameGeo = new THREE.IcosahedronGeometry(0.26, 0), rocketGeo = new THREE.BoxGeometry(0.2, 0.2, 0.62);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+    const rocketMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, emissive: 0xf97316, emissiveIntensity: 0.45, roughness: 0.4, metalness: 0.4 });
+    function projMesh(p) {
+      const geo = p.grenade ? grenadeGeo : p.rocket ? rocketGeo : p.fire ? flameGeo : p.tracer ? tracerGeo : bulletGeo;
+      const mat = p.grenade ? grenadeMat : p.rocket ? rocketMat : p.fire ? flameMat : (bulletMats[p.teamId] || bulletMats.blue);
+      const m = new THREE.Mesh(geo, mat); m.position.set(p.x, 0.45, p.z); m.rotation.y = Math.atan2(p.vx, p.vz); scene.add(m); p.mesh = m;
+    }
     function spawnProjectile(x, z, tx, tz, teamId, dmg, digPower, opts = null) {
       const dx = tx - x, dz = tz - z, dist = DM.hypot(dx, dz) || 1, speed = (opts && opts.speed) || 18;
       const grenade = !!(opts && opts.grenade);
-      let m = null;
-      if (!SIM) { m = new THREE.Mesh(grenade ? grenadeGeo : bulletGeo, grenade ? grenadeMat : (bulletMats[teamId] || bulletMats.blue)); m.position.set(x, 0.45, z); m.rotation.y = Math.atan2(dx, dz); scene.add(m); }
-      projectiles.push({ mesh: m, x, z, vx: (dx/dist)*speed, vz: (dz/dist)*speed, teamId, dmg, digPower, life: (opts && opts.life) || 0.72, grenade });
+      const p = { mesh: null, x, z, vx: (dx/dist)*speed, vz: (dz/dist)*speed, teamId, dmg, digPower, life: (opts && opts.life) || 0.72, grenade };
+      if (opts && opts.rocket) p.rocket = true;
+      if (opts && opts.fire) { p.fire = true; p.life0 = p.life; }
+      if (opts && opts.tracer) p.tracer = true;
+      if (!SIM) projMesh(p);
+      projectiles.push(p);
     }
 
     // ---------- GEMS ----------
@@ -2097,48 +2131,88 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Unos escondidos en edificios al empezar (el mismo sitio reflejado en los 4 cuadrantes) y otros que caen del cielo con aviso.
     // Lo que traen depende de cómo vas: el líder saca sobre todo vida; los de atrás, más lanzagranadas y mercenarios.
     const COFRES = T('COFRES', true);                    // false = la v7.0 idéntica
-    const COFRES_EDIFICIO = T('COFRES_EDIFICIO', 4);
-    const COFRE_CADA = T('COFRE_CADA', 20), COFRE_AVISO = T('COFRE_AVISO', 3), COFRE_MAX = T('COFRE_MAX', 6);
+    const COFRES_EDIFICIO = T('COFRES_EDIFICIO', 8);                                                            // v8.6: 4 → 8
+    const COFRE_CADA = T('COFRE_CADA', 14), COFRE_AVISO = T('COFRE_AVISO', 3), COFRE_MAX = T('COFRE_MAX', 9);   // v8.6: cada 20 → 14 s; máx. 6 → 9
     const COFRE_RADIO = T('COFRE_RADIO', 2.0), COFRE_VALOR = T('COFRE_VALOR', 45);   // radio para abrirlo; cuánto le interesa a la IA (una gema = 18)
     const COFRE_SEGUN_PUESTO = T('COFRE_SEGUN_PUESTO', true), COFRE_SOLO = T('COFRE_SOLO', null);   // COFRE_SOLO: todos traen lo mismo (para medir un objeto)
     const ARMA_SEG = T('ARMA_SEG', 20), ESCUDO_VIDA = T('ESCUDO_VIDA', 40), ESCUDO_SEG = T('ESCUDO_SEG', 20);
     const IMAN_SEG = T('IMAN_SEG', 20), TURBO_SEG = T('TURBO_SEG', 10), MERCENARIO_SEG = T('MERCENARIO_SEG', 30);
+    // v8.6: rarezas (0 común, 1 raro, 2 legendario), el legendario que cae cada cierto tiempo, cofres entre escombros y botín
+    const COFRE_RARO = T('COFRE_RARO', 0.15);
+    const COFRE_ORO = T('COFRE_ORO', true), COFRE_ORO_PRIMERO = T('COFRE_ORO_PRIMERO', 45), COFRE_ORO_CADA = T('COFRE_ORO_CADA', 55), COFRE_ORO_AVISO = T('COFRE_ORO_AVISO', 8);
+    const COFRE_ESCOMBRO_MIN = T('COFRE_ESCOMBRO_MIN', 30), COFRE_ESCOMBRO_P = T('COFRE_ESCOMBRO_P', 0.35), COFRE_BOTIN = T('COFRE_BOTIN', true);
+    const RAREZA = [
+      { name: '', dur: 1, lv: 1, color: '#f59e0b', hex: 0xfacc15 },
+      { name: 'raro', dur: 1.5, lv: 2, color: '#38bdf8', hex: 0x38bdf8 },
+      { name: 'legendario', dur: 2, lv: 3, color: '#fde047', hex: 0xfde047 }
+    ];
+    const ARMA_NIVEL = [1, 1.25, 1.5], ROMANO = ['', ' II', ' III'];
+    const ARMAS_TOP = ['lanzagranadas', 'ametralladora', 'lanzallamas', 'bazuca', 'rayo'];   // las que puede traer el legendario
     // Peso de cada objeto según el puesto p (0 = líder en gemas, 1 = último)
     const ITEMS = {
       botiquin:      { name: 'Botiquín', color: '#4ade80', w: p => 3 - 2 * p },
       escudo:        { name: 'Escudo', color: '#67e8f9', w: p => 3 - 1.5 * p },
       refuerzo:      { name: 'Refuerzo inmediato', color: '#86efac', w: p => 1 + p },
-      escopeta:      { name: 'Escopeta', color: '#fca5a5', w: p => 1.5 + 0.5 * p },
-      francotirador: { name: 'Francotirador', color: '#c4b5fd', w: p => 1.5 + 0.5 * p },
-      lanzagranadas: { name: 'Lanzagranadas', color: '#fdba74', w: p => 0.8 + 1.7 * p },
+      escopeta:      { name: 'Escopeta', color: '#fca5a5', w: p => 1.2 + 0.4 * p },
+      francotirador: { name: 'Francotirador', color: '#c4b5fd', w: p => 1.2 + 0.4 * p },
+      lanzagranadas: { name: 'Lanzagranadas', color: '#fdba74', w: p => 0.7 + 1.3 * p },
+      ametralladora: { name: 'Ametralladora', color: '#e5e7eb', w: p => 1.2 + 0.4 * p },
+      lanzallamas:   { name: 'Lanzallamas', color: '#f97316', w: p => 1.0 + 0.6 * p },
+      bazuca:        { name: 'Bazuca', color: '#ef4444', w: p => 0.5 + 1.2 * p },
+      rayo:          { name: 'Rayo', color: '#bef264', w: p => 0.5 + 1.0 * p },
       iman:          { name: 'Imán', color: '#f0abfc', w: () => 1.5 },
       turbo:         { name: 'Turbo', color: '#7dd3fc', w: () => 1.5 },
       mercenario:    { name: 'Mercenario', color: '#facc15', w: p => 0.2 + 1.3 * p }
     };
     const WEAPONS = {
       normal:        { name: '', range: 1, rate: 1 },
-      escopeta:      { name: 'Escopeta', range: 0.75, rate: 1.1, dmg: 0.6, pellets: 3, spread: 0.16, life: 0.5 },
-      francotirador: { name: 'Francotirador', range: 1.6, rate: 1.5, dmg: 1.6, speed: 30, life: 0.8 },
-      lanzagranadas: { name: 'Lanzagranadas', range: 1, rate: 1.6, dmg: 1.3, speed: 13, grenade: true }
+      escopeta:      { name: 'Escopeta', sfx: 'escopeta', range: 0.75, rate: 1.1, dmg: 0.6, pellets: 3, spread: 0.16, life: 0.5 },
+      francotirador: { name: 'Francotirador', sfx: 'franco', range: 1.6, rate: 1.5, dmg: 1.6, speed: 30, life: 0.8 },
+      lanzagranadas: { name: 'Lanzagranadas', sfx: 'granada', range: 1, rate: 1.6, dmg: 1.3, speed: 13, grenade: true },
+      // v8.6
+      ametralladora: { name: 'Ametralladora', sfx: 'metra', range: 0.95, rate: 0.32, dmg: 0.42, jitter: 0.09, speed: 24, life: 0.6 },
+      lanzallamas:   { name: 'Lanzallamas', sfx: 'llamas', range: 0.6, rate: 0.24, dmg: 0.26, pellets: 2, spread: 0.24, speed: 9, fire: true },
+      bazuca:        { name: 'Bazuca', sfx: 'bazuca', range: 1.15, rate: 2.4, dmg: 1.5, speed: 12, rocket: true, blast: 2.1, maxY: 7 },
+      rayo:          { name: 'Rayo', sfx: 'rayo', range: 1.5, rate: 1.9, dmg: 1.4, ray: true, pierce: 6 }
     };
     const weaponOf = t => (t.weaponT > 0 && WEAPONS[t.weapon]) || WEAPONS.normal;
     const itemDur = id => WEAPONS[id] ? ARMA_SEG : ({ escudo: ESCUDO_SEG, iman: IMAN_SEG, turbo: TURBO_SEG, mercenario: MERCENARIO_SEG }[id] || 0);
     let chests = [], chestDropTimer = COFRE_CADA;
     const CHEST_Y = -0.18;
-    const chestBodyGeo = new THREE.BoxGeometry(0.9, 0.6, 0.62), chestBandGeo = new THREE.BoxGeometry(0.96, 0.14, 0.68);
-    const chestBodyMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 });
-    const chestBandMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.6 });
-    const beamGeo = new THREE.CylinderGeometry(0.14, 0.14, 16, 8, 1, true);
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
-    function addChest(x, z, kind) {
-      const c = { x, z, kind, state: kind === 'aire' ? 'aviso' : 'listo', t: kind === 'aire' ? COFRE_AVISO : 0, mesh: null, beam: null };
-      if (!SIM) {
-        c.mesh = new THREE.Group();
-        const body = new THREE.Mesh(chestBodyGeo, chestBodyMat); body.castShadow = true; c.mesh.add(body);
-        const band = new THREE.Mesh(chestBandGeo, chestBandMat); band.position.y = 0.18; c.mesh.add(band);
-        c.mesh.position.set(x, CHEST_Y, z); c.mesh.rotation.y = ((x * 7 + z * 3) % 4) * Math.PI / 2 + 0.35; scene.add(c.mesh);
-        if (kind === 'aire') { c.mesh.visible = false; c.beam = new THREE.Mesh(beamGeo, beamMat); c.beam.position.set(x, 7.5, z); scene.add(c.beam); }
+    // v8.6: caja con tapa en bisagra (children[1], la abre chestOpenFx), herrajes y cerradura; color según la rareza
+    const chestBodyGeo = new THREE.BoxGeometry(0.9, 0.42, 0.62), chestLidGeo = new THREE.BoxGeometry(0.94, 0.2, 0.66);
+    const chestStrapGeo = new THREE.BoxGeometry(0.11, 0.44, 0.645), chestLidStrapGeo = new THREE.BoxGeometry(0.11, 0.22, 0.685);
+    const chestLockGeo = new THREE.BoxGeometry(0.17, 0.2, 0.07), chestHaloGeo = new THREE.RingGeometry(0.55, 0.95, 28);
+    const CHEST_LOOK = [
+      { body: 0x92400e, metal: 0xfacc15, glow: 0xb45309, gi: 0.5 },
+      { body: 0x1e3a8a, metal: 0xe0f2fe, glow: 0x0ea5e9, gi: 0.9 },
+      { body: 0xf59e0b, metal: 0xfffbeb, glow: 0xfacc15, gi: 1.1 }
+    ];
+    const chestMats = CHEST_LOOK.map((L, r) => ({
+      body: new THREE.MeshStandardMaterial({ color: L.body, roughness: r === 2 ? 0.3 : 0.7, metalness: r === 2 ? 0.55 : 0.1, emissive: r === 2 ? 0xb45309 : 0x000000, emissiveIntensity: 0.45 }),
+      metal: new THREE.MeshStandardMaterial({ color: L.metal, emissive: L.glow, emissiveIntensity: L.gi, roughness: 0.3, metalness: 0.7 }),
+      halo: new THREE.MeshBasicMaterial({ color: L.glow, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+    }));
+    function buildChestMesh(rar) {
+      const M = chestMats[rar] || chestMats[0], g = new THREE.Group();
+      const body = new THREE.Mesh(chestBodyGeo, M.body); body.position.y = -0.09; body.castShadow = true; g.add(body);
+      const lid = new THREE.Group(); lid.position.set(0, 0.12, -0.31); g.add(lid);
+      const top = new THREE.Mesh(chestLidGeo, M.body); top.position.set(0, 0.1, 0.31); top.castShadow = true; lid.add(top);
+      for (const sx of [-0.27, 0.27]) {
+        const st = new THREE.Mesh(chestStrapGeo, M.metal); st.position.set(sx, -0.09, 0); g.add(st);
+        const ls = new THREE.Mesh(chestLidStrapGeo, M.metal); ls.position.set(sx, 0.1, 0.31); lid.add(ls);
       }
+      const lock = new THREE.Mesh(chestLockGeo, M.metal); lock.position.set(0, 0.02, 0.655); lid.add(lock);
+      if (rar > 0) { const h = new THREE.Mesh(chestHaloGeo, M.halo); h.rotation.x = -Math.PI / 2; h.position.y = -0.27; if (rar === 2) h.scale.setScalar(1.35); g.add(h); }
+      return g;
+    }
+    const beamGeo = new THREE.CylinderGeometry(0.14, 0.14, 16, 8, 1, true);
+    const beamMats = [0xfde047, 0x38bdf8, 0xfacc15].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    // kind: 'edificio', 'aire' (cae con aviso), 'oro' (el legendario), 'escombro' y 'botin' (salen al rato: wait)
+    function addChest(x, z, kind, rar = 0, wait = null) {
+      const air = kind === 'aire' || kind === 'oro';
+      const c = { x, z, kind, state: air || wait != null ? 'aviso' : 'listo', t: wait != null ? wait : kind === 'oro' ? COFRE_ORO_AVISO : air ? COFRE_AVISO : 0, mesh: null, beam: null, rar };
+      chestVisual(c);
       chests.push(c);
       return c;
     }
@@ -2160,11 +2234,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const per = Math.ceil(COFRES_EDIFICIO / 4);
       let n = 0;
       for (let k = 0; k < per && n < COFRES_EDIFICIO; k++) {
-        const [x, z] = pool[Math.floor(rng() * pool.length)];
+        const [x, z] = pool[Math.floor(rng() * pool.length)], rar = k === 1 && rng() < 0.35 ? 1 : 0;   // el mismo en los 4 cuadrantes; raros solo en la 2.ª tanda
         for (const [mx, mz] of [[x, z], [N - x, z], [x, N - z], [N - x, N - z]]) {
           if (n >= COFRES_EDIFICIO) break;
           const [fx, fz] = walkableCell(mx, mz) ? [mx, mz] : freeSpotNear(mx, mz);
-          addChest(fx, fz, 'edificio'); n++;
+          addChest(fx, fz, 'edificio', rar); n++;
         }
       }
     }
@@ -2175,12 +2249,49 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const x = 10 + Math.floor(rng() * (GRID_X - 20)), z = 10 + Math.floor(rng() * (GRID_Z - 20));
         if (!walkableCell(x, z) || isCellSolid(x+1, z) || isCellSolid(x-1, z) || isCellSolid(x, z+1) || isCellSolid(x, z-1) || roofedCell(x, z)) continue;
         if (chests.some(c => DM.hypot(c.x - x, c.z - z) < 10)) continue;
-        addChest(x, z, 'aire'); stats.chestDrops++;
+        addChest(x, z, 'aire', rng() < COFRE_RARO ? 1 : 0); stats.chestDrops++;
         return true;
       }
       return false;
     }
-    function applyItem(t, id) {
+    // v8.6: el cofre legendario, con aviso, en un sitio a cielo abierto lo más a la misma distancia posible de todos
+    function dropGoldChest() {
+      stats.oroDrops++;
+      const alive = teams.filter(t => inGame(t) && teamAlive(t));
+      let best = null, bestSc = Infinity;
+      for (let tries = 0; tries < 40; tries++) {
+        const x = Math.round(CENTER_X + (rng() - 0.5) * GRID_X * 0.5), z = Math.round(CENTER_Z + (rng() - 0.5) * GRID_Z * 0.5);
+        if (!walkableCell(x, z) || isCellSolid(x+1, z) || isCellSolid(x-1, z) || isCellSolid(x, z+1) || isCellSolid(x, z-1) || roofedCell(x, z)) continue;
+        let mn = Infinity, mx = 0;
+        for (const t of alive) { const d = DM.hypot(t.x - x, t.z - z); mn = Math.min(mn, d); mx = Math.max(mx, d); }
+        if (mn < 10) continue;
+        const sc = alive.length ? mx - mn : 0;
+        if (sc < bestSc) { bestSc = sc; best = [x, z]; }
+      }
+      if (!best) return false;
+      addChest(best[0], best[1], 'oro', 2); stats.chestDrops++;
+      showBanner('¡Cae un cofre legendario! Búscalo en el minimapa', 3000);
+      sfx('oro', best[0], best[1]);
+      return true;
+    }
+    // Qué trae: según el puesto (p) y la rareza (el raro trae más armas; el legendario, un arma fuerte)
+    function pickItem(p, rar) {
+      const keys = rar === 2 ? ARMAS_TOP : Object.keys(ITEMS);
+      const w = k => Math.max(0, ITEMS[k].w(p)) * (rar === 1 && WEAPONS[k] ? 2.5 : 1);
+      let tot = 0; for (const k of keys) tot += w(k);
+      let r = rng() * tot, id = keys[keys.length - 1];
+      for (const k of keys) { r -= w(k); if (r < 0) { id = k; break; } }
+      return id;
+    }
+    function chestLanded(c) {
+      const R = RAREZA[c.rar || 0];
+      spawnBurst(c.x, c.z, c.rar ? R.hex : 0xfacc15, c.rar === 2 ? 24 : 10, 0.3);
+      if (c.kind === 'escombro') spawnFloatText(c.x, 2.6, c.z, '¡COFRE ENTRE LOS ESCOMBROS!', '#fde68a', true);
+      else if (c.kind === 'botin') spawnFloatText(c.x, 2.6, c.z, '¡BOTÍN!', R.color, true);
+      else if (c.kind === 'oro') { spawnFloatText(c.x, 3, c.z, '¡COFRE LEGENDARIO!', R.color, true); shake = Math.max(shake, 0.35); sfx('pum', c.x, c.z); }
+    }
+    function applyItem(t, id, rar = 0) {
+      const R = RAREZA[rar] || RAREZA[0];
       if (id === 'refuerzo') {
         const dead = t.units.filter(u => !u.alive && !u.dying && !u.leaving);
         if (suddenDeath) id = 'escudo';          // en la muerte súbita no hay refuerzos
@@ -2188,14 +2299,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else { for (const u of dead) respawnUnit(t, u, true); return id; }
       }
       if (id === 'botiquin') { for (const u of t.units) if (u.alive) { const b = u.hp; u.hp = t.maxHp; hpFloat(u, u.hp - b, true); } return id; }
-      if (id === 'escudo') { t.shieldT = ESCUDO_SEG; for (const u of t.units) if (u.alive) u.shield = ESCUDO_VIDA; return id; }
-      if (WEAPONS[id]) { t.weapon = id; t.weaponT = ARMA_SEG; return id; }
-      if (id === 'iman') { t.magnetT = IMAN_SEG; return id; }
-      if (id === 'turbo') { t.turboT = TURBO_SEG; t.dashCd = 0; return id; }
+      if (id === 'escudo') { t.shieldT = ESCUDO_SEG * R.dur; for (const u of t.units) if (u.alive) u.shield = ESCUDO_VIDA; return id; }
+      if (WEAPONS[id]) {
+        const same = t.weapon === id && t.weaponT > 0;   // v8.6: repetir arma la sube de nivel
+        t.weaponLv = same ? Math.min(3, Math.max((t.weaponLv || 1) + 1, R.lv)) : R.lv;
+        t.weaponT = Math.max(same ? t.weaponT : 0, ARMA_SEG * R.dur); t.weapon = id;
+        return id;
+      }
+      if (id === 'iman') { t.magnetT = IMAN_SEG * R.dur; return id; }
+      if (id === 'turbo') { t.turboT = TURBO_SEG * R.dur; t.dashCd = 0; return id; }
       if (id === 'mercenario') {
         const cur = t.units.find(u => u.merc && u.alive);
-        if (cur) { cur.mercT = MERCENARIO_SEG; const b = cur.hp; cur.hp = t.maxHp; hpFloat(cur, cur.hp - b, true); return id; }
-        const u = makeUnit(t, t.units.length); u.merc = true; u.mercT = MERCENARIO_SEG;
+        if (cur) { cur.mercT = MERCENARIO_SEG * R.dur; const b = cur.hp; cur.hp = t.maxHp; hpFloat(cur, cur.hp - b, true); return id; }
+        const u = makeUnit(t, t.units.length); u.merc = true; u.mercT = MERCENARIO_SEG * R.dur;
         u.colorHex = 0xfacc15; u.mesh.material.color.setHex(0xfacc15); u.mesh.material.metalness = 0.55; u.hpFill.style.background = '#facc15';
         t.units.push(u); resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
         return id;
@@ -2207,33 +2323,37 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       removeChest(c);
       const ranked = teams.filter(inGame).sort((a, b) => b.gems - a.gems);
       const place = Math.max(0, ranked.indexOf(t)), p = !COFRE_SEGUN_PUESTO ? 0.5 : (ranked.length > 1 ? place / (ranked.length - 1) : 0);
-      let id = COFRE_SOLO && ITEMS[COFRE_SOLO] ? COFRE_SOLO : null;
-      if (!id) {
-        const keys = Object.keys(ITEMS); let tot = 0;
-        for (const k of keys) tot += Math.max(0, ITEMS[k].w(p));
-        let r = rng() * tot; id = keys[keys.length - 1];
-        for (const k of keys) { r -= Math.max(0, ITEMS[k].w(p)); if (r < 0) { id = k; break; } }
+      const rar = c.rar || 0, R = RAREZA[rar];
+      let id = COFRE_SOLO && ITEMS[COFRE_SOLO] ? COFRE_SOLO : pickItem(p, rar);
+      id = applyItem(t, id, rar);
+      if (rar === 2) {   // v8.6: el legendario además cura del todo y pone escudo
+        for (const u of t.units) if (u.alive) { const b = u.hp; u.hp = t.maxHp; hpFloat(u, u.hp - b, true); }
+        t.shieldT = Math.max(t.shieldT, ESCUDO_SEG); for (const u of t.units) if (u.alive) u.shield = ESCUDO_VIDA;
       }
-      id = applyItem(t, id);
-      t.chests++; stats.chestsOpened++; stats.chestPSum += p; stats.chestItems[id] = (stats.chestItems[id] || 0) + 1;
-      const it = ITEMS[id], dur = itemDur(id);
-      spawnFloatText(c.x, 2.4, c.z, it.name.toUpperCase(), it.color, true);
-      spawnBurst(c.x, c.z, parseInt(it.color.slice(1), 16), 14, 0.5);
-      chestOpenFx(chestMesh, c.x, c.z, parseInt(it.color.slice(1), 16), t);
-      if (t === myTeam && !AI_ONLY) showBanner(`¡Cofre! ${it.name}${dur ? ` (${dur} s)` : ''}`, 2200);
-      sfx('cofre', c.x, c.z, { k: t === sfxMe() ? 'yo' : 'otro' });
+      t.chests++; stats.chestsOpened++; stats.chestPSum += p; stats.chestItems[id] = (stats.chestItems[id] || 0) + 1; stats.chestRar[rar]++; stats.chestKinds[c.kind + rar] = (stats.chestKinds[c.kind + rar] || 0) + 1;
+      const it = ITEMS[id], dur = Math.round(itemDur(id) * R.dur), label = it.name + (WEAPONS[id] ? ROMANO[(t.weaponLv || 1) - 1] : '');
+      const col = parseInt(it.color.slice(1), 16);
+      spawnFloatText(c.x, 2.4, c.z, label.toUpperCase(), it.color, true);
+      if (rar) spawnFloatText(c.x, 3.4, c.z, rar === 2 ? '¡LEGENDARIO!' : '¡RARO!', R.color, rar === 2);
+      spawnBurst(c.x, c.z, col, rar === 2 ? 26 : 14, 0.5);
+      chestOpenFx(chestMesh, c.x, c.z, col, t);
+      if (rar === 2 && !SIM) { groundRing(c.x, c.z, R.hex, 0.6, 6, 0.9, 0.8); spawnSparkle(c.x, 1.2 + groundAt(c.x, c.z), c.z, R.hex, 30); shake = Math.max(shake, 0.3); }
+      if (t === myTeam && !AI_ONLY) showBanner(`¡Cofre${rar ? ' ' + R.name : ''}! ${label}${dur ? ` (${dur} s)` : ''}${rar === 2 ? ' + vida y escudo' : ''}`, 2400);
+      else if (rar === 2) showBanner(`${t.label} se lleva el cofre legendario: ${label}`, 2400);
+      sfx('cofre', c.x, c.z, { k: t === sfxMe() ? 'yo' : 'otro', r: rar });
     }
     function updateChests(dt, aliveTeams) {
       chestDropTimer -= dt;
       if (chestDropTimer <= 0) { chestDropTimer = COFRE_CADA; dropChest(); }
+      if (COFRE_ORO && matchTime() >= COFRE_ORO_PRIMERO + stats.oroDrops * COFRE_ORO_CADA) dropGoldChest();
       for (let i = chests.length - 1; i >= 0; i--) {
         const c = chests[i];
-        if (c.state === 'aviso') { c.t -= dt; if (c.t <= 0) { c.state = 'listo'; spawnBurst(c.x, c.z, 0xfacc15, 10, 0.3); } continue; }
+        if (c.state === 'aviso') { c.t -= dt; if (c.t <= 0) { c.state = 'listo'; chestLanded(c); } continue; }
         for (const t of aliveTeams) if (DM.hypot(c.x - t.x, c.z - t.z) < COFRE_RADIO) { openChest(c, t); break; }
       }
       // Efectos con tiempo
       for (const t of teams) {
-        if (t.weaponT > 0 && (t.weaponT -= dt) <= 0) { t.weapon = null; t.weaponT = 0; }
+        if (t.weaponT > 0 && (t.weaponT -= dt) <= 0) { t.weapon = null; t.weaponT = 0; t.weaponLv = 1; }
         if (t.shieldT > 0 && (t.shieldT -= dt) <= 0) { t.shieldT = 0; for (const u of t.units) u.shield = 0; }
         if (t.magnetT > 0) t.magnetT = Math.max(0, t.magnetT - dt);
         if (t.turboT > 0) t.turboT = Math.max(0, t.turboT - dt);
@@ -2243,24 +2363,155 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Disparo según el arma del cofre (sin arma, el de siempre)
     function fireWeapon(u, team, tx, tz) {
       const W = weaponOf(team);
-      if (team === sfxMe()) sfx('disparo', u.x, u.z, { w: W.pellets ? 'escopeta' : W.grenade ? 'granada' : W === WEAPONS.francotirador ? 'franco' : 'normal' });
+      if (team === sfxMe()) sfx('disparo', u.x, u.z, { w: W.sfx || 'normal' });
       if (W === WEAPONS.normal) { spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg, team.dig*0.9); u.atkCd = team.fireRate; return; }
       u.atkCd = team.fireRate * W.rate;
+      stats.armaTiros[team.weapon] = (stats.armaTiros[team.weapon] || 0) + 1;
+      const dmg = team.dmg * W.dmg * (ARMA_NIVEL[(team.weaponLv || 1) - 1] || 1);   // v8.6: nivel del arma
       const dx = tx - u.x, dz = tz - u.z, d = DM.hypot(dx, dz) || 1;
+      if (W.ray) { fireRay(u, team, dx / d, dz / d, W, dmg); return; }
       if (W.pellets) {
+        const life = W.fire ? (team.range * W.range + 0.6) / W.speed : W.life;
         for (let k = 0; k < W.pellets; k++) {
           const a = (k - (W.pellets - 1) / 2) * W.spread, ca = DM.cos(a), sa = DM.sin(a);
-          spawnProjectile(u.x, u.z, u.x + dx * ca - dz * sa, u.z + dx * sa + dz * ca, team.id, team.dmg * W.dmg, team.dig * 0.9, { life: W.life });
+          spawnProjectile(u.x, u.z, u.x + dx * ca - dz * sa, u.z + dx * sa + dz * ca, team.id, dmg, team.dig * (W.fire ? 0.12 : 0.9), { life, speed: W.speed, fire: W.fire });
         }
-      } else if (W.grenade) spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg * W.dmg, 0, { speed: W.speed, life: Math.min(1, d / W.speed + 0.02), grenade: true });
-      else spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg * W.dmg, team.dig * 1.2, { speed: W.speed, life: W.life });
+      } else if (W.grenade) spawnProjectile(u.x, u.z, tx, tz, team.id, dmg, 0, { speed: W.speed, life: Math.min(1, d / W.speed + 0.02), grenade: true });
+      else if (W.rocket) spawnProjectile(u.x, u.z, tx, tz, team.id, dmg, 0, { speed: W.speed, life: d / W.speed + 0.08, rocket: true });
+      else if (W.jitter) {
+        const a = (rng() - 0.5) * 2 * W.jitter, ca = DM.cos(a), sa = DM.sin(a);
+        spawnProjectile(u.x, u.z, u.x + dx * ca - dz * sa, u.z + dx * sa + dz * ca, team.id, dmg, team.dig * 0.6, { speed: W.speed, life: W.life, tracer: true });
+      }
+      else spawnProjectile(u.x, u.z, tx, tz, team.id, dmg, team.dig * 1.2, { speed: W.speed, life: W.life });
+    }
+    // v8.6: el rayo es instantáneo; atraviesa unidades y rompe hasta W.pierce bloques en línea (abajo: lo de encima se puede venir abajo)
+    const rayGeo = new THREE.BoxGeometry(1, 1, 1);
+    function fireRay(u, team, ux, uz, W, dmg) {
+      const L = team.range * W.range;
+      let end = L, broken = 0;
+      for (let s = 0.6; s <= L; s += 0.45) {
+        const gx = Math.round(u.x + ux * s), gz = Math.round(u.z + uz * s);
+        if (!inBounds(gx, 0, gz)) { end = s; break; }
+        for (let y = 0; y < 2 && broken < W.pierce; y++) if (grid[idx(gx, y, gz)]) { destroyVoxel(gx, y, gz, team.id, ux, uz, true); queueCollapseCheck(gx, gz, team.id); broken++; }
+        if (broken >= W.pierce) { end = s; break; }
+      }
+      if (broken) { rebuildDirtyChunks(); team.ulti = Math.min(100, team.ulti + broken * 1.5); }
+      for (const o of teams) if (o.id !== team.id) for (const e of [...o.units]) {
+        if (!e.alive) continue;
+        const rx = e.x - u.x, rz = e.z - u.z, s = rx * ux + rz * uz;
+        if (s > 0 && s < end + 0.5 && Math.abs(rx * uz - rz * ux) < 0.65) damageUnit(e, dmg, team.id, 'rayo');
+      }
+      if (!SIM) rayFx(u.x, u.z, ux, uz, end, team);
+    }
+    function rayFx(x, z, ux, uz, len, team) {
+      const col = new THREE.Color(TEAM_META[team.id] ? TEAM_META[team.id].hex : 0xffffff).lerp(new THREE.Color(0xffffff), 0.55);
+      for (const [c, w0] of [[col, 0.36], [0xffffff, 0.12]]) {   // halo del color del equipo y núcleo blanco
+        const m = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+        m.position.set(x + ux * len / 2, 0.5 + groundAt(x, z), z + uz * len / 2); m.rotation.y = Math.atan2(ux, uz); m.scale.set(w0, w0, len); scene.add(m);
+        pickFx.push({ k: 'ray', mesh: m, age: 0, dur: 0.3, w0 });
+      }
+      spawnSparkle(x + ux * len, 0.6 + groundAt(x + ux * len, z + uz * len), z + uz * len, 0xbef264, 6);
+    }
+    function rocketBlast(p) {
+      const W = WEAPONS.bazuca;
+      explode(p.x, p.z, W.blast, p.dmg, p.teamId, false, { cause: 'cohete', maxY: W.maxY, shock: 1.6, color: 0xef4444, big: true, ignite: 0.35 });
+      spawnBurst(p.x, p.z, 0xfb923c, 14, 0.6);
+    }
+    function projFlameLook(p) { p.mesh.scale.setScalar(0.6 + 2.2 * (1 - p.life / p.life0)); p.mesh.rotation.x += 0.35; }
+    function projRocketTrail(p) {
+      if (Math.random() < 0.8 * Q.sparks) pushSpark({ x: p.x - p.vx * 0.03, y: 0.45, z: p.z - p.vz * 0.03, rx: 0, ry: 0, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.6, grav: -0.4, life: 0.5, maxLife: 0.5, color: Math.random() < 0.3 ? 0xfb923c : 0x9ca3af });
+    }
+    // ---------- v8.6: FUEGO ----------
+    // El lanzallamas prende la madera (y revienta los barriles): la de delante y la del techo por el que pasa (en la ciudad la
+    // madera está en los suelos de los pisos). La bazuca también la prende. Cada bloque que arde se consume en ~1 s y puede
+    // prender los de al lado (más hacia arriba); quema a quien esté cerca. Todo con rng(): igual en todos los móviles.
+    const FUEGO = T('FUEGO', true), FUEGO_PROPAGA = T('FUEGO_PROPAGA', 0.7), FUEGO_MAX = T('FUEGO_MAX', 260), FUEGO_DANO = T('FUEGO_DANO', 4), FUEGO_ALTO = T('FUEGO_ALTO', 3);
+    let fires = [];
+    const fireMark = new Uint8Array(GRID_X * GRID_Y * GRID_Z);
+    const FIRE_N = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    function igniteVoxel(x, y, z, owner) {
+      const i = idx(x, y, z);
+      if (!FUEGO || grid[i] !== 3 || fireMark[i] || fires.length >= FUEGO_MAX) return;
+      fireMark[i] = 1; fires.push({ i, x, y, z, t: 0.7 + rng() * 0.9, owner: owner || 'none' }); stats.ignited++;
+    }
+    function burnAt(x, z, teamId) {
+      const gx = Math.round(x), gz = Math.round(z);
+      if (!inBounds(gx, 0, gz)) return false;
+      let hit = false, boom = false;
+      for (let y = 0; y <= FUEGO_ALTO && y < GRID_Y; y++) {   // solo lo de abajo (y < 2) frena la llama
+        const m = grid[idx(gx, y, gz)];
+        if (m === 6 && y < 2) { destroyVoxel(gx, y, gz, teamId, 0, 0, true); hit = boom = true; }
+        else if (m === 3) { igniteVoxel(gx, y, gz, teamId); if (y < 2) hit = true; }
+      }
+      if (boom) { rebuildDirtyChunks(); queueCollapseCheck(gx, gz, teamId); }
+      return hit;
+    }
+    function updateFires(dt) {
+      if (!fires.length) return;
+      let broke = false;
+      for (let k = fires.length - 1; k >= 0; k--) {
+        const f = fires[k];
+        if (grid[f.i] !== 3) { fireMark[f.i] = 0; fires.splice(k, 1); continue; }   // ya lo rompió otra cosa
+        if ((f.t -= dt) > 0) continue;
+        fires.splice(k, 1); fireMark[f.i] = 0;
+        grid[f.i] = 0; gridHp[f.i] = 0; markChunkDirtyAt(f.x, f.z); miniBgDirty = true; broke = true; stats.burned++;
+        queueCollapseCheck(f.x, f.z, f.owner);
+        spawnBurst(f.x, f.z, 0xf97316, 4, f.y + 0.3);
+        for (const [ax, ay, az] of FIRE_N) {
+          const nx = f.x + ax, ny = f.y + ay, nz = f.z + az;
+          if (!inBounds(nx, ny, nz)) continue;
+          const m = grid[idx(nx, ny, nz)];
+          if (m === 3 && rng() < FUEGO_PROPAGA + (ay > 0 ? 0.25 : 0)) igniteVoxel(nx, ny, nz, f.owner);
+          else if (m === 6 && rng() < 0.5) destroyVoxel(nx, ny, nz, f.owner, 0, 0, true);
+        }
+        if (f.y <= FUEGO_ALTO) for (const t of teams) if (t.id !== f.owner) for (const u of [...t.units])
+          if (u.alive && Math.abs(u.x - f.x) < 1.3 && Math.abs(u.z - f.z) < 1.3) damageUnit(u, FUEGO_DANO, f.owner, 'fuego');
+        sfx('fuego', f.x, f.z);
+      }
+      if (broke) rebuildDirtyChunks();
+    }
+    let fireAcc = 0;
+    // una llama que parpadea encima de cada bloque que arde (instanciada) + chispas, humo y brasas
+    const fireMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 0), new THREE.MeshBasicMaterial({ color: 0xff7a18, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }), 260);
+    fireMesh.count = 0; fireMesh.frustumCulled = false; fireMesh.renderOrder = 2;
+    if (!SIM) scene.add(fireMesh);
+    const fireDummy = new THREE.Object3D(), fireCol = new THREE.Color();
+    function renderFires(dt) {
+      if (SIM) return;
+      const now = performance.now();
+      let n = 0;
+      for (const f of fires) {
+        if (n >= 260) break;
+        const fl = 0.75 + 0.35 * Math.sin(now * 0.02 + f.i) + Math.random() * 0.25;
+        fireDummy.position.set(f.x, f.y + 0.45 + 0.12 * Math.sin(now * 0.013 + f.i * 0.7), f.z);
+        fireDummy.rotation.set(now * 0.003 + f.i, now * 0.004, 0); fireDummy.scale.set(fl, fl * 1.5, fl); fireDummy.updateMatrix();
+        fireMesh.setMatrixAt(n, fireDummy.matrix); fireMesh.setColorAt(n, fireCol.setHex(Math.random() < 0.25 ? 0xffc23a : 0xff6a10)); n++;
+      }
+      fireMesh.count = n; fireMesh.instanceMatrix.needsUpdate = true; if (fireMesh.instanceColor) fireMesh.instanceColor.needsUpdate = true;
+      if (!fires.length) { fireAcc = 0; return; }
+      fireAcc += dt * Math.min(fires.length, 60) * 14 * Q.sparks;
+      while (fireAcc >= 1) {
+        fireAcc--;
+        const f = fires[Math.floor(Math.random() * fires.length)], r = Math.random();
+        pushSpark({ x: f.x + (Math.random() - 0.5) * 0.8, y: f.y + 0.1 + Math.random() * 0.5, z: f.z + (Math.random() - 0.5) * 0.8, rx: 0, ry: 0,
+          vx: (Math.random() - 0.5) * 0.6, vy: 1.4 + Math.random() * 1.6, vz: (Math.random() - 0.5) * 0.6, grav: -1.2, life: 0.55, maxLife: 0.55,
+          color: r < 0.45 ? 0xf97316 : r < 0.8 ? 0xfacc15 : 0xef4444 });
+        // si arde bajo techo, que se vea desde arriba: humo y alguna brasa saliendo por encima del tejado
+        let top = f.y; for (let y = GRID_Y - 1; y > f.y; y--) if (grid[idx(f.x, y, f.z)]) { top = y; break; }
+        if (top > f.y && Math.random() < 0.7) {
+          const ember = Math.random() < 0.3, g = 0x52525b + (Math.random() < 0.5 ? 0x0a0a0a : 0);
+          pushSpark({ x: f.x + (Math.random() - 0.5) * 1.2, y: top + 0.6, z: f.z + (Math.random() - 0.5) * 1.2, rx: 0, ry: 0,
+            vx: (Math.random() - 0.5) * 0.5 + 0.25, vy: ember ? 2.2 + Math.random() * 1.5 : 0.9 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 0.5,
+            grav: ember ? 1.5 : -0.25, life: ember ? 0.7 : 1.3, maxLife: ember ? 0.7 : 1.3, color: ember ? 0xfb923c : g });
+        }
+      }
     }
     const grenadeHitsWall = (x, z) => { const gx = Math.round(x), gz = Math.round(z); return inBounds(gx, 0, gz) && (grid[idx(gx, 0, gz)] > 0 || grid[idx(gx, 1, gz)] > 0); };
     function grenadeBlast(p) { explode(p.x, p.z, 1.3, p.dmg, p.teamId, false, { cause: 'granada', maxY: 4, shock: 1, color: 0xfb923c, small: true }); }
-    const SHORT_FX = { Escopeta: 'escopeta', Francotirador: 'francot.', Lanzagranadas: 'granadas', mercenario: 'merc.' };
+    const SHORT_FX = { Escopeta: 'escopeta', Francotirador: 'francot.', Lanzagranadas: 'granadas', Ametralladora: 'metralleta', Lanzallamas: 'llamas', mercenario: 'merc.' };
     function effectsText(t, short = false) {
-      const fx = [], add = (name, sec) => fx.push(short ? `${SHORT_FX[name] || name} ${Math.ceil(sec)}` : `${name} ${Math.ceil(sec)} s`);
-      if (t.weaponT > 0) add(WEAPONS[t.weapon].name, t.weaponT);
+      const fx = [], add = (name, sec, suf = '') => fx.push(short ? `${SHORT_FX[name] || name}${suf} ${Math.ceil(sec)}` : `${name}${suf} ${Math.ceil(sec)} s`);
+      if (t.weaponT > 0) add(WEAPONS[t.weapon].name, t.weaponT, ROMANO[(t.weaponLv || 1) - 1] || '');
       if (t.shieldT > 0) add('escudo', t.shieldT);
       if (t.magnetT > 0) add('imán', t.magnetT);
       if (t.turboT > 0) add('turbo', t.turboT);
@@ -2318,10 +2569,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const inGame = t => t.eliminatedAt === null;   // vivo o esperando para reagruparse
     let suddenDeath = false;
     const matchTime = () => MATCH_SECONDS - timeLeft;
-    const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada'];
+    const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     function newStats() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
-      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, demolitionGems: 0, voxelsAtStart: 0 };
+      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, demolitionGems: 0, voxelsAtStart: 0 };
     }
     let stats = newStats();
     const aliveCount = t => t.units.filter(u => u.alive).length;
@@ -2353,6 +2604,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const d = DM.hypot(x-cx, z-cz);
         if (d <= radius && y < maxY) { destroyVoxel(x, y, z, ownerTeamId, (x-cx)/(d+0.5), (z-cz)/(d+0.5), true); broken++; }
         else if (d > radius && d <= radius + ring) {
+          if (opts.ignite && grid[i] === 3 && rng() < opts.ignite) igniteVoxel(x, y, z, ownerTeamId);   // v8.6: la bazuca prende la madera
           // Onda expansiva: debilita la base de lo que queda alrededor; con grietas, todo lo cercano
           let hit = (y < 2 && d <= radius + shock) ? 2 : 0;
           if (CRACKS) hit += (MAT_HP[grid[i]] || 1) * CRACK_FRAC * (1 - (d - radius) / ring);
@@ -2385,8 +2637,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ring.rotation.x = -Math.PI/2; ring.position.set(cx, 0.12, cz); scene.add(ring);
         setTimeout(() => { scene.remove(ring); ringGeo.dispose(); ringMat.dispose(); }, 240);
       }
-      playExplosion(isUlti, cx, cz);
-      shake = Math.max(shake, isUlti ? 0.65 : (opts.small ? 0.12 : 0.3));
+      playExplosion(isUlti || !!opts.big, cx, cz);
+      shake = Math.max(shake, isUlti ? 0.65 : opts.big ? 0.42 : (opts.small ? 0.12 : 0.3));
     }
 
     // ---------- BARRILES ----------
@@ -2488,6 +2740,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       shake = Math.max(shake, Math.min(0.9, 0.25 + cells.length / 250));
       sfx('derrumbe', mx, mz, { n: cells.length });
       if (cells.length >= DEMOLITION_MIN) demolitionBonus(owner, cells.length, mx, mz);
+      if (COFRES && cells.length >= COFRE_ESCOMBRO_MIN && chests.length < COFRE_MAX + 3 && rng() < COFRE_ESCOMBRO_P) {   // v8.6
+        const [fx, fz] = freeSpotNear(mx, mz);
+        addChest(fx, fz, 'escombro', rng() < 0.2 ? 1 : 0, 1.4); stats.rubbleChests++;
+      }
       return cells.length;
     }
 
@@ -2774,16 +3030,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // Cofres: el del cielo enseña un haz de luz y cae en el último medio segundo
     function renderChests(now) {
-      beamMat.opacity = 0.22 + 0.14 * DM.sin(now * 0.012);
+      beamMats.forEach((m, r) => { m.opacity = (r === 2 ? 0.34 : 0.22) + 0.14 * Math.sin(now * (r === 2 ? 0.008 : 0.012)); });
+      chestMats[1].halo.opacity = 0.3 + 0.15 * Math.sin(now * 0.005); chestMats[2].halo.opacity = 0.4 + 0.2 * Math.sin(now * 0.007);
       for (const c of chests) {
         if (!c.mesh) continue;
+        const gy = groundAt(c.mesh.position.x, c.mesh.position.z), U = c.mesh.userData;
         if (c.state === 'aviso') {
-          const fall = c.t < 0.6; c.mesh.visible = fall;
-          if (fall) c.mesh.position.y = CHEST_Y + groundAt(c.mesh.position.x, c.mesh.position.z) + (c.t / 0.6) * 12;
-        } else {
-          if (c.beam && c.beam.visible) c.beam.visible = false;
-          c.mesh.visible = true; c.mesh.position.y = CHEST_Y + groundAt(c.mesh.position.x, c.mesh.position.z);
+          if (c.kind === 'aire' || c.kind === 'oro') {
+            const fall = c.t < 0.6; c.mesh.visible = fall;
+            if (fall) c.mesh.position.y = CHEST_Y + gy + (c.t / 0.6) * 12;
+          } else c.mesh.visible = false;   // entre escombros o botín: sale en un momento
+          continue;
         }
+        if (c.beam && c.beam.visible && c.rar !== 2) c.beam.visible = false;
+        if (!c.mesh.visible) { c.mesh.visible = true; U.popAt = now; }
+        let sc = 1;
+        if (U.popAt) { const q = Math.min(1, (now - U.popAt) / 380); sc = q < 1 ? 0.3 + 0.7 * q + Math.sin(q * Math.PI) * 0.35 : 1; if (q >= 1) U.popAt = 0; }
+        c.mesh.scale.setScalar(sc);
+        c.mesh.position.y = CHEST_Y + gy + (c.rar === 2 ? 0.1 + 0.08 * Math.sin(now * 0.004) : 0);
+        if (c.rar === 2) c.mesh.rotation.y += 0.012;
+        const lid = c.mesh.children[1];
+        if (lid && c.rar > 0) lid.rotation.x = -0.05 - 0.07 * (0.5 + 0.5 * Math.sin(now * 0.006 + c.x));   // la tapa respira: algo bueno dentro
+        if (c.rar > 0 && Math.random() < (c.rar === 2 ? 0.14 : 0.05) * Q.sparks)
+          spawnSparkle(c.x + (Math.random() - 0.5) * 0.8, 0.4 + gy + Math.random() * 0.5, c.z + (Math.random() - 0.5) * 0.6, RAREZA[c.rar].hex, 1);
       }
     }
     function renderBlobs() {
@@ -2841,7 +3110,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         gemSlots: EQUIPO_INICIAL, bonusSlots: 0, slots: EQUIPO_INICIAL, size: EQUIPO_INICIAL, maxSize: EQUIPO_INICIAL, under: 0,
         recruits: 0, unitsLeft: 0, desertersWon: 0, desertersLost: 0, sizeAt60: null, sizeAt120: null,
         // v7.1: cofres
-        weapon: null, weaponT: 0, shieldT: 0, magnetT: 0, turboT: 0, chests: 0
+        weapon: null, weaponT: 0, weaponLv: 1, shieldT: 0, magnetT: 0, turboT: 0, chests: 0
       };
       for (let i = 0; i < EQUIPO_INICIAL; i++) team.units.push(makeUnit(team, i));
       return team;
@@ -2963,6 +3232,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             own.eliminatedAt = MATCH_SECONDS - timeLeft;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause; own.outPlace = teams.filter(inGame).length + 1;
             if (suddenDeath) stats.suddenDeathElims++;
+            if (COFRES && COFRE_BOTIN && teams.filter(inGame).length > 1) { const [bx, bz] = freeSpotNear(own.x, own.z); addChest(bx, bz, 'botin', 1, 1.0); stats.botines++; }   // v8.6
             if (own !== myTeam || AI_ONLY) showBanner(`${own.label} queda eliminado`, 2200);
             sfx('equipo', own.x, own.z, { k: own === sfxMe() ? 'yo' : att && att === sfxMe() ? 'mia' : 'otro' });
           }
@@ -3151,11 +3421,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         // Cofres: valen como varias gemas; al que va a caer del cielo se acerca un poco antes
         for (const c of chests) {
-          if (c.state === 'aviso' && c.t > 2) continue;
+          if (c.state === 'aviso' && c.t > (c.rar === 2 ? 6 : 2)) continue;
           const d = DM.hypot(c.x - ai.x, c.z - ai.z);
           let danger = 0;
           for (const o of aliveTeams) if (o !== ai && DM.hypot(o.x - c.x, o.z - c.z) < 7) danger += 12 * Math.min(2.5, teamStrength(o) / Math.max(0.5, myStr));
-          const sc = COFRE_VALOR * (c.state === 'listo' ? 1 : 0.8) - d * 1.3 - danger;
+          const sc = COFRE_VALOR * (c.rar === 2 ? 3 : c.rar === 1 ? 1.6 : 1) * (c.state === 'listo' ? 1 : 0.8) - d * 1.3 - danger;
           if (sc > bestScore) { bestScore = sc; tx = c.x; tz = c.z; gemD = d; }
         }
         if (prey && !(gemD < 5)) {
@@ -3461,7 +3731,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function clearPickFx() {
       for (const f of pickFx) {
         scene.remove(f.mesh);
-        if (f.k === 'ring' || f.k === 'col' || f.k === 'orb') f.mesh.material.dispose();
+        if (f.k === 'ring' || f.k === 'col' || f.k === 'orb' || f.k === 'ray') f.mesh.material.dispose();
       }
       pickFx.length = 0; hudFly.forEach(f => f.el.remove()); hudFly.length = 0; hudGemLag = 0;
     }
@@ -3484,13 +3754,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         } else if (f.k === 'col') {
           m.scale.set(1 + p * 0.8, 0.6 + 0.4 * Math.min(1, p * 3), 1 + p * 0.8); m.material.opacity = 0.5 * (1 - p);
           if (p >= 1) { scene.remove(m); m.material.dispose(); pickFx.splice(i, 1); }
+        } else if (f.k === 'ray') {
+          const w = f.w0 * (0.25 + 0.75 * (1 - p)); m.scale.x = w; m.scale.y = w; m.material.opacity = 0.95 * (1 - p * p);
+          if (p >= 1) { scene.remove(m); m.material.dispose(); pickFx.splice(i, 1); }
         } else if (f.k === 'chest') {
           // se aplasta, salta y abre la tapa (bisagra detrás), y se hunde
           if (p < 0.18) { const q = p / 0.18; m.scale.set(1 + 0.25 * q, 1 - 0.3 * q, 1 + 0.25 * q); }
           else if (p < 0.55) {
             const q = (p - 0.18) / 0.37;
             m.scale.set(1.25 - 0.3 * q, 0.7 + 0.45 * q, 1.25 - 0.3 * q); m.position.y = f.y0 + Math.sin(q * Math.PI) * 0.75; m.rotation.y = f.ry0 + q * 0.5;
-            if (f.lid) { const a = -1.9 * Math.min(1, q * 1.4), c = Math.cos(a), sn = Math.sin(a); f.lid.rotation.x = a; f.lid.position.set(0, 0.11 + 0.07 * c - 0.34 * sn, -0.34 + 0.07 * sn + 0.34 * c); }
+            if (f.lid) f.lid.rotation.x = -1.9 * Math.min(1, q * 1.4);   // v8.6: la tapa gira sobre su bisagra
           } else { const q = (p - 0.55) / 0.45, k = Math.max(0.01, 1 - q * q); m.scale.set(0.95 * k, 1.15 * k, 0.95 * k); m.position.y = f.y0 - 0.25 * q; }
           if (p >= 1) { scene.remove(m); pickFx.splice(i, 1); }
         } else if (f.k === 'orb') {
@@ -3632,10 +3905,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       // Cofres: caja naranja; el que va a caer del cielo parpadea
       for (const c of chests) {
-        if (c.state === 'aviso' && Math.floor(performance.now() / 220) % 2) continue;
-        miniCtx.fillStyle = c.state === 'aviso' ? '#fef08a' : '#f59e0b';
-        miniCtx.fillRect(c.x*s - 2.5, c.z*s - 2.5, 5, 5);
-        miniCtx.strokeStyle = '#451a03'; miniCtx.lineWidth = 1; miniCtx.strokeRect(c.x*s - 2.5, c.z*s - 2.5, 5, 5);
+        if (c.state === 'aviso' && c.kind !== 'aire' && c.kind !== 'oro') continue;   // aún entre los escombros
+        const now = performance.now();
+        if (c.rar === 2) {   // v8.6: el legendario, con un aro que late
+          miniCtx.strokeStyle = `rgba(253,224,71,${(0.55 + 0.45 * Math.sin(now / 140)).toFixed(2)})`; miniCtx.lineWidth = 1.6;
+          miniCtx.beginPath(); miniCtx.arc(c.x*s, c.z*s, 7 + 2 * Math.sin(now / 140), 0, Math.PI*2); miniCtx.stroke();
+        }
+        if (c.state === 'aviso' && Math.floor(now / 220) % 2) continue;
+        const h = c.rar === 2 ? 4 : 2.5;
+        miniCtx.fillStyle = c.state === 'aviso' ? '#fef08a' : RAREZA[c.rar || 0].color;
+        miniCtx.fillRect(c.x*s - h, c.z*s - h, h * 2, h * 2);
+        miniCtx.strokeStyle = c.rar === 2 ? '#fff7ed' : '#451a03'; miniCtx.lineWidth = 1; miniCtx.strokeRect(c.x*s - h, c.z*s - h, h * 2, h * 2);
       }
       for (const t of teams) {
         if (!teamAlive(t)) continue;
@@ -3674,6 +3954,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       debrisPool.forEach(d => { d.active = false; d.mesh.visible = false; d.harm = false; }); debrisCursor = 0; resetGround();
       falling = []; for (let m = 1; m <= MAT_COUNT; m++) fallMeshes[m].count = 0;
       chests.forEach(c => { if (c.mesh) scene.remove(c.mesh); if (c.beam) scene.remove(c.beam); }); chests = []; chestDropTimer = COFRE_CADA;
+      fires = []; fireMark.fill(0);
       collapseQueue = []; pendingBlasts = []; pendingBonuses = []; topples.forEach(removeToppleWarning); topples = []; demolitions = 0; fallStats = { maxFalling: 0, settled: 0, shattered: 0 };
       upgradeQueue = []; pendingUpgradeChoices = [];
       stats = newStats(); lastResult = null; simAcc = 0; autoFocusId = null;
@@ -3869,7 +4150,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           desertersWon: t.desertersWon, desertersLost: t.desertersLost, sizeAt60: t.sizeAt60, sizeAt120: t.sizeAt120, chests: t.chests
         })),
         stats: {
-          ...stats, killsBy: { ...stats.killsBy }, chestItems: { ...stats.chestItems },
+          ...stats, killsBy: { ...stats.killsBy }, chestItems: { ...stats.chestItems }, chestRar: [...stats.chestRar], chestKinds: { ...stats.chestKinds }, armaTiros: { ...stats.armaTiros },
           chestAvgPlace: stats.chestsOpened ? Math.round(100 * stats.chestPSum / stats.chestsOpened) / 100 : null, damageBy: Object.fromEntries(Object.entries(stats.damageBy).map(([k, v]) => [k, Math.round(v)])),
           voxelsEnd, standingEnd,
           destroyedPct: r1(100 * (1 - voxelsEnd / Math.max(1, stats.voxelsAtStart))),
@@ -4127,7 +4408,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function mpSnapshot() {
       const o = {
         sc: [rngState, timeLeft, midEventDone, suddenDeath, gemDropTimer, chestDropTimer, demolitions, debrisCursor, currentSeed, mapName],
-        teams, projectiles, pendingUltis, chests, pendingBlasts, collapseQueue, falling, topples, pendingBonuses, fallStats, stats, mapPlaced,
+        teams, projectiles, pendingUltis, chests, pendingBlasts, collapseQueue, falling, topples, pendingBonuses, fallStats, stats, mapPlaced, fires,
         humans: MP ? [...MP.humans] : [],
         gems: gems.map(g => [g.mesh.position.x, g.mesh.position.z, g.bob, g.value, g.lockTeam, g.lockT]),
         debris: debrisPool.map(d => d.active ? [d.life, d.mat, d.owner, d.harm ? 1 : 0, d.baseScale, d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.vel.x, d.vel.y, d.vel.z] : 0)
@@ -4149,11 +4430,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function chestVisual(c) {
       c.mesh = null; c.beam = null;
       if (SIM) return;
-      c.mesh = new THREE.Group();
-      const body = new THREE.Mesh(chestBodyGeo, chestBodyMat); body.castShadow = true; c.mesh.add(body);
-      const band = new THREE.Mesh(chestBandGeo, chestBandMat); band.position.y = 0.18; c.mesh.add(band);
+      const rar = c.rar || 0;
+      c.mesh = buildChestMesh(rar);
       c.mesh.position.set(c.x, CHEST_Y, c.z); c.mesh.rotation.y = ((c.x * 7 + c.z * 3) % 4) * Math.PI / 2 + 0.35; scene.add(c.mesh);
-      if (c.kind === 'aire' && c.state === 'aviso') { c.mesh.visible = false; c.beam = new THREE.Mesh(beamGeo, beamMat); c.beam.position.set(c.x, 7.5, c.z); scene.add(c.beam); }
+      if (c.state === 'aviso') c.mesh.visible = false;
+      // el haz de luz: el que cae del cielo mientras avisa; el legendario lo mantiene hasta que lo abren
+      if ((c.kind === 'aire' && c.state === 'aviso') || c.kind === 'oro') {
+        c.beam = new THREE.Mesh(beamGeo, beamMats[rar]); c.beam.position.set(c.x, 7.5, c.z);
+        if (rar === 2) c.beam.scale.set(2.6, 1.4, 2.6);
+        scene.add(c.beam);
+      }
     }
     function mpRestore(S) {
       // Fuera lo que se ve de la partida que llevaba este móvil
@@ -4169,6 +4455,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       teams = o.teams; teamsById = {}; for (const t of teams) teamsById[t.id] = t;
       projectiles = o.projectiles; pendingUltis = o.pendingUltis; chests = o.chests; pendingBlasts = o.pendingBlasts; collapseQueue = o.collapseQueue;
       falling = o.falling; topples = o.topples; pendingBonuses = o.pendingBonuses; fallStats = o.fallStats; stats = o.stats; mapPlaced = o.mapPlaced;
+      fires = o.fires || []; fireMark.fill(0); for (const f of fires) fireMark[f.i] = 1;
       if (MP) MP.humans = new Set(o.humans);
       rleDec(S.grid, grid); rleDec(S.lying, lyingAt); rleDec(S.hp, mpHp32);
       gems = o.gems.map(([x, z, bob, value, lockTeam, lockT]) => {
@@ -4185,11 +4472,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       // Lo que se ve, otra vez
       for (const t of teams) for (const u of t.units) unitVisual(u);
-      for (const p of projectiles) {
-        p.mesh = null; if (SIM) continue;
-        const m = new THREE.Mesh(p.grenade ? grenadeGeo : bulletGeo, p.grenade ? grenadeMat : (bulletMats[p.teamId] || bulletMats.blue));
-        m.position.set(p.x, 0.45, p.z); m.rotation.y = Math.atan2(p.vx, p.vz); scene.add(m); p.mesh = m;
-      }
+      for (const p of projectiles) { p.mesh = null; if (!SIM) projMesh(p); }
       for (const pu of pendingUltis) {
         pu.ring = null; if (SIM) continue;
         pu.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, pu.r, 32),
@@ -4767,15 +5050,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       // Projectiles
       for (let i = projectiles.length - 1; i >= 0; i--) {
-        const p = projectiles[i]; p.life -= dt; p.x += p.vx*dt; p.z += p.vz*dt; if (p.mesh) p.mesh.position.set(p.x, 0.45, p.z);
+        const p = projectiles[i]; p.life -= dt; p.x += p.vx*dt; p.z += p.vz*dt;
+        if (p.mesh) { p.mesh.position.set(p.x, 0.45, p.z); if (p.fire) projFlameLook(p); else if (p.rocket) projRocketTrail(p); }
         let hit = false;
         for (const team of teams) {
           if (team.id === p.teamId) continue;
-          for (const u of team.units) if (u.alive && DM.hypot(u.x-p.x, u.z-p.z) < 0.72) { if (!p.grenade) damageUnit(u, p.dmg, p.teamId, 'bala'); hit = true; break; }
+          for (const u of team.units) if (u.alive && DM.hypot(u.x-p.x, u.z-p.z) < 0.72) { if (!p.grenade && !p.rocket) damageUnit(u, p.dmg, p.teamId, p.fire ? 'fuego' : 'bala'); hit = true; break; }
           if (hit) break;
         }
-        if (!hit && (p.grenade ? grenadeHitsWall(p.x, p.z) : erodeAt(p.x, p.z, p.digPower, p.teamId))) hit = true;
-        if (hit || p.life <= 0) { if (p.mesh) scene.remove(p.mesh); projectiles.splice(i, 1); if (p.grenade) grenadeBlast(p); }
+        if (!hit && p.fire && burnAt(p.x, p.z, p.teamId)) hit = true;
+        if (!hit && ((p.grenade || p.rocket) ? grenadeHitsWall(p.x, p.z) : erodeAt(p.x, p.z, p.digPower, p.teamId))) hit = true;
+        if (hit || p.life <= 0) { if (p.mesh) scene.remove(p.mesh); projectiles.splice(i, 1); if (p.grenade) grenadeBlast(p); else if (p.rocket) rocketBlast(p); }
       }
 
       // Gems (solo las recogen equipos vivos; las que suelta una unidad al caer, su equipo no puede cogerlas al momento)
@@ -4791,6 +5076,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       if (COFRES) updateChests(dt, aliveTeams);
+      updateFires(dt);
 
       updateFalling(dt);
       updateTopples(dt);
@@ -4880,6 +5166,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (compact) hudEls.squad.textContent = `${ht.size} UD` + (nextThr !== undefined ? ` · ${ht.size + 1}.ª A ${nextThr}` : '') + (ht.under > 0 ? ` · +${Math.round(DUROS * ht.under * 100)}%` : '');
         const fx = effectsText(ht, compact);
         hudEls.item.style.display = fx.length ? '' : 'none'; hudEls.item.textContent = fx.join(' · ').toUpperCase();
+        hudEls.item.style.color = ht.weaponT > 0 && ITEMS[ht.weapon] ? ITEMS[ht.weapon].color : '';
         hudEls.ulti.textContent = ht.ulti >= 100 ? '¡ULTI LISTA!' : `ULTI ${Math.floor(ht.ulti)}%`;
         hudEls.ulti.classList.toggle('ready', ht.ulti >= 100);
         const dashReady = ht.dashCd <= 0;
@@ -4907,6 +5194,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderBlobs();
       renderShields();
       renderChests(now);
+      renderFires(dt);
 
       const camTx = ft ? ft.x : CENTER_X, camTz = ft ? ft.z : CENTER_Z;
       shake = Math.max(0, shake - dt*2.2);
