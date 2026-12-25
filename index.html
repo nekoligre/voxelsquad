@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v7.5</title>
+  <title>Voxel Squad 4 Teams - v8.0</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -265,6 +265,53 @@
     @keyframes rotphone { 0%, 25% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
     #rotate-notice b { font-size: 21px; }
     #rotate-notice span { color: #94a3b8; font-size: 13px; max-width: 280px; line-height: 1.45; }
+    /* ---------- v8.0: multijugador ---------- */
+    /* PC: cuarta tarjeta junto a los escuadrones. Táctil o ventana baja: en la línea de «Cómo se juega» */
+    .mp-card { cursor: default; border-color: rgba(56,189,248,0.4); display: flex; flex-direction: column; }
+    .mp-card:hover { transform: none; }
+    .mp-card-btns { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }
+    .mp-card-btns .btn { padding: 6px 9px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
+    #mp-row { display: none; }
+    body.compact #mp-card { display: none; }
+    body.compact #mp-row { display: flex; order: 5; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; margin: 8px 0 0; }
+    body.compact #mp-row .btn { padding: 5px 14px; font-size: 13px; border-radius: 9px; }
+    body.compact #mp-row #rules-toggle { margin: 0; }
+    #mp-screen .btn { padding: 9px 18px; font-size: 14px; }
+    #mp-note { color: #fca5a5 !important; font-size: 12px !important; margin: 0 0 10px !important; } #mp-note:empty { display: none; }
+    body.compact #mp-note { order: 3; margin: 0 0 6px !important; }
+    body.watch #mp-row, body.watch #mp-card { display: none; }
+    #mp-screen h1 { color: #f8fafc; }
+    #mp-screen p { margin-bottom: 12px; }
+    .mp-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 0 0 12px; font-size: 13px; color: #cbd5e1; }
+    .mp-code-line { font-size: 15px !important; color: #cbd5e1 !important; }
+    #mp-code { font: 900 34px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; color: #facc15; vertical-align: middle; margin: 0 6px; }
+    .mp-sub { font-size: 12px !important; max-width: 520px; margin-left: auto; margin-right: auto; }
+    #mp-players { display: grid; grid-template-columns: repeat(2, minmax(150px, 230px)); gap: 8px; justify-content: center; margin: 0 0 12px; }
+    .mp-p { background: rgba(30,41,59,0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #94a3b8; text-align: left; display: flex; gap: 8px; align-items: center; }
+    .mp-p.hum { border-color: rgba(56,189,248,0.55); color: #f8fafc; }
+    .mp-p.you { border-color: #facc15; }
+    .mp-sq.on { border-color: #facc15; color: #facc15; }
+    #mp-map { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 5px 10px; font-size: 12px; }
+    #mp-code-in { font: 900 28px ui-monospace, Consolas, monospace; width: 6ch; text-align: center; text-transform: uppercase; letter-spacing: 0.15em;
+      background: #1e293b; color: #f8fafc; border: 2px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 6px; }
+    #mp-status { min-height: 1.4em; color: #cbd5e1; } #mp-status.bad { color: #fca5a5; }
+    #mp-lag { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: none; font-size: 12px; font-weight: 700; color: #fde68a;
+      background: rgba(13,17,23,0.84); border: 1px solid rgba(250,204,21,0.45); border-radius: 8px; padding: 5px 10px; }
+    #mp-lag.on { display: block; }
+    /* Mejoras en multijugador: la partida no se para, así que la ventana deja ver y tocar el juego */
+    body.mp #upgrade-modal { background: transparent; backdrop-filter: none; pointer-events: none; justify-content: flex-start; padding-top: 100px; }
+    body.mp #upgrade-modal .upg-card { pointer-events: auto; width: 168px; padding: 10px; }
+    body.mp #upgrade-modal h2, body.mp #upgrade-modal .sub { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+    body.mp #upgrade-modal h2 { font-size: 18px; }
+    /* Táctil: columna a la izquierda, bajo la pausa y encima del stick (no tapa el centro, donde va tu escuadrón) */
+    body.mp.touch #upgrade-modal { inset: auto; top: calc(64px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); width: 172px;
+      padding: 0; align-items: stretch; }
+    body.mp.touch #upgrade-modal h2 { font-size: 13px; margin: 0 0 1px; text-align: left; }
+    body.mp.touch #upgrade-modal .sub { font-size: 11px; margin: 0 0 5px; text-align: left; }
+    body.mp.touch #upgrade-modal .upg-row { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+    body.mp.touch #upgrade-modal .upg-card { width: auto; padding: 6px 10px; align-items: flex-start; border-radius: 10px; }
+    body.mp.touch #upgrade-modal .upg-card b { font-size: 13px; margin: 0; }
+    body.mp.touch #upgrade-modal .upg-card span { display: none; }
   </style>
 </head>
 <body>
@@ -274,7 +321,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V7.5</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.0</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -293,10 +340,17 @@
         <h3>Tácticos</h3>
         <p>Buen alcance y control. <b>Ulti · Bombardeo:</b> 5 impactos seguidos en línea.</p>
       </div>
+      <div class="card mp-card" id="mp-card">
+        <span class="role">Multijugador</span>
+        <h3>Con amigos</h3>
+        <p>Cada uno en su móvil.</p>
+        <div class="mp-card-btns"><button class="btn mpb" id="mp-create-2">Crear sala</button><button class="btn sec mpb" id="mp-join-btn-2">Unirse</button></div>
+      </div>
     </div>
+    <p id="mp-note"></p>
     <p id="keys-pc" class="keys">PC: <b>WASD</b> mover · <b>Ratón</b> apuntar · <b>Clic Dcho / Espacio / Q</b> Ulti · <b>Shift / E</b> Embestida · <b>Esc / P</b> pausa · <b>M</b> sonido · <b>G</b> gráficos · <b>F</b> fps<br/>Móvil: stick izquierdo mover · stick derecho apuntar y soltar la Ulti · botón Embestir · <b>❚❚</b> pausa</p>
     <p id="keys-touch" class="keys">Stick izq.: mover · stick der.: apunta y suelta = Ulti · <b>EMBESTIR</b> · disparan solos · <b>❚❚</b> pausa</p>
-    <button id="rules-toggle" class="mini">Cómo se juega ▾</button>
+    <div id="mp-row"><button class="btn mpb" id="mp-create">Crear sala</button><button class="btn sec mpb" id="mp-join-btn">Unirse a una sala</button><button id="rules-toggle" class="mini">Cómo se juega ▾</button></div>
     <p id="rule-hint" style="font-size:12px; color:#94a3b8; margin:8px 0 0;"></p>
     <div id="opts-row">
     <div id="vox-panel">
@@ -338,6 +392,23 @@
       <label><input type="checkbox" id="fps-check-2" /> Mostrar fps</label>
     </div>
   </div>
+  <!-- v8.0: SALA MULTIJUGADOR -->
+  <div id="mp-screen" class="overlay" style="display:none;">
+    <h1>MULTIJUGADOR</h1>
+    <div id="mp-join" style="display:none">
+      <p>Escribe el código de 4 letras que ve quien ha creado la sala.</p>
+      <div class="mp-line"><input id="mp-code-in" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" /><button class="btn" id="mp-join-go">Entrar</button></div>
+    </div>
+    <div id="mp-room" style="display:none">
+      <p class="mp-code-line">Sala <b id="mp-code">····</b> <button class="mini" id="mp-share">Compartir enlace</button></p>
+      <p class="mp-sub">Los demás abren el juego, pulsan «Unirse a una sala» y escriben este código. Todos contra todos: los huecos libres los lleva la IA.</p>
+      <div id="mp-players"></div>
+      <div class="mp-line">Tu escuadrón: <button class="mini mp-sq" data-squad="breacher">Demoledores</button><button class="mini mp-sq" data-squad="assault">Asalto</button><button class="mini mp-sq" data-squad="tactical">Tácticos</button></div>
+      <div class="mp-line"><label>Mapa <select id="mp-map"></select></label></div>
+    </div>
+    <p id="mp-status"></p>
+    <div class="pause-row"><button class="btn" id="mp-start" style="display:none">Empezar</button><button class="btn sec" id="mp-exit">Salir</button></div>
+  </div>
   <div id="rotate-notice"><div class="phone"></div><b>Gira el móvil</b><span>El juego se ve en horizontal. La partida está en pausa mientras tanto.</span></div>
 
   <!-- HUD -->
@@ -354,6 +425,7 @@
     </div>
 
     <div id="event-banner">¡Alijo dorado en la bóveda central!</div>
+    <div id="mp-lag">Esperando al anfitrión…</div>
 
     <div id="minimap-wrap"><canvas id="minimap" width="132" height="132"></canvas></div>
 
@@ -389,7 +461,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '7.5';
+    const GAME_VERSION = '8.0';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -399,6 +471,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const OVR = (() => { try { return JSON.parse(QS.get('cfg') || '{}') || {}; } catch (e) { return {}; } })();
     const TUNABLES = {};
     const T = (k, def) => { TUNABLES[k] = def; return Object.prototype.hasOwnProperty.call(OVR, k) ? OVR[k] : def; };
+
+    // v8.0: seno, coseno e hipotenusa iguales en todos los navegadores. Las de Math pueden variar en el último decimal entre
+    // Chrome y Safari y, en multijugador, cada móvil simula la partida entera: aquí solo hay +, -, *, / y raíz, que son exactas
+    // en todos. Reducción de Cody-Waite y polinomios de fdlibm (error de 1 ulp, de sobra para el juego).
+    const DET = (() => {
+      const PIO2_1 = 1.57079632673412561417e+00, PIO2_1T = 6.07710050650619224932e-11, INVPIO2 = 6.36619772367581382433e-01;
+      const S1 = -1.66666666666666324348e-01, S2 = 8.33333333332248946124e-03, S3 = -1.98412698298579493134e-04,
+            S4 = 2.75573137070700676789e-06, S5 = -2.50507602534068634195e-08, S6 = 1.58969099521155010221e-10;
+      const C1 = 4.16666666666666019037e-02, C2 = -1.38888888888741095749e-03, C3 = 2.48015872894767294178e-05,
+            C4 = -2.75573143513906633035e-07, C5 = 2.08757232129817482790e-09, C6 = -1.13596475577881948265e-11;
+      const ks = x => { const z = x * x; return x + x * z * (S1 + z * (S2 + z * (S3 + z * (S4 + z * (S5 + z * S6))))); };
+      const kc = x => { const z = x * x; return 1 - 0.5 * z + z * z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6))))); };
+      const red = x => { const n = Math.round(x * INVPIO2); return [(x - n * PIO2_1) - n * PIO2_1T, ((n % 4) + 4) % 4]; };
+      return {
+        sin(x) { if (!isFinite(x)) return NaN; const [y, q] = red(x); return q === 0 ? ks(y) : q === 1 ? kc(y) : q === 2 ? -ks(y) : -kc(y); },
+        cos(x) { if (!isFinite(x)) return NaN; const [y, q] = red(x); return q === 0 ? kc(y) : q === 1 ? -ks(y) : q === 2 ? -kc(y) : ks(y); },
+        hypot(a, b, c) {
+          if (c !== undefined) return Math.sqrt(a * a + b * b + c * c);
+          if (b === undefined) return Math.abs(a);
+          return Math.sqrt(a * a + b * b);
+        }
+      };
+    })();
+    let DM = Math;   // solo, espectador y simulador: Math (idéntico a la v7.5); multijugador o MATE_FIJA: DET
 
     // Azar con semilla para la lógica de la partida (lo puramente visual sigue con Math.random)
     let rngState = 1;
@@ -462,6 +558,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // v7.5: los escombros chocan con los bloques: rebotan en las paredes (que ahora también paran la metralla) y se quedan
     // encima de lo que pisen. ESCOMBROS_CHOCAN false = la v7.4.
     const ESCOMBROS_CHOCAN = T('ESCOMBROS_CHOCAN', true), ESCOMBRO_REBOTE = T('ESCOMBRO_REBOTE', 0.35);
+    // v8.0: MATE_FIJA true = el simulador usa las matemáticas del multijugador (para comprobar Chrome contra Safari)
+    const MATE_FIJA = T('MATE_FIJA', false); if (MATE_FIJA) DM = DET;
     const DEATH_DROP_FRAC = T('DEATH_DROP_FRAC', 0.25), DEATH_DROP_MAX = T('DEATH_DROP_MAX', 8), DEATH_GEM_LOCK = T('DEATH_GEM_LOCK', 2.5);
     // v7.0: escuadrones que crecen con las gemas y ayudas para remontar.
     // EQUIPO_INICIAL 3, EQUIPO_MAX 3, RECOMPENSA 0, DUROS 0, REFUERZO_EXTRA 0 y DESERTORES false = la v6.9 idéntica.
@@ -533,13 +631,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     // ---------- PROCEDURAL WEB AUDIO ----------
     let audioCtx = null, soundMuted = SIM, lastBoomAt = -1;
+    // v8.0: si el navegador no tiene audio (o falla), el juego sigue en silencio: un fallo de sonido dentro de step()
+    // cortaba el paso a medias y, en multijugador, ese móvil se desincronizaba
+    let audioBroken = false;
     function ensureAudio() {
-      if (soundMuted) return null;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (soundMuted || audioBroken) return null;
+      try {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { audioBroken = true; return null; } audioCtx = new AC(); }
+        if (audioCtx.state === 'suspended') { const r = audioCtx.resume(); if (r && r.catch) r.catch(() => {}); }
+      } catch (e) { audioBroken = true; return null; }
       return audioCtx;
     }
-    function playTone(freq, endFreq, dur, type = 'triangle', gainVal = 0.08) {
+    function playTone(freq, endFreq, dur, type, gainVal) { try { playToneRaw(freq, endFreq, dur, type, gainVal); } catch (e) {} }
+    function playToneRaw(freq, endFreq, dur, type = 'triangle', gainVal = 0.08) {
       const ctx = ensureAudio(); if (!ctx) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -552,7 +656,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(now); osc.stop(now + dur);
     }
-    function playNoise(dur, cutoff, gainVal) {
+    function playNoise(dur, cutoff, gainVal) { try { playNoiseRaw(dur, cutoff, gainVal); } catch (e) {} }
+    function playNoiseRaw(dur, cutoff, gainVal) {
       const ctx = ensureAudio(); if (!ctx) return;
       const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -678,7 +783,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let k = 0; k < (heavy ? 6 : 3); k++) {
         let x = 12 + Math.random() * 40, y = 12 + Math.random() * 40; const a0 = Math.random() * Math.PI * 2;
         ctx.lineWidth = heavy ? 3.6 : 2.6; ctx.beginPath(); ctx.moveTo(x, y);
-        for (let st = 0; st < (heavy ? 6 : 4); st++) { const a = a0 + (Math.random() - 0.5) * 1.7; x += Math.cos(a) * 7.5; y += Math.sin(a) * 7.5; ctx.lineTo(x, y); }
+        for (let st = 0; st < (heavy ? 6 : 4); st++) { const a = a0 + (Math.random() - 0.5) * 1.7; x += DM.cos(a) * 7.5; y += DM.sin(a) * 7.5; ctx.lineTo(x, y); }
         ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; return tex;
@@ -743,7 +848,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const v = j * GN + i;
         const dx = (gH[v + 1] - gH[v - 1]) / (GV[i + 1] - GV[i - 1]), dz = (gH[v + GN] - gH[v - GN]) / (GV[j + 1] - GV[j - 1]);
-        const inv = 1 / Math.hypot(dx, 1, dz);
+        const inv = 1 / DM.hypot(dx, 1, dz);
         gNor[v * 3] = -dx * inv; gNor[v * 3 + 1] = inv; gNor[v * 3 + 2] = -dz * inv;
       }
       gRow0 = Math.min(gRow0, Math.max(0, j0 - 1)); gRow1 = Math.max(gRow1, Math.min(GN - 1, j1 + 1));
@@ -757,12 +862,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const k0 = Math.max(0, Math.floor((cx - ext + 0.5) * 2)), k1 = Math.min(GRID_X * 2, Math.ceil((cx + ext + 0.5) * 2));
       const l0 = Math.max(0, Math.floor((cz - ext + 0.5) * 2)), l1 = Math.min(GRID_Z * 2, Math.ceil((cz + ext + 0.5) * 2));
       for (let l = l0; l <= l1; l++) for (let k = k0; k <= k1; k++) {
-        const v = (l + 1) * GN + k + 1, d = Math.hypot(-0.5 + k * 0.5 - cx, -0.5 + l * 0.5 - cz);
+        const v = (l + 1) * GN + k + 1, d = DM.hypot(-0.5 + k * 0.5 - cx, -0.5 + l * 0.5 - cz);
         if (d < Rr && groundVertexFree(k, l)) {
           if (d < R) {
             const q = d / R, nh = gH[v] - depth * (1 - q * q);
             if (nh > -maxDepth) gH[v] = nh; else if (gH[v] > -maxDepth) gH[v] = -maxDepth;
-          } else gH[v] = Math.min(0.12, gH[v] + depth * 0.22 * Math.sin(Math.PI * (d - R) / (Rr - R)));
+          } else gH[v] = Math.min(0.12, gH[v] + depth * 0.22 * DM.sin(Math.PI * (d - R) / (Rr - R)));
           gPos[v * 3 + 1] = -0.5 + gH[v];
         }
         if (burn > 0 && d < burnR) {
@@ -933,7 +1038,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!dirty.length) return;
       if (budgetMs < Infinity && dirty.length > 1) {
         const fx = roofX > -100 ? roofX : CENTER_X, fz = roofZ > -100 ? roofZ : CENTER_Z;
-        const dist = c => Math.hypot((c.cx + 0.5) * CHUNK_SIZE - fx, (c.cz + 0.5) * CHUNK_SIZE - fz);
+        const dist = c => DM.hypot((c.cx + 0.5) * CHUNK_SIZE - fx, (c.cz + 0.5) * CHUNK_SIZE - fz);
         dirty.sort((a, b) => dist(a) - dist(b));
       }
       const t0 = performance.now();
@@ -1266,7 +1371,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       erodeAt(x, z, power, teamId);
     }
     function moveEntityWithCollision(entity, dx, dz, teamDig, teamId, spareBarrels = false) {
-      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
+      const steps = Math.max(1, Math.ceil(DM.hypot(dx, dz) / 0.25));
       const sx = dx / steps, sz = dz / steps;
       for (let i = 0; i < steps; i++) {
         entity.x += sx; entity.z += sz;
@@ -1418,7 +1523,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Esquirlas de cristal: pequeñas, muy rápidas y hirientes
     function spawnShard(x, y, z, owner) {
       const a = rng() * Math.PI * 2;
-      spawnDebris(x, y, z, 4, Math.cos(a) * 2.6, Math.sin(a) * 2.6, owner || 'none', 1.5, 0.5);
+      spawnDebris(x, y, z, 4, DM.cos(a) * 2.6, DM.sin(a) * 2.6, owner || 'none', 1.5, 0.5);
     }
 
     const burstGeo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
@@ -1439,7 +1544,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       n = Math.max(2, Math.round(n * Q.sparks));
       for (let i = 0; i < n; i++) {
         const ang = (Math.PI*2*i)/n + Math.random()*0.3, spd = 2.5 + Math.random()*4.5;
-        pushSpark({ x, y, z, rx: 0, ry: 0, vx: Math.cos(ang)*spd, vy: 3.5+Math.random()*4.5, vz: Math.sin(ang)*spd, grav: 16, life: 0.75, maxLife: 0.75, color: colorHex });
+        pushSpark({ x, y, z, rx: 0, ry: 0, vx: DM.cos(ang)*spd, vy: 3.5+Math.random()*4.5, vz: DM.sin(ang)*spd, grav: 16, life: 0.75, maxLife: 0.75, color: colorHex });
       }
     }
     function renderSparks(dt) {
@@ -1464,7 +1569,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- ULTIS POR ESCUADRÓN ----------
     // Cada Ulti es una lista de explosiones {x, z, r, dmg, delay, maxY}. La misma función sirve para la vista previa.
     function ultiPattern(team, tx, tz) {
-      let dx = tx - team.x, dz = tz - team.z; const dist = Math.hypot(dx, dz);
+      let dx = tx - team.x, dz = tz - team.z; const dist = DM.hypot(dx, dz);
       if (dist < 0.001) { dx = 0; dz = -1; } else { dx /= dist; dz /= dist; }
       const R = team.ultiRadius, D = team.ultiDmg, out = [];
       if (team.squadKey === 'breacher') {
@@ -1512,7 +1617,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const grenadeGeo = new THREE.SphereGeometry(0.2, 10, 8);
     const grenadeMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, emissive: 0xf97316, emissiveIntensity: 0.6, roughness: 0.5 });
     function spawnProjectile(x, z, tx, tz, teamId, dmg, digPower, opts = null) {
-      const dx = tx - x, dz = tz - z, dist = Math.hypot(dx, dz) || 1, speed = (opts && opts.speed) || 18;
+      const dx = tx - x, dz = tz - z, dist = DM.hypot(dx, dz) || 1, speed = (opts && opts.speed) || 18;
       const grenade = !!(opts && opts.grenade);
       let m = null;
       if (!SIM) { m = new THREE.Mesh(grenade ? grenadeGeo : bulletGeo, grenade ? grenadeMat : (bulletMats[teamId] || bulletMats.blue)); m.position.set(x, 0.45, z); m.rotation.y = Math.atan2(dx, dz); scene.add(m); }
@@ -1536,7 +1641,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let k = 0; k < n; k++) {
         const a = rng() * Math.PI * 2, r = 1.3 + rng() * 1.9;
         const m = new THREE.Mesh(gemGeo, gemMat);
-        m.position.set(THREE.MathUtils.clamp(x + Math.cos(a) * r, 1, GRID_X - 2), 0.5, THREE.MathUtils.clamp(z + Math.sin(a) * r, 1, GRID_Z - 2));
+        m.position.set(THREE.MathUtils.clamp(x + DM.cos(a) * r, 1, GRID_X - 2), 0.5, THREE.MathUtils.clamp(z + DM.sin(a) * r, 1, GRID_Z - 2));
         scene.add(m);
         gems.push({ mesh: m, bob: rng()*Math.PI*2, value: 1, lockTeam, lockT: DEATH_GEM_LOCK });
       }
@@ -1546,7 +1651,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let tries = 0; tries < 40; tries++) {
         const x = 8 + Math.floor(rng() * (GRID_X - 16)), z = 8 + Math.floor(rng() * (GRID_Z - 16));
         if (isCellSolid(x, z) || isCellSolid(x+1, z) || isCellSolid(x-1, z) || isCellSolid(x, z+1) || isCellSolid(x, z-1)) continue;
-        if (teams.some(t => teamAlive(t) && Math.hypot(t.x - x, t.z - z) < 8)) continue;
+        if (teams.some(t => teamAlive(t) && DM.hypot(t.x - x, t.z - z) < 8)) continue;
         spawnGem(x, z, 3);
         return true;
       }
@@ -1613,7 +1718,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const roofedCell = (x, z) => { for (let y = 2; y < GRID_Y; y++) if (grid[idx(x, y, z)]) return true; return false; };
     function placeBuildingChests() {
       const N = GRID_X - 1, cand = [], open = [];
-      const far = (x, z) => [[6, 6], [N - 6, 6], [6, N - 6], [N - 6, N - 6]].every(([sx, sz]) => Math.hypot(x - sx, z - sz) > 14);
+      const far = (x, z) => [[6, 6], [N - 6, 6], [6, N - 6], [N - 6, N - 6]].every(([sx, sz]) => DM.hypot(x - sx, z - sz) > 14);
       for (let z = 4; z < GRID_Z / 2; z++) for (let x = 4; x < GRID_X / 2; x++) {
         if (!walkableCell(x, z) || !far(x, z)) continue;
         open.push([x, z]); if (roofedCell(x, z)) cand.push([x, z]);
@@ -1637,7 +1742,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let tries = 0; tries < 40; tries++) {
         const x = 10 + Math.floor(rng() * (GRID_X - 20)), z = 10 + Math.floor(rng() * (GRID_Z - 20));
         if (!walkableCell(x, z) || isCellSolid(x+1, z) || isCellSolid(x-1, z) || isCellSolid(x, z+1) || isCellSolid(x, z-1) || roofedCell(x, z)) continue;
-        if (chests.some(c => Math.hypot(c.x - x, c.z - z) < 10)) continue;
+        if (chests.some(c => DM.hypot(c.x - x, c.z - z) < 10)) continue;
         addChest(x, z, 'aire'); stats.chestDrops++;
         return true;
       }
@@ -1681,7 +1786,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const it = ITEMS[id], dur = itemDur(id);
       spawnFloatText(c.x, 2.4, c.z, it.name.toUpperCase(), it.color, true);
       spawnBurst(c.x, c.z, parseInt(it.color.slice(1), 16), 14, 0.5);
-      if (t === blueTeam && !AI_ONLY) { showBanner(`¡Cofre! ${it.name}${dur ? ` (${dur} s)` : ''}`, 2200); playTone(523, 1046, 0.25, 'triangle', 0.08); }
+      if (t === myTeam && !AI_ONLY) { showBanner(`¡Cofre! ${it.name}${dur ? ` (${dur} s)` : ''}`, 2200); playTone(523, 1046, 0.25, 'triangle', 0.08); }
     }
     function updateChests(dt, aliveTeams) {
       chestDropTimer -= dt;
@@ -1689,7 +1794,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let i = chests.length - 1; i >= 0; i--) {
         const c = chests[i];
         if (c.state === 'aviso') { c.t -= dt; if (c.t <= 0) { c.state = 'listo'; spawnBurst(c.x, c.z, 0xfacc15, 10, 0.3); } continue; }
-        for (const t of aliveTeams) if (Math.hypot(c.x - t.x, c.z - t.z) < COFRE_RADIO) { openChest(c, t); break; }
+        for (const t of aliveTeams) if (DM.hypot(c.x - t.x, c.z - t.z) < COFRE_RADIO) { openChest(c, t); break; }
       }
       // Efectos con tiempo
       for (const t of teams) {
@@ -1705,10 +1810,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const W = weaponOf(team);
       if (W === WEAPONS.normal) { spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg, team.dig*0.9); u.atkCd = team.fireRate; return; }
       u.atkCd = team.fireRate * W.rate;
-      const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz) || 1;
+      const dx = tx - u.x, dz = tz - u.z, d = DM.hypot(dx, dz) || 1;
       if (W.pellets) {
         for (let k = 0; k < W.pellets; k++) {
-          const a = (k - (W.pellets - 1) / 2) * W.spread, ca = Math.cos(a), sa = Math.sin(a);
+          const a = (k - (W.pellets - 1) / 2) * W.spread, ca = DM.cos(a), sa = DM.sin(a);
           spawnProjectile(u.x, u.z, u.x + dx * ca - dz * sa, u.z + dx * sa + dz * ca, team.id, team.dmg * W.dmg, team.dig * 0.9, { life: W.life });
         }
       } else if (W.grenade) spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg * W.dmg, 0, { speed: W.speed, life: Math.min(1, d / W.speed + 0.02), grenade: true });
@@ -1747,7 +1852,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // ---------- EXPLOSIONS & TEAMS ----------
-    let shake = 0, teams = [], teamsById = {}, blueTeam = null;
+    let shake = 0, teams = [], teamsById = {}, myTeam = null;   // myTeam: el equipo de este móvil (azul en solo)
+    // v8.0: MP = null en solo; con sala, cada móvil lleva un equipo y la IA los huecos libres
+    let MP = null;
+    const isHuman = t => !AI_ONLY && (MP ? MP.humans.has(t.id) : t === myTeam);
     let gameActive = false, pausedByUpgrade = false, timeLeft = MATCH_SECONDS, midEventDone = false;
     let userPaused = false;   // v7.2: pausa del jugador (no afecta al espectador ni a la simulación)
     const teamAlive = t => t.units.some(u => u.alive);
@@ -1785,7 +1893,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let y = 0; y < yTop; y++) for (let z = rz-r; z <= rz+r; z++) for (let x = rx-r; x <= rx+r; x++) {
         if (!inBounds(x,y,z)) continue;
         const i = idx(x,y,z); if (grid[i] === 0) continue;
-        const d = Math.hypot(x-cx, z-cz);
+        const d = DM.hypot(x-cx, z-cz);
         if (d <= radius && y < maxY) { destroyVoxel(x, y, z, ownerTeamId, (x-cx)/(d+0.5), (z-cz)/(d+0.5), true); broken++; }
         else if (d > radius && d <= radius + ring) {
           // Onda expansiva: debilita la base de lo que queda alrededor; con grietas, todo lo cercano
@@ -1806,7 +1914,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (team.id === ownerTeamId && !opts.hurtsOwner) continue;
         for (const u of team.units) {
           if (!u.alive) continue;
-          const d = Math.hypot(u.x - cx, u.z - cz);
+          const d = DM.hypot(u.x - cx, u.z - cz);
           if (d > radius + 1.0) continue;
           if (opts.hits) { const c = opts.hits.get(u) || 0; if (c >= (opts.maxHits || 2)) continue; opts.hits.set(u, c + 1); }
           damageUnit(u, Math.round(dmg * (1 - d/(radius+2.6))), ownerTeamId, opts.cause || (isUlti ? 'ulti' : 'evento'));
@@ -1903,8 +2011,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!cells.length) return 0;
       let mx = 0, mz = 0; for (const c of cells) { mx += c[0]; mz += c[2]; } mx /= cells.length; mz /= cells.length;
       // Cae hacia el lado del golpe (por donde le faltan apoyos)
-      let dx = cx - mx, dz = cz - mz; const dl = Math.hypot(dx, dz);
-      if (dl < 0.5) { const a = rng() * Math.PI * 2; dx = Math.cos(a); dz = Math.sin(a); } else { dx /= dl; dz /= dl; }
+      let dx = cx - mx, dz = cz - mz; const dl = DM.hypot(dx, dz);
+      if (dl < 0.5) { const a = rng() * Math.PI * 2; dx = DM.cos(a); dz = DM.sin(a); } else { dx /= dl; dz /= dl; }
       const tp = TOPPLE ? planTopple(cells, dx, dz) : null;
       for (const [x, y, z] of cells) {
         const i = idx(x, y, z), m = grid[i]; if (!m) continue;
@@ -2014,7 +2122,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       miniBgDirty = true; rebuildDirtyChunks();
       shake = Math.max(shake, 1.0); playRumble(tp.cells.length * 2); playExplosion(true);
       spawnFloatText(mx, 3, mz, '¡TORRE!', '#fca5a5', true);
-      if (teamsById[owner] === blueTeam && !AI_ONLY) showBanner('¡Torre derribada!', 1800);
+      if (teamsById[owner] === myTeam && !AI_ONLY) showBanner('¡Torre derribada!', 1800);
     }
 
     function spawnFallingBlock(x, y, z, m, dirX, dirZ, owner) {
@@ -2030,7 +2138,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return 0;
     }
     function unitNear(x, z, r) {
-      for (const t of teams) for (const u of t.units) if (u.alive && Math.hypot(u.x - x, u.z - z) < r) return true;
+      for (const t of teams) for (const u of t.units) if (u.alive && DM.hypot(u.x - x, u.z - z) < r) return true;
       return false;
     }
     function shatterBlock(b, x, y, z) {
@@ -2050,7 +2158,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!b.hit && b.y < 1.6) {
           for (const t of teams) for (const u of t.units) {
             if (!u.alive || u.crushCd > 0) continue;
-            if (Math.hypot(u.x - b.x, u.z - b.z) < 0.85) { u.crushCd = 0.2; b.hit = true; damageUnit(u, CRUSH_DMG, b.owner, 'aplastado'); }
+            if (DM.hypot(u.x - b.x, u.z - b.z) < 0.85) { u.crushCd = 0.2; b.hit = true; damageUnit(u, CRUSH_DMG, b.owner, 'aplastado'); }
           }
         }
         if (b.keep) {
@@ -2115,7 +2223,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       for (const tp of topples) {
         // Empieza despacio (se ve venir) y acelera: ángulo = 90° · (t/T)²
-        const th = (Math.PI / 2) * Math.min(1, (tp.t / tp.T) ** 2), c = Math.cos(th), sn = Math.sin(th);
+        const th = (Math.PI / 2) * Math.min(1, (tp.t / tp.T) ** 2), c = DM.cos(th), sn = DM.sin(th);
         for (const [x, y, z, m] of tp.cells) {
           if (counts[m] >= MAX_FALLING) continue;
           const ry = y - tp.py;
@@ -2145,7 +2253,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (t && teamAlive(t)) {
         pendingBonuses.push({ team: t, n: bonus, t: 1.6 });
         spawnFloatText(x, 4, z, `¡DEMOLIDO! +${bonus}`, t.css, true);
-        if (t === blueTeam) showBanner(`¡Demolido! +${bonus} gemas`);
+        if (t === myTeam) showBanner(`¡Demolido! +${bonus} gemas`);
       } else {
         spawnGem(x, z, bonus);
         spawnFloatText(x, 4, z, '¡DERRUMBE!', '#fde68a', true);
@@ -2155,9 +2263,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- EMBESTIDA ----------
     function startDash(team, dx, dz) {
       if (team.dashCd > 0 || team.dashT > 0 || !teamAlive(team)) return false;
-      const l = Math.hypot(dx, dz); if (l < 0.01) return false;
+      const l = DM.hypot(dx, dz); if (l < 0.01) return false;
       team.dashDirX = dx / l; team.dashDirZ = dz / l; team.dashT = DASH_TIME; team.dashCd = DASH_CD; team.dashHit = new Set(); team.dashes++;
-      if (team === blueTeam) playTone(260, 90, 0.22, 'sawtooth', 0.06);
+      if (team === myTeam) playTone(260, 90, 0.22, 'sawtooth', 0.06);
       return true;
     }
     function updateDash(t, dt) {
@@ -2172,11 +2280,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (o === t) continue;
           for (const e of o.units) {
             if (!e.alive || t.dashHit.has(e)) continue;
-            if (Math.hypot(e.x - u.x, e.z - u.z) < 1.15) {
+            if (DM.hypot(e.x - u.x, e.z - u.z) < 1.15) {
               t.dashHit.add(e);
               damageUnit(e, DASH_DMG, t.id, 'embestida');
               if (e.alive) moveEntityWithCollision(e, t.dashDirX * 1.4, t.dashDirZ * 1.4, 0, o.id);
-              if (t === blueTeam) shake = Math.max(shake, 0.2);
+              if (t === myTeam) shake = Math.max(shake, 0.2);
             }
           }
         }
@@ -2209,7 +2317,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // Cofres: el del cielo enseña un haz de luz y cae en el último medio segundo
     function renderChests(now) {
-      beamMat.opacity = 0.22 + 0.14 * Math.sin(now * 0.012);
+      beamMat.opacity = 0.22 + 0.14 * DM.sin(now * 0.012);
       for (const c of chests) {
         if (!c.mesh) continue;
         if (c.state === 'aviso') {
@@ -2261,7 +2369,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         dig:     { fireRate: 1, dmg: 1, dig: 1.35, range: 0.3 },
         range:   { fireRate: 0.96, dmg: 1.05, dig: 1, range: 1.2 }
       }[meta.role];
-      const toC = Math.hypot(CENTER_X - spawnX, CENTER_Z - spawnZ) || 1;
+      const toC = DM.hypot(CENTER_X - spawnX, CENTER_Z - spawnZ) || 1;
       const team = {
         id, label: meta.label, css: meta.css, units: [], x: spawnX, z: spawnZ, px: spawnX, pz: spawnZ, vx: 0, vz: 0,
         gems: 0, xp: 0, nextXp: 40, level: 1,
@@ -2308,9 +2416,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('upgrade-modal').style.display = 'flex';
     }
     function applyUpgradeChoice(i) {
-      if (!pausedByUpgrade || !blueTeam) return;
+      if (!pausedByUpgrade || !myTeam) return;
       const upg = pendingUpgradeChoices[i] || pendingUpgradeChoices[0] || UPGRADE_POOL[0];
-      upg.apply(blueTeam);
+      upg.apply(myTeam);
       playTone(440, 880, 0.25, 'triangle', 0.1);
       if (upgradeQueue.length) { openNextUpgrade(); return; }
       pausedByUpgrade = false;
@@ -2319,10 +2427,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     function addGems(team, n) {
       team.gems += n; team.xp += n * 10; team.ulti = Math.min(100, team.ulti + n * 4.5);
-      if (team.id === 'blue') playTone(660, 990, 0.09, 'sine', 0.06);
+      if (team === myTeam) playTone(660, 990, 0.09, 'sine', 0.06);
       while (team.xp >= team.nextXp) {
         team.xp -= team.nextXp; team.level++; team.nextXp = Math.round(team.nextXp * 1.35);
-        if (team.id === 'blue' && !AI_ONLY) queueUpgrade(team.level);
+        if (isHuman(team)) { if (!MP) queueUpgrade(team.level); else { if (!team.upgPend) team.upgT = MP_UPG_SECS; team.upgPend++; } }
         else UPGRADE_POOL[Math.floor(rng()*UPGRADE_POOL.length)].apply(team);
       }
     }
@@ -2343,7 +2451,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       u.hp -= amount;
       if (stats.damageBy[cause] !== undefined) stats.damageBy[cause] += dealt;
       if (att && att.id !== u.team) att.dmgDealt += dealt;
-      spawnFloatText(u.x, 1.4, u.z, `-${Math.round(amount)}`, u.team === 'blue' ? '#fca5a5' : '#fef08a');
+      spawnFloatText(u.x, 1.4, u.z, `-${Math.round(amount)}`, myTeam && u.team === myTeam.id ? '#fca5a5' : '#fef08a');
       u.mesh.scale.set(1.22, 0.82, 1.22);
       u.hitFlash = 0.1;
       if (u.hp <= 0) {
@@ -2361,7 +2469,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           else if (own && ownSize > own.slots) {
             u.leaving = true; own.unitsLeft++; stats.unitsLeft++;
             spawnFloatText(u.x, 2.8, u.z, 'SIN PLAZA', own.css);
-            if (own === blueTeam && !AI_ONLY) showBanner('Pierdes una unidad: te faltan gemas para mantenerla', 2200);
+            if (own === myTeam && !AI_ONLY) showBanner('Pierdes una unidad: te faltan gemas para mantenerla', 2200);
           }
         }
         shake = Math.max(shake, 0.25);
@@ -2385,7 +2493,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (own && own.eliminatedAt === null && !teamAlive(own)) {
           if (WIPE_RESPAWN_TIME > 0 && !suddenDeath) {
             own.wipeT = WIPE_RESPAWN_TIME; own.wipes++; stats.wipes++;
-            if (own === blueTeam && !AI_ONLY) showBanner(`¡Escuadrón arrasado! Te reagrupas en ${WIPE_RESPAWN_TIME} s`, WIPE_RESPAWN_TIME * 1000);
+            if (own === myTeam && !AI_ONLY) showBanner(`¡Escuadrón arrasado! Te reagrupas en ${WIPE_RESPAWN_TIME} s`, WIPE_RESPAWN_TIME * 1000);
           } else {
             own.eliminatedAt = MATCH_SECONDS - timeLeft;
             if (suddenDeath) stats.suddenDeathElims++;
@@ -2409,8 +2517,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       att.slots = Math.max(1, Math.min(EQUIPO_MAX, att.gemSlots + att.bonusSlots));
       spawnBurst(u.x, u.z, u.colorHex, 16, 0.5);
       spawnFloatText(u.x, 2.5, u.z, '¡DESERTOR!', att.css, true);
-      if (!AI_ONLY && att === blueTeam) { showBanner(`¡Una unidad de ${own.label} se pasa a tu bando!`, 2200); playTone(392, 784, 0.3, 'triangle', 0.08); }
-      else if (!AI_ONLY && own === blueTeam) showBanner(`¡Una de tus unidades se ha pasado a ${att.label}!`, 2200);
+      if (!AI_ONLY && att === myTeam) { showBanner(`¡Una unidad de ${own.label} se pasa a tu bando!`, 2200); playTone(392, 784, 0.3, 'triangle', 0.08); }
+      else if (!AI_ONLY && own === myTeam) showBanner(`¡Una de tus unidades se ha pasado a ${att.label}!`, 2200);
     }
 
     // Refuerzo: la unidad vuelve junto a su escuadrón con la vida llena y 1,2 s de invulnerabilidad
@@ -2424,7 +2532,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       u.mesh.visible = true; u.mesh.rotation.set(0, 0, 0); u.mesh.scale.set(1, 1, 1); u.mesh.position.set(u.x, 0.35, u.z);
       u.hpEl.style.display = 'block';
       spawnBurst(u.x, u.z, u.colorHex, 10, 0.3);
-      if (team === blueTeam && !quiet) { spawnFloatText(u.x, 1.9, u.z, '¡REFUERZO!', team.css, true); playTone(330, 660, 0.2, 'triangle', 0.07); }
+      if (team === myTeam && !quiet) { spawnFloatText(u.x, 1.9, u.z, '¡REFUERZO!', team.css, true); playTone(330, 660, 0.2, 'triangle', 0.07); }
     }
 
     function regroupTeam(team) {
@@ -2432,7 +2540,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let best = [team.homeX, team.homeZ], bestD = -1;
       for (const [cx, cz] of corners) {
         let d = Infinity;
-        for (const o of teams) if (o !== team && teamAlive(o)) d = Math.min(d, Math.hypot(o.x - cx, o.z - cz));
+        for (const o of teams) if (o !== team && teamAlive(o)) d = Math.min(d, DM.hypot(o.x - cx, o.z - cz));
         if (d > bestD + 0.01 || (Math.abs(d - bestD) <= 0.01 && cx === team.homeX && cz === team.homeZ)) { bestD = d; best = [cx, cz]; }
       }
       team.x = best[0]; team.z = best[1]; team.px = team.x; team.pz = team.z; team.vx = 0; team.vz = 0;
@@ -2440,7 +2548,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       team.wipeT = 0; team.dashT = 0; team.blockedT = 0; team.unstickT = 0;
       for (const u of team.units.filter(v => v.leaving)) removeUnit(team, u);
       for (const u of team.units) { if (u.dying) { u.dying = false; u.mesh.visible = false; } respawnUnit(team, u, true); u.invuln = 2.5; }
-      if (team === blueTeam && !AI_ONLY) showBanner('¡Escuadrón reagrupado!', 1800);
+      if (team === myTeam && !AI_ONLY) showBanner('¡Escuadrón reagrupado!', 1800);
     }
 
     // v7.0: plazas según las gemas que lleva el equipo (con margen para no entrar y salir a cada gema) + las ganadas con desertores
@@ -2457,7 +2565,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const u = t.units[i];
         if (!u.alive && !u.dying && !u.leaving) {
           removeUnit(t, u); t.unitsLeft++; stats.unitsLeft++; n--;
-          if (t === blueTeam && !AI_ONLY) showBanner('Pierdes una unidad: te faltan gemas para mantenerla', 2200);
+          if (t === myTeam && !AI_ONLY) showBanner('Pierdes una unidad: te faltan gemas para mantenerla', 2200);
         }
       }
       // Faltan: recluta (en la muerte súbita ya no llegan refuerzos)
@@ -2470,7 +2578,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
       spawnBurst(u.x, u.z, u.colorHex, 10, 0.3);
       spawnFloatText(u.x, 2.0, u.z, '¡RECLUTA!', t.css, true);
-      if (t === blueTeam && !AI_ONLY) { showBanner(`¡Nueva unidad! Ya sois ${teamSize(t)}`, 1800); playTone(330, 880, 0.3, 'triangle', 0.08); }
+      if (t === myTeam && !AI_ONLY) { showBanner(`¡Nueva unidad! Ya sois ${teamSize(t)}`, 1800); playTone(330, 880, 0.3, 'triangle', 0.08); }
     }
     // Tamaños, desventaja de cada equipo frente al más grande y fotos para el simulador
     function updateSizes(dt) {
@@ -2523,7 +2631,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let dodge = false;
       for (const pu of pendingUltis) {
         if (pu.team === ai) continue;
-        const dx = ai.x - pu.x, dz = ai.z - pu.z, d = Math.hypot(dx, dz), reach = pu.r + 1.8;
+        const dx = ai.x - pu.x, dz = ai.z - pu.z, d = DM.hypot(dx, dz), reach = pu.r + 1.8;
         if (d < reach) { dodge = true; const w = (reach - d) / reach; if (d > 0.05) { mvx += dx / d * w; mvz += dz / d * w; } else mvx += 1; }
       }
       // Torres cayendo: sale de lado de la franja donde va a caer
@@ -2535,10 +2643,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       let threat = null, threatD = Infinity;
-      for (const t of aliveTeams) if (t !== ai) { const d = Math.hypot(t.x - ai.x, t.z - ai.z); if (d < threatD) { threatD = d; threat = t; } }
+      for (const t of aliveTeams) if (t !== ai) { const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d < threatD) { threatD = d; threat = t; } }
 
       if (dodge) {
-        speedMul = 1.05; dashWanted = Math.hypot(mvx, mvz) > 0.3;
+        speedMul = 1.05; dashWanted = DM.hypot(mvx, mvz) > 0.3;
         ai.mode = 'esquiva';
       } else if (threat && threatD < 11 && (hpFrac < AI_FLEE_HP || aliveN === 1) && teamStrength(threat) > myStr) {
         // Huir del rival, con un poco de tirón hacia el centro para no quedar acorralado en una esquina
@@ -2548,7 +2656,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ai.mode = 'huye';
       } else if (AI_DEMOLISH && demoPlan(ai, aliveTeams, dt, myStr)) {
         // Derribar: se pone a tiro del apoyo y sus unidades lo tirotean (y la Ulti, abajo, va al lado del rival)
-        const P = ai.demo, d = Math.hypot(P.sx - ai.x, P.sz - ai.z) || 0.01, keep = Math.max(3.2, ai.range * 0.8);
+        const P = ai.demo, d = DM.hypot(P.sx - ai.x, P.sz - ai.z) || 0.01, keep = Math.max(3.2, ai.range * 0.8);
         if (d > keep) { mvx = (P.sx - ai.x) / d; mvz = (P.sz - ai.z) / d; speedMul = 0.9; }
         else if (d < 2.8) { mvx = (ai.x - P.sx) / d; mvz = (ai.z - P.sz) / d; }
         ai.mode = 'demoler';
@@ -2557,7 +2665,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let prey = null, preyScore = 0, preyD = 0;
         for (const t of aliveTeams) {
           if (t === ai) continue;
-          const d = Math.hypot(t.x - ai.x, t.z - ai.z); if (d > 18) continue;
+          const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d > 18) continue;
           const st = teamStrength(t); if (myStr < st * AI_HUNT_RATIO) continue;
           const sc = (myStr - st) * 8 + Math.min(t.gems, 30) * 0.4 - d * 0.5 + RECOMPENSA * Math.max(0, teamSize(t) - teamSize(ai)) * 1.5;
           if (sc > preyScore) { preyScore = sc; prey = t; preyD = d; }
@@ -2567,34 +2675,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         for (const g of gems) {
           if (g.lockT > 0 && g.lockTeam === ai.id) continue;
           const gx = g.mesh.position.x, gz = g.mesh.position.z;
-          const d = Math.hypot(gx - ai.x, gz - ai.z);
+          const d = DM.hypot(gx - ai.x, gz - ai.z);
           let danger = 0;
-          for (const o of aliveTeams) if (o !== ai && Math.hypot(o.x - gx, o.z - gz) < 7) danger += 12 * Math.min(2.5, teamStrength(o) / Math.max(0.5, myStr));
+          for (const o of aliveTeams) if (o !== ai && DM.hypot(o.x - gx, o.z - gz) < 7) danger += 12 * Math.min(2.5, teamStrength(o) / Math.max(0.5, myStr));
           const sc = g.value * 18 - d * 1.3 - danger;
           if (sc > bestScore) { bestScore = sc; tx = gx; tz = gz; gemD = d; }
         }
         // Cofres: valen como varias gemas; al que va a caer del cielo se acerca un poco antes
         for (const c of chests) {
           if (c.state === 'aviso' && c.t > 2) continue;
-          const d = Math.hypot(c.x - ai.x, c.z - ai.z);
+          const d = DM.hypot(c.x - ai.x, c.z - ai.z);
           let danger = 0;
-          for (const o of aliveTeams) if (o !== ai && Math.hypot(o.x - c.x, o.z - c.z) < 7) danger += 12 * Math.min(2.5, teamStrength(o) / Math.max(0.5, myStr));
+          for (const o of aliveTeams) if (o !== ai && DM.hypot(o.x - c.x, o.z - c.z) < 7) danger += 12 * Math.min(2.5, teamStrength(o) / Math.max(0.5, myStr));
           const sc = COFRE_VALOR * (c.state === 'listo' ? 1 : 0.8) - d * 1.3 - danger;
           if (sc > bestScore) { bestScore = sc; tx = c.x; tz = c.z; gemD = d; }
         }
         if (prey && !(gemD < 5)) {
           const dx = prey.x - ai.x, dz = prey.z - ai.z, keep = ai.range * weaponOf(ai).range * 0.8;
           if (preyD > keep) { mvx = dx / preyD; mvz = dz / preyD; speedMul = 0.9; }
-          else { const side = Math.sin(matchTime() * 1.5 + ai.x) > 0 ? 1 : -1; mvx = -dz / preyD * 0.45 * side; mvz = dx / preyD * 0.45 * side; }
+          else { const side = DM.sin(matchTime() * 1.5 + ai.x) > 0 ? 1 : -1; mvx = -dz / preyD * 0.45 * side; mvz = dx / preyD * 0.45 * side; }
           dashWanted = preyD > 3 && preyD < 7 && myStr > teamStrength(prey) * 1.6;
           ai.mode = 'caza';
         } else {
-          const ax = tx - ai.x, az = tz - ai.z, ad = Math.hypot(ax, az) || 1;
+          const ax = tx - ai.x, az = tz - ai.z, ad = DM.hypot(ax, az) || 1;
           if (ad > 1.2) { mvx = ax / ad; mvz = az / ad; }
           ai.mode = 'gemas';
         }
       }
-      let ml = Math.hypot(mvx, mvz);
+      let ml = DM.hypot(mvx, mvz);
       if (ml > 0.05) {
         let nx = mvx / ml, nz = mvz / ml;
         if (ai.unstickT > 0) { ai.unstickT -= dt; nx = ai.unstickX; nz = ai.unstickZ; } // rodeo para salir de un atasco
@@ -2611,7 +2719,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const want = ai.speed * (ai.turboT > 0 ? 1.4 : 1) * speedMul * dt, x0 = ai.x, z0 = ai.z;
           moveEntityWithCollision(ai, nx * want, nz * want, ai.dig * dt * 3.5, ai.id, DIG_PER_AXIS);
           // Atasco: quiere moverse y apenas avanza (cuenta como atascado a partir de 1 s seguido)
-          if (Math.hypot(ai.x - x0, ai.z - z0) < want * 0.2) ai.blockedT += dt; else ai.blockedT = Math.max(0, ai.blockedT - dt * 2);
+          if (DM.hypot(ai.x - x0, ai.z - z0) < want * 0.2) ai.blockedT += dt; else ai.blockedT = Math.max(0, ai.blockedT - dt * 2);
           if (ai.blockedT > 1) ai.stuckTime += dt;
           if (AI_UNSTICK && ai.blockedT > 1.2 && ai.unstickT <= 0) {
             const k = ai.unstickN++ % 3, side = k === 0 ? 1 : k === 1 ? -1 : 0; // a un lado, al otro, marcha atrás
@@ -2623,7 +2731,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // Derribando: la Ulti va al apoyo del lado del rival, así la estructura cae hacia él
       if (ai.ulti >= 100 && ai.mode === 'demoler' && ai.demo) {
         const reach = ai.squadKey === 'tactical' ? 13 : ai.squadKey === 'breacher' ? 12 : 9.5, P = ai.demo;
-        if (Math.hypot(P.ux - ai.x, P.uz - ai.z) <= reach) { queueUlti(ai, P.ux, P.uz); return; }
+        if (DM.hypot(P.ux - ai.x, P.uz - ai.z) <= reach) { queueUlti(ai, P.ux, P.uz); return; }
       }
       // Ulti con anticipación: apunta a donde estará el rival, y prefiere al equipo con más unidades juntas
       if (ai.ulti >= 100) {
@@ -2631,7 +2739,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let target = null, bestT = -Infinity;
         for (const t of aliveTeams) {
           if (t === ai) continue;
-          const d = Math.hypot(t.x - ai.x, t.z - ai.z); if (d > reach) continue;
+          const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d > reach) continue;
           const sc = aliveCount(t) * 3 - teamStrength(t) - d * 0.2;
           if (sc > bestT) { bestT = sc; target = t; }
         }
@@ -2653,7 +2761,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let best = -Infinity;
       for (const t of aliveTeams) {
         if (t === ai) continue;
-        const dE = Math.hypot(t.x - ai.x, t.z - ai.z); if (dE > 15) continue;
+        const dE = DM.hypot(t.x - ai.x, t.z - ai.z); if (dE > 15) continue;
         if (teamStrength(t) > myStr * 1.5) continue; // con un rival mucho más fuerte encima no se pone a derribar
         const ex = Math.round(t.x), ez = Math.round(t.z);
         let tall = 0, near = null, nearD = Infinity, side = null, sideD = Infinity;
@@ -2662,8 +2770,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (colHeight(x, z) < AI_DEMO_MIN_H) continue;
           tall++;
           const g = grid[idx(x, 0, z)]; if (!g || g === 6) continue; // apoyo: bloque de suelo bajo una columna alta
-          const dA = Math.hypot(x - ai.x, z - ai.z); if (dA < nearD) { nearD = dA; near = [x, z]; }
-          const dR = Math.hypot(ox, oz); if (dR < sideD) { sideD = dR; side = [x, z]; }
+          const dA = DM.hypot(x - ai.x, z - ai.z); if (dA < nearD) { nearD = dA; near = [x, z]; }
+          const dR = DM.hypot(ox, oz); if (dR < sideD) { sideD = dR; side = [x, z]; }
         }
         if (tall < 5 || !near) continue;
         const sc = tall * 0.6 + aliveCount(t) * 2 + Math.min(t.gems, 30) * 0.15 - dE * 0.4;
@@ -2683,23 +2791,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let usingMouse = false;
     // Se recalcula justo antes de usarlo: la cámara se mueve aunque el ratón esté quieto.
     function refreshAim() { raycaster.setFromCamera(mouse, camera); raycaster.ray.intersectPlane(groundPlane, aimWorld); }
-    const canUlti = () => !AI_ONLY && gameActive && !pausedByUpgrade && !userPaused && blueTeam;
+    const canUlti = () => !AI_ONLY && gameActive && !pausedByUpgrade && !userPaused && myTeam;
 
     function playerDash() {
-      if (!canUlti() || !teamAlive(blueTeam)) return;
+      if (!canUlti() || !teamAlive(myTeam)) return;
       let dx = moveInput.x, dz = moveInput.z;
-      if (Math.hypot(dx, dz) < 0.1) {
-        if (usingMouse) { refreshAim(); dx = aimWorld.x - blueTeam.x; dz = aimWorld.z - blueTeam.z; }
-        else { dx = blueTeam.lastDirX; dz = blueTeam.lastDirZ; }
+      if (DM.hypot(dx, dz) < 0.1) {
+        if (usingMouse) { refreshAim(); dx = aimWorld.x - myTeam.x; dz = aimWorld.z - myTeam.z; }
+        else { dx = myTeam.lastDirX; dz = myTeam.lastDirZ; }
       }
-      startDash(blueTeam, dx, dz);
+      if (MP) { const l = Math.hypot(dx, dz); if (l > 0.01) MP.pend.d = [mpQ(dx / l), mpQ(dz / l)]; return; }
+      startDash(myTeam, dx, dz);
     }
+    function playerUlti(x, z) { if (MP) MP.pend.u = [mpQ(x), mpQ(z)]; else queueUlti(myTeam, x, z); }
 
     window.addEventListener('keydown', e => {
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !AI_ONLY && gameActive) { if (userPaused) resumeGame(); else setPaused(true); return; }
       if (userPaused) return;
       keys[e.code] = true;
-      if ((e.code === 'Space' || e.code === 'KeyQ') && canUlti()) { refreshAim(); queueUlti(blueTeam, aimWorld.x, aimWorld.z); }
+      if ((e.code === 'Space' || e.code === 'KeyQ') && canUlti()) { refreshAim(); playerUlti(aimWorld.x, aimWorld.z); }
       if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') && !e.repeat) playerDash();
       if (e.code === 'KeyM') soundMuted = !soundMuted;
       if (e.code === 'KeyF' && !e.repeat) setShowFps(!showFps);
@@ -2724,7 +2834,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!canUlti()) return;
       e.preventDefault();
       mouse.x = (e.clientX/window.innerWidth)*2 - 1; mouse.y = -(e.clientY/window.innerHeight)*2 + 1;
-      refreshAim(); queueUlti(blueTeam, aimWorld.x, aimWorld.z);
+      refreshAim(); playerUlti(aimWorld.x, aimWorld.z);
     });
 
     // Sticks: cada uno sigue solo a su propio dedo.
@@ -2737,7 +2847,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let pointerId = null, cx = 0, cy = 0; const maxR = 46;
       const findTouch = list => { for (const t of list) if (t.identifier === pointerId) return t; return null; };
       const moveTo = (clientX, clientY) => {
-        let dx = clientX - cx, dy = clientY - cy; const d = Math.hypot(dx, dy);
+        let dx = clientX - cx, dy = clientY - cy; const d = DM.hypot(dx, dy);
         if (d > maxR) { dx = dx/d*maxR; dy = dy/d*maxR; }
         state.dx = dx/maxR; state.dy = dy/maxR; knob.style.transform = `translate(${dx}px, ${dy}px)`;
       };
@@ -2771,7 +2881,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     bindStick('stick-left', 'knob-left', leftStick);
     bindStick('stick-right', 'knob-right', rightStick, (dx, dy) => {
-      if (canUlti() && Math.hypot(dx, dy) > 0.2) queueUlti(blueTeam, blueTeam.x + dx*8.5, blueTeam.z + dy*8.5);
+      if (canUlti() && DM.hypot(dx, dy) > 0.2) playerUlti(myTeam.x + dx*8.5, myTeam.z + dy*8.5);
     });
     const dashBtn = document.getElementById('dash-btn');
     dashBtn.addEventListener('touchstart', e => { e.preventDefault(); playerDash(); }, { passive: false });
@@ -2784,15 +2894,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const previewRings = [];
     function updateUltiPreview() {
       let blasts = null;
-      if (!AI_ONLY && gameActive && !pausedByUpgrade && blueTeam && teamAlive(blueTeam)) {
-        if (rightStick.active && Math.hypot(rightStick.dx, rightStick.dy) > 0.2) blasts = ultiPattern(blueTeam, blueTeam.x + rightStick.dx * 8.5, blueTeam.z + rightStick.dy * 8.5);
-        else if (usingMouse && blueTeam.ulti >= 100) { refreshAim(); blasts = ultiPattern(blueTeam, aimWorld.x, aimWorld.z); }
+      if (!AI_ONLY && gameActive && !pausedByUpgrade && myTeam && teamAlive(myTeam)) {
+        if (rightStick.active && DM.hypot(rightStick.dx, rightStick.dy) > 0.2) blasts = ultiPattern(myTeam, myTeam.x + rightStick.dx * 8.5, myTeam.z + rightStick.dy * 8.5);
+        else if (usingMouse && myTeam.ulti >= 100) { refreshAim(); blasts = ultiPattern(myTeam, aimWorld.x, aimWorld.z); }
       }
       const n = blasts ? blasts.length : 0;
       while (previewRings.length < n) {
         const m = new THREE.Mesh(previewGeo, previewMat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; scene.add(m); previewRings.push(m);
       }
-      previewMat.color.setHex(blueTeam && blueTeam.ulti >= 100 ? 0xfacc15 : 0x94a3b8);
+      previewMat.color.setHex(myTeam && myTeam.ulti >= 100 ? 0xfacc15 : 0x94a3b8);
       previewRings.forEach((m, i) => {
         m.visible = i < n;
         if (i < n) { m.position.set(blasts[i].x, 0.08, blasts[i].z); m.scale.set(blasts[i].r, blasts[i].r, 1); }
@@ -2834,8 +2944,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const t of teams) {
         if (!teamAlive(t)) continue;
         miniCtx.fillStyle = t.css;
-        miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, t.id === 'blue' ? 4.4 : 3.4, 0, Math.PI*2); miniCtx.fill();
-        if (t === hudLeader) { miniCtx.strokeStyle = '#facc15'; miniCtx.lineWidth = 1.6; miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, (t.id === 'blue' ? 4.4 : 3.4) + 2.2, 0, Math.PI*2); miniCtx.stroke(); }
+        miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, t === myTeam ? 4.4 : 3.4, 0, Math.PI*2); miniCtx.fill();
+        if (t === hudLeader) { miniCtx.strokeStyle = '#facc15'; miniCtx.lineWidth = 1.6; miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, (t === myTeam ? 4.4 : 3.4) + 2.2, 0, Math.PI*2); miniCtx.stroke(); }
       }
     }
 
@@ -2874,15 +2984,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       const S = 6, F = GRID_X - 7; // esquinas de salida
       roofX = S; roofZ = S; lastRoofKey = `${Math.round(S/2)}_${Math.round(S/2)}`;
-      const gemSpots = buildArena(currentSeed);
+      const gemSpots = MP ? mpBuildArena(currentSeed) : buildArena(currentSeed);
       stats.voxelsAtStart = countVoxels(); stats.standingAtStart = countVoxels(2);
       for (const [gx, gz, n] of gemSpots) spawnGem(gx, gz, n);
 
       const aiKeys = ['breacher','assault','tactical'], pickAi = () => aiKeys[Math.floor(rng()*3)];
       const squadFor = id => (TEAM_SQUADS && SQUADS[TEAM_SQUADS[id]]) ? TEAM_SQUADS[id] : pickAi();
-      blueTeam = createTeam('blue', S, S, AI_ONLY ? squadFor('blue') : squadKey);
-      teams = [blueTeam, createTeam('red', F, S, squadFor('red')), createTeam('amber', S, F, squadFor('amber')), createTeam('emerald', F, F, squadFor('emerald'))];
-      for (const t of teams) teamsById[t.id] = t;
+      // v8.0: en multijugador los equipos con jugador llevan el escuadrón que eligió y el resto lo sortea la IA (con la semilla)
+      const sq = id => (MP && MP.humans.has(id) && SQUADS[MP.squads[id]]) ? MP.squads[id] : squadFor(id);
+      myTeam = createTeam('blue', S, S, MP ? sq('blue') : AI_ONLY ? squadFor('blue') : squadKey);
+      teams = [myTeam, createTeam('red', F, S, sq('red')), createTeam('amber', S, F, sq('amber')), createTeam('emerald', F, F, sq('emerald'))];
+      for (const t of teams) { teamsById[t.id] = t; t.upgPend = 0; t.upgT = 0; t.upgDone = 0; }
+      if (MP) myTeam = teamsById[MP.myId];
       if (COFRES) placeBuildingChests();
 
       for (const k in keys) keys[k] = false;
@@ -2897,9 +3010,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (WATCH) { const u = new URL(location.href); u.searchParams.set('seed', currentSeed); history.replaceState(null, '', u); }
     }
 
-    document.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => { try { ensureAudio(); } catch (e) {} goFullscreen(); startMatch(c.dataset.squad); updateRotate(); }));
+    document.querySelectorAll('.card[data-squad]').forEach(c => c.addEventListener('click', () => { try { ensureAudio(); } catch (e) {} goFullscreen(); startMatch(c.dataset.squad); updateRotate(); }));
     document.getElementById('restart-btn').addEventListener('click', () => {
       if (WATCH) { startMatch(null, currentSeed + 1); return; }
+      if (MP) { if (MP.host) mpBackToLobby(); else mpLeave(); return; }
       document.getElementById('end-screen').style.display = 'none'; document.getElementById('start-screen').style.display = 'flex';
     });
     document.getElementById('replay-btn').addEventListener('click', () => startMatch(null, currentSeed));
@@ -2916,9 +3030,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       leftStick.reset(); rightStick.reset();
       shake = 0; pausedDrawAt = 0;
       if (on) {
-        const s = Math.max(0, Math.ceil(timeLeft)), pos = rankTeams().indexOf(blueTeam) + 1;
+        const s = Math.max(0, Math.ceil(timeLeft)), pos = rankTeams().indexOf(myTeam) + 1;
         document.getElementById('pause-info').textContent =
-          `Quedan ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · vas ${pos}.º con ${blueTeam.gems} gemas y ${teamSize(blueTeam)} unidades`;
+          `Quedan ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · vas ${pos}.º con ${myTeam.gems} gemas y ${teamSize(myTeam)} unidades` + (MP ? ' · En multijugador la partida sigue mientras tanto' : '');
         document.getElementById('sound-check').checked = !soundMuted;
       }
       pauseEl.style.display = on ? 'flex' : 'none';
@@ -2961,12 +3075,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       updateCompact(); updateRotate();
       window.addEventListener('resize', () => { updateCompact(); updateRotate(); });
       if (portraitMq && portraitMq.addEventListener) portraitMq.addEventListener('change', updateRotate);
-      document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { setPaused(true); if (MP && MP.playing) mpSendInput(true); } });
       const pauseBtn = document.getElementById('pause-btn');
       pauseBtn.addEventListener('touchstart', e => { e.preventDefault(); setPaused(true); }, { passive: false });
       pauseBtn.addEventListener('click', () => setPaused(true));
       document.getElementById('resume-btn').addEventListener('click', resumeGame);
-      document.getElementById('quit-btn').addEventListener('click', quitMatch);
+      document.getElementById('quit-btn').addEventListener('click', () => { if (MP) mpLeave(); else quitMatch(); });
       document.getElementById('sound-check').addEventListener('change', e => { soundMuted = !e.target.checked; });
       const rt = document.getElementById('rules-toggle'), st = document.getElementById('start-screen');
       rt.addEventListener('click', () => { const open = st.classList.toggle('rules-open'); rt.textContent = open ? 'Ocultar las reglas ▴' : 'Cómo se juega ▾'; });
@@ -3080,7 +3194,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('hud').style.display = 'none'; document.getElementById('end-screen').style.display = 'flex';
       hpLayer.style.display = 'none';
       floatTexts.forEach(f => f.el.remove()); floatTexts = [];
-      const ranked = rankTeams(), w = ranked[0], pos = ranked.indexOf(blueTeam) + 1;
+      const ranked = rankTeams(), w = ranked[0], pos = ranked.indexOf(myTeam) + 1;
       const demoTxt = demolitions ? ` · ${demolitions} derrumbe${demolitions > 1 ? 's' : ''}` : '';
       if (AI_ONLY) {
         document.getElementById('end-title').textContent = `GANA ${w.label.toUpperCase()}`;
@@ -3088,13 +3202,496 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           ranked.map((t, i) => `${i + 1}º ${t.label} (${SQUADS[t.squadKey].name}): ${t.gems} gemas, ${t.kills} bajas, ${inGame(t) ? teamSize(t) + ' unidades' : 'eliminado'}`).join(' · ');
         return;
       }
-      const blueAlive = inGame(blueTeam);
+      const blueAlive = inGame(myTeam);
       document.getElementById('end-title').textContent =
-        !blueAlive ? 'DERROTA' : (w === blueTeam ? '¡VICTORIA!' : `GANADOR: ${w.label.toUpperCase()}`);
-      const winnerTxt = (!blueAlive && w !== blueTeam) ? ` · Gana ${w.label}` : '';
+        !blueAlive ? 'DERROTA' : (w === myTeam ? '¡VICTORIA!' : `GANADOR: ${w.label.toUpperCase()}`);
+      const winnerTxt = (!blueAlive && w !== myTeam) ? ` · Gana ${w.label}` : '';
       document.getElementById('end-stats').textContent =
         `${reason}${winnerTxt} · Tu puesto: ${pos}º${demoTxt} · ` +
-        ranked.map(t => `${t.label}: ${t.gems} gemas${inGame(t) ? '' : ' (eliminado)'}`).join(' · ');
+        ranked.map(t => `${t.label}${MP && MP.humans.has(t.id) ? (t === myTeam ? ' (tú)' : ' (jugador)') : ''}: ${t.gems} gemas${inGame(t) ? '' : ' (eliminado)'}`).join(' · ');
+      mpEndScreen();
+    }
+
+
+    // ---------- v8.0: MULTIJUGADOR (sala con código, todos contra todos) ----------
+    // Cada móvil simula la partida entera con la misma semilla. El anfitrión marca el paso: cada 1/30 s manda a todos los mandos
+    // de ese paso (los suyos y los que le han llegado) y todos ejecutan step() con ellos. Solo viajan los mandos, no el mapa.
+    // Cada 3 s el anfitrión manda también una huella de la partida para detectar si algún móvil se ha desviado.
+    const MP_ORDER = ['blue', 'red', 'amber', 'emerald'], MP_IDLE = { m: [0, 0] }, MP_UPG_SECS = 5, MP_HASH_EVERY = 90, MP_TIMEOUT = 15000;
+    const MP_NET = QS.get('red') || 'peer', MP_PREFIX = 'vxsq8-', MP_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+    const mpQ = v => Math.round((+v || 0) * 100) / 100;
+    const mpClamp = v => Math.max(-1, Math.min(1, mpQ(v)));
+    const strHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return h.toString(36); };
+    const MP_SIG = GAME_VERSION + ':' + strHash(JSON.stringify(OVR));   // misma versión y mismos parámetros, o no se juega
+    const ROTATE_TXT = document.querySelector('#rotate-notice span') ? document.querySelector('#rotate-notice span').textContent : '';
+    const mpAudio = () => { try { ensureAudio(); } catch (e) {} };
+
+    // Mandos de un paso (dentro de step): mover, embestida, Ulti y la mejora elegida de cada jugador, en orden fijo
+    function mpApplyInputs(dt) {
+      const inp = MP.cur || {};
+      for (const id of MP_ORDER) {
+        if (!MP.humans.has(id)) continue;
+        const t = teamsById[id]; if (!t || !inGame(t)) continue;
+        const a = inp[id] || MP_IDLE, m = Array.isArray(a.m) ? a.m : MP_IDLE.m;
+        let mx = +m[0] || 0, mz = +m[1] || 0;
+        const ml = DM.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+        if (ml > 0.1) { const l = DM.hypot(mx, mz); t.lastDirX = mx / l; t.lastDirZ = mz / l; }
+        const bs = t.speed * (t.turboT > 0 ? 1.4 : 1);
+        if (t.dashT <= 0) moveEntityWithCollision(t, mx * bs * dt, mz * bs * dt, t.dig * dt * 4.5, id);
+        if (Array.isArray(a.d)) startDash(t, +a.d[0] || 0, +a.d[1] || 0);
+        if (Array.isArray(a.u)) queueUlti(t, +a.u[0] || 0, +a.u[1] || 0);
+        if (t.upgPend > 0) {
+          let g = Number.isInteger(a.g) && a.g >= 0 && a.g < UPGRADE_POOL.length ? a.g : null;
+          if (g === null) { t.upgT -= dt; if (t.upgT <= 0) g = Math.floor(rng() * UPGRADE_POOL.length); }
+          if (g !== null) {
+            UPGRADE_POOL[g].apply(t); t.upgPend--; t.upgDone++; t.upgT = MP_UPG_SECS;
+            if (t === myTeam) playTone(440, 880, 0.25, 'triangle', 0.1);
+          }
+        }
+      }
+    }
+
+    // En multijugador la ciudad sale solo de los edificios de serie (los .vox que cada uno haya cargado cambiarían el mapa)
+    let voxLibSerie = null;
+    function serieLib() {
+      if (!voxLibSerie) {
+        const byName = new Map();
+        for (const [name, b64] of Object.entries(voxEmbedded)) {
+          try { for (const p of prefabsFromVox(name, b64ToBytes(b64), 'serie')) byName.set(p.name, p); } catch (e) {}
+        }
+        voxLibSerie = [...byName.values()];
+      }
+      return voxLibSerie;
+    }
+    function mpBuildArena(seed) {
+      const lib = voxLib, mc = mapChoice;
+      voxLib = serieLib(); mapChoice = MP.mapa || 'ciudad';
+      try { return buildArena(seed); } finally { voxLib = lib; mapChoice = mc; }
+    }
+
+    // Huella de la partida: azar, posiciones, vida y gemas (bit a bit)
+    const mpHB = new Float64Array(1), mpHU = new Uint32Array(mpHB.buffer);
+    function mpHash() {
+      let h = rngState >>> 0;
+      const mix = v => { mpHB[0] = v === v ? v : 1e300; h = Math.imul(h ^ mpHU[0], 0x9E3779B1) >>> 0; h = Math.imul(h ^ mpHU[1], 0x85EBCA77) >>> 0; };
+      mix(timeLeft); mix(gems.length); mix(projectiles.length);
+      for (const t of teams) {
+        mix(t.x); mix(t.z); mix(t.gems); mix(t.ulti); mix(t.units.length);
+        for (const u of t.units) { mix(u.x); mix(u.z); mix(u.hp); mix(u.alive ? 1 : 0); }
+      }
+      return h;
+    }
+
+    // Mando local (stick o teclado), redondeado a centésimas: así viaja igual a todos
+    function mpSample() {
+      let mx = 0, mz = 0;
+      if (gameActive && !userPaused && !document.hidden) {
+        mx = leftStick.dx; mz = leftStick.dy;
+        if (keys['KeyW'] || keys['ArrowUp']) mz -= 1; if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+      }
+      moveInput.x = mx; moveInput.z = mz;
+      return [mpQ(mx), mpQ(mz)];
+    }
+    // Invitado: manda su mando al anfitrión cuando cambia (y cada 0,25 s aunque no cambie)
+    function mpSendInput(stop) {
+      if (!MP || MP.host || !MP.hostConn || !MP.playing) return;
+      const m = stop ? [0, 0] : mpSample(), now = performance.now(), ev = MP.pend;
+      const hasEv = !!(ev.d || ev.u || ev.g != null), same = MP.lastSent && MP.lastSent[0] === m[0] && MP.lastSent[1] === m[1];
+      if (!stop && same && !hasEv && now - MP.lastSentAt < 250) return;
+      MP.hostConn.send(Object.assign({ t: 'i', m }, ev)); MP.pend = {}; MP.lastSent = m; MP.lastSentAt = now;
+    }
+    // Anfitrión: un paso = juntar los mandos, repartirlos y ejecutarlo
+    function mpHostTick() {
+      const i = {};
+      i[MP.myId] = Object.assign({ m: mpSample() }, MP.pend); MP.pend = {};
+      for (const id of MP.conns.keys()) if (MP.humans.has(id)) { i[id] = Object.assign({ m: MP.inp[id] || [0, 0] }, MP.ev[id] || {}); MP.ev[id] = {}; }
+      const msg = { t: 'k', k: MP.tick, i };
+      if (MP.leftQ.length) { msg.x = MP.leftQ; MP.leftQ = []; }
+      if (MP.tick % MP_HASH_EVERY === 0) msg.h = mpHash();
+      for (const c of MP.conns.values()) c.send(msg);
+      mpRunTick(msg);
+    }
+    function mpRunTick(msg) {
+      if (!MP.host && msg.h != null && !MP.desync && mpHash() !== msg.h) {
+        MP.desync = true;
+        showBanner('Este móvil se ha desincronizado: lo que ves puede no coincidir con los demás', 4000);
+        if (MP.hostConn) MP.hostConn.send({ t: 'desync', k: msg.k });
+      }
+      if (Array.isArray(msg.x)) for (const id of msg.x) {
+        // Un jugador se ha ido: su equipo pasa a la IA (y se le aplican al azar las mejoras que tuviera pendientes)
+        if (!MP.humans.delete(id)) continue;
+        const t = teamsById[id];
+        if (t) while (t.upgPend > 0) { UPGRADE_POOL[Math.floor(rng() * UPGRADE_POOL.length)].apply(t); t.upgPend--; t.upgDone++; }
+        if (TEAM_META[id]) showBanner(`${TEAM_META[id].label} se ha ido: ahora lo lleva la IA`, 2400);
+      }
+      MP.cur = msg.i || {}; MP.tick = msg.k + 1;
+      step(SIM_DT);
+      MP.cur = null;
+    }
+    function mpFrame(dt, now) {
+      if (MP.host) {
+        if (gameActive) {
+          MP.acc += dt; let n = 0;
+          while (MP.acc >= SIM_DT && n < 4 && gameActive) { mpHostTick(); MP.acc -= SIM_DT; n++; }
+          if (n >= 4) MP.acc = 0;
+        }
+      } else {
+        mpSendInput(false);
+        // Ejecuta los pasos que hayan llegado (si va atrasado, varios por fotograma hasta ponerse al día)
+        const t0 = performance.now(); let n = 0;
+        while (gameActive && MP.buf.has(MP.tick) && (n < 2 || performance.now() - t0 < 12)) {
+          const m = MP.buf.get(MP.tick); MP.buf.delete(MP.tick); mpRunTick(m); n++;
+        }
+        document.getElementById('mp-lag').classList.toggle('on', gameActive && now - MP.lastTickAt > 1500);
+      }
+      mpUpgradeUi();
+      if (MP) present(dt, now);
+    }
+
+    // Mejoras en multijugador: tres cartas al azar (solo en este móvil); la elegida viaja con el siguiente paso
+    let mpUpgShown = -1;
+    function mpUpgradeUi() {
+      const t = myTeam, modal = document.getElementById('upgrade-modal');
+      if (!MP || !gameActive || !t || !(t.upgPend > 0) || !inGame(t)) { if (modal.style.display !== 'none') modal.style.display = 'none'; mpUpgShown = -1; return; }
+      const timerTxt = `Se elige sola en ${Math.max(0, Math.ceil(t.upgT))} s`;
+      if (mpUpgShown === t.upgDone) { document.getElementById('upg-timer').textContent = timerTxt; return; }
+      mpUpgShown = t.upgDone; upgInputLockUntil = performance.now() + 250;
+      const picks = UPGRADE_POOL.map((u, i) => i).sort(() => Math.random() - 0.5).slice(0, 3);
+      const row = document.getElementById('upg-row'); row.innerHTML = '';
+      document.getElementById('upg-title').textContent = `NIVEL ${t.level - t.upgPend + 1}: ELIGE MEJORA${t.upgPend > 1 ? ` (+${t.upgPend - 1})` : ''}`;
+      document.getElementById('upg-timer').textContent = timerTxt;
+      for (const gi of picks) {
+        const upg = UPGRADE_POOL[gi], card = document.createElement('div'); card.className = 'upg-card';
+        card.innerHTML = `<b>${upg.title}</b><span>${upg.desc}</span>`;
+        card.onclick = () => { if (!MP || performance.now() < upgInputLockUntil) return; MP.pend.g = gi; modal.style.display = 'none'; };
+        row.appendChild(card);
+      }
+      modal.style.display = 'flex';
+    }
+
+    // ---------- Red: PeerJS (WebRTC; su servidor público solo sirve para encontrarse, luego va de móvil a móvil) ----------
+    // ?red=bc: pestañas del mismo navegador (para probar en un PC) · ?red=test: lo mueve el banco de pruebas
+    // conn = { send(obj), close(), onData, onClose }
+    function mpErrText(e) {
+      const ty = e && e.type;
+      if (ty === 'network' || ty === 'server-error' || ty === 'socket-error' || ty === 'socket-closed') return 'Sin conexión con el servidor de salas: revisa internet';
+      if (ty === 'browser-incompatible') return 'Este navegador no puede jugar en red';
+      return 'Error de red' + (ty ? ` (${ty})` : e && e.message ? ` (${e.message})` : '');
+    }
+    function loadPeer() {
+      if (window.Peer) return Promise.resolve();
+      return new Promise((res, rej) => {
+        const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+        sc.onload = () => window.Peer ? res() : rej(new Error('PeerJS no ha cargado'));
+        sc.onerror = () => rej(new Error('No se ha podido cargar la red: hace falta internet'));
+        document.head.appendChild(sc);
+      });
+    }
+    function peerNet() {
+      let peer = null; const conns = new Set();
+      const wrap = dc => {
+        const c = { open: true, onData: null, onClose: null,
+          send: o => { if (c.open) { try { dc.send(o); } catch (e) {} } },
+          close: () => { c.onClose = null; c.open = false; conns.delete(c); try { dc.close(); } catch (e) {} } };
+        const gone = () => { if (!c.open) return; c.open = false; conns.delete(c); if (c.onClose) c.onClose(); };
+        dc.on('data', d => { if (c.open && c.onData) c.onData(d); });
+        dc.on('close', gone); dc.on('error', gone);
+        conns.add(c); return c;
+      };
+      return {
+        host(code, h) {
+          loadPeer().then(() => {
+            let opened = false;
+            peer = new Peer(MP_PREFIX + code, { debug: 0 });
+            peer.on('open', () => { opened = true; h.ok(code); });
+            peer.on('connection', dc => dc.on('open', () => h.conn(wrap(dc))));
+            peer.on('error', e => { if (!opened) h.fail(e && e.type === 'unavailable-id' ? 'ocupado' : mpErrText(e)); });
+            peer.on('disconnected', () => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {} });
+          }, e => h.fail(e.message));
+        },
+        join(code, h) {
+          loadPeer().then(() => {
+            let done = false;
+            const end = (ok, v) => { if (done) return; done = true; clearTimeout(to); ok ? h.ok(v) : h.fail(v); };
+            const to = setTimeout(() => end(false, `No se puede conectar con la sala ${code}`), 15000);
+            peer = new Peer({ debug: 0 });
+            peer.on('open', () => {
+              const dc = peer.connect(MP_PREFIX + code, { reliable: true, serialization: 'json' });
+              dc.on('open', () => end(true, wrap(dc)));
+            });
+            peer.on('error', e => end(false, e && e.type === 'peer-unavailable' ? `No hay ninguna sala ${code}` : mpErrText(e)));
+          }, e => h.fail(e.message));
+        },
+        destroy() { for (const c of [...conns]) c.close(); if (peer) { try { peer.destroy(); } catch (e) {} } peer = null; }
+      };
+    }
+    // Red de pruebas sobre un «bus» (BroadcastChannel o el banco de pruebas): {to, from, ty, data}
+    function busNet(kind) {
+      let bus;
+      if (kind === 'bc') { const ch = new BroadcastChannel('vxsq8-red'); bus = { post: m => ch.postMessage(m), close: () => ch.close() }; ch.onmessage = e => onMsg(e.data); }
+      else { bus = { post: m => { if (window.__netOut) window.__netOut(JSON.stringify(m)); }, close() {} }; window.__netIn = str => onMsg(JSON.parse(str)); }
+      let me = 'g' + Math.random().toString(36).slice(2, 10), hostH = null, joinH = null;
+      const conns = new Map();
+      const mk = other => {
+        const c = { open: true, onData: null, onClose: null,
+          send: o => { if (c.open) bus.post({ to: other, from: me, ty: 'd', data: o }); },
+          close: () => { if (!c.open) return; c.onClose = null; c.open = false; conns.delete(other); bus.post({ to: other, from: me, ty: 'x' }); } };
+        conns.set(other, c); return c;
+      };
+      function onMsg(m) {
+        if (!m || m.to !== me) return;
+        if (m.ty === 'conn' && hostH) { const c = mk(m.from); bus.post({ to: m.from, from: me, ty: 'acc' }); hostH.conn(c); }
+        else if (m.ty === 'acc' && joinH) { const h = joinH; joinH = null; h.ok(mk(m.from)); }
+        else if (m.ty === 'd') { const c = conns.get(m.from); if (c && c.open && c.onData) c.onData(m.data); }
+        else if (m.ty === 'x') { const c = conns.get(m.from); if (c && c.open) { c.open = false; conns.delete(m.from); if (c.onClose) c.onClose(); } }
+      }
+      return {
+        host(code, h) { me = MP_PREFIX + code; hostH = h; setTimeout(() => h.ok(code), 0); },
+        join(code, h) {
+          joinH = h; bus.post({ to: MP_PREFIX + code, from: me, ty: 'conn' });
+          setTimeout(() => { if (joinH === h) { joinH = null; h.fail(`No hay ninguna sala ${code}`); } }, 4000);
+        },
+        destroy() { for (const c of [...conns.values()]) c.close(); hostH = null; joinH = null; bus.close(); }
+      };
+    }
+    const mpMakeNet = () => (MP_NET === 'bc' || MP_NET === 'test') ? busNet(MP_NET) : peerNet();
+
+    // ---------- Sala ----------
+    let mpSquad = (() => { try { return localStorage.getItem('voxelsquad.mpSquad') || 'assault'; } catch (e) { return 'assault'; } })();
+    if (!SQUADS[mpSquad]) mpSquad = 'assault';
+    function mpNew(host) {
+      return { host, myId: host ? 'blue' : null, code: '', net: null, conns: new Map(), hostConn: null,
+               humans: new Set(host ? ['blue'] : []), squads: host ? { blue: mpSquad } : {}, mapa: 'ciudad',
+               playing: false, tick: 0, buf: new Map(), acc: 0, cur: null, pend: {}, inp: {}, ev: {}, leftQ: [],
+               desync: false, lastTickAt: 0, lastSent: null, lastSentAt: 0, lastFromHost: performance.now(), timer: setInterval(mpHeartbeat, 2000) };
+    }
+    // Latido cada 2 s en los dos sentidos: si alguien lleva 15 s callado (cerró la pestaña, se quedó sin cobertura), se da por ido.
+    // WebRTC no siempre avisa cuando el otro desaparece de golpe.
+    function mpHeartbeat() {
+      if (!MP) return;
+      const now = performance.now();
+      if (MP.host) {
+        for (const c of [...MP.conns.values()]) {
+          if (now - (c.lastAt || 0) > MP_TIMEOUT) { c.send({ t: 'adios', why: 'Se ha perdido la conexión con la sala' }); const d = c.drop; c.close(); if (d) d(); }
+          else c.send({ t: 'p' });
+        }
+      } else if (MP.hostConn) {
+        if (now - MP.lastFromHost > MP_TIMEOUT) { mpLeave('Se ha perdido la conexión con el anfitrión'); return; }
+        MP.hostConn.send({ t: 'p' });
+      }
+    }
+    const mpNote = t => { document.getElementById('mp-note').textContent = t || ''; };
+    function mpStatus(t, bad) { const el = document.getElementById('mp-status'); el.textContent = t || ''; el.classList.toggle('bad', !!bad); }
+    function mpOpen(view) {
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'none';
+      document.getElementById('mp-screen').style.display = 'flex';
+      document.getElementById('mp-join').style.display = view === 'join' ? '' : 'none';
+      document.getElementById('mp-room').style.display = view === 'room' ? '' : 'none';
+      document.getElementById('mp-start').style.display = view === 'room' && MP && MP.host ? '' : 'none';
+      if (view === 'join') { mpStatus(''); const inp = document.getElementById('mp-code-in'); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50); }
+    }
+    function mpMapOptions() {
+      return [['ciudad', 'Ciudad'], ['clasico', 'Clásico'], ...serieLib().filter(p => p.tag === 'mapa').map(p => [p.name, 'Mapa: ' + p.name])];
+    }
+    function mpRenderRoom() {
+      if (!MP) return;
+      document.getElementById('mp-code').textContent = MP.code || '····';
+      document.getElementById('mp-players').innerHTML = MP_ORDER.map(id => {
+        const meta = TEAM_META[id], hum = MP.humans.has(id), you = id === MP.myId, sq = SQUADS[MP.squads[id]];
+        const who = hum ? `${you ? 'Tú' : (id === 'blue' ? 'Anfitrión' : 'Jugador')}${sq ? ' · ' + sq.name : ''}` : 'IA';
+        return `<div class="mp-p${hum ? ' hum' : ''}${you ? ' you' : ''}"><span class="dot ${id}"></span><b style="color:${meta.css}">${meta.label}</b><span>${escHtml(who)}</span></div>`;
+      }).join('');
+      document.querySelectorAll('.mp-sq').forEach(b => b.classList.toggle('on', b.dataset.squad === mpSquad));
+      const sel = document.getElementById('mp-map'), opts = mpMapOptions();
+      if (sel.options.length !== opts.length) sel.innerHTML = opts.map(([v, t]) => `<option value="${escHtml(v)}">${escHtml(t)}</option>`).join('');
+      sel.value = opts.some(o => o[0] === MP.mapa) ? MP.mapa : 'ciudad'; sel.disabled = !MP.host;
+      const n = MP.humans.size;
+      if (MP.host) {
+        const st = document.getElementById('mp-start'); st.disabled = !MP.code;
+        st.textContent = n > 1 ? `Empezar (${n} jugadores)` : 'Empezar (solo tú y la IA)';
+      }
+      if (!MP.host && MP.myId && !document.getElementById('mp-status').classList.contains('bad')) mpStatus('Esperando a que el anfitrión empiece la partida…');
+    }
+    function mpLobbySync() {
+      if (!MP || !MP.host) return;
+      const jug = MP_ORDER.filter(x => MP.humans.has(x)).map(x => [x, MP.squads[x]]);
+      for (const [id, c] of MP.conns) c.send({ t: 'sala', jug, mapa: MP.mapa, tu: id, code: MP.code });
+      mpRenderRoom();
+    }
+    function mpCreate() {
+      mpAudio(); mpNote('');
+      if (MP) mpLeave();
+      MP = mpNew(true); MP.net = mpMakeNet();
+      mpOpen('room'); mpStatus('Creando la sala…'); mpRenderRoom();
+      const me = MP;
+      const tryCode = left => {
+        const code = Array.from({ length: 4 }, () => MP_LETTERS[Math.floor(Math.random() * MP_LETTERS.length)]).join('');
+        me.net.host(code, {
+          ok: c => { if (MP !== me) return; MP.code = c; mpStatus(''); mpRenderRoom(); },
+          fail: why => {
+            if (MP !== me) return;
+            if (why === 'ocupado' && left > 0) { me.net.destroy(); me.net = mpMakeNet(); tryCode(left - 1); }
+            else mpStatus(why === 'ocupado' ? 'No se ha podido crear la sala: prueba otra vez' : why, true);
+          },
+          conn: c => mpHostConn(c, me)
+        });
+      };
+      tryCode(5);
+    }
+    function mpHostConn(c, me) {
+      let id = null;
+      c.lastAt = performance.now();
+      c.onData = m => {
+        if (MP !== me || !m) return;
+        c.lastAt = performance.now();
+        if (m.t === 'hola') {
+          if (id) return;
+          const free = MP_ORDER.find(x => !MP.humans.has(x));
+          const why = m.v !== MP_SIG ? 'Tenéis versiones distintas del juego: recargad la página los dos'
+                    : MP.playing ? 'La partida ya ha empezado: espera a la siguiente' : !free ? 'La sala está llena (4 jugadores)' : null;
+          if (why) { c.send({ t: 'no', why }); setTimeout(() => c.close(), 400); return; }
+          id = free; MP.humans.add(id); MP.squads[id] = SQUADS[m.sq] ? m.sq : 'assault'; MP.conns.set(id, c);
+          mpLobbySync(); playTone(523, 784, 0.18, 'triangle', 0.07);
+        } else if (!id) return;
+        else if (m.t === 'i') {
+          const mm = Array.isArray(m.m) ? m.m : [0, 0];
+          MP.inp[id] = [mpClamp(mm[0]), mpClamp(mm[1])];
+          const ev = MP.ev[id] || (MP.ev[id] = {});
+          if (Array.isArray(m.d)) ev.d = [mpClamp(m.d[0]), mpClamp(m.d[1])];
+          if (Array.isArray(m.u)) ev.u = [mpQ(m.u[0]), mpQ(m.u[1])];
+          if (Number.isInteger(m.g)) ev.g = m.g;
+        }
+        else if (m.t === 'eq' && !MP.playing) { if (SQUADS[m.sq]) MP.squads[id] = m.sq; mpLobbySync(); }
+        else if (m.t === 'desync' && TEAM_META[id]) showBanner(`El móvil de ${TEAM_META[id].label} se ha desincronizado`, 3000);
+      };
+      c.drop = c.onClose = () => {
+        if (MP !== me || !id || !MP.conns.has(id)) return;
+        MP.conns.delete(id); delete MP.inp[id]; delete MP.ev[id];
+        if (MP.playing && gameActive) MP.leftQ.push(id);           // en partida: lo quita el siguiente paso, en todos a la vez
+        else { MP.humans.delete(id); delete MP.squads[id]; }
+        mpLobbySync();
+      };
+    }
+    function mpJoin(raw) {
+      const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      if (code.length !== 4) { mpStatus('El código tiene 4 letras', true); return; }
+      mpAudio(); mpNote('');
+      if (MP) mpLeave();
+      mpOpen('join');
+      MP = mpNew(false); MP.code = code; MP.net = mpMakeNet();
+      const me = MP;
+      mpStatus(`Entrando en la sala ${code}…`);
+      me.net.join(code, {
+        ok: c => {
+          if (MP !== me) { c.close(); return; }
+          MP.hostConn = c; MP.lastFromHost = performance.now();
+          c.onData = m => { if (MP === me) { MP.lastFromHost = performance.now(); mpGuestData(m); } };
+          c.onClose = () => { if (MP === me) mpLeave(MP.playing ? 'Se ha ido el anfitrión: se acabó la partida' : 'Se ha cerrado la sala'); };
+          c.send({ t: 'hola', v: MP_SIG, sq: mpSquad });
+        },
+        fail: why => { if (MP !== me) return; clearInterval(me.timer); try { me.net.destroy(); } catch (e) {} MP = null; mpOpen('join'); mpStatus(why, true); }
+      });
+    }
+    function mpGuestData(m) {
+      if (!m) return;
+      if (m.t === 'k') { if (MP.playing && Number.isInteger(m.k) && m.k >= MP.tick) { MP.buf.set(m.k, m); MP.lastTickAt = performance.now(); } }
+      else if (m.t === 'sala') {
+        if (MP.playing) return;
+        MP.myId = m.tu; MP.code = m.code || MP.code; MP.humans = new Set(m.jug.map(j => j[0])); MP.squads = Object.fromEntries(m.jug); MP.mapa = m.mapa;
+        mpOpen('room'); mpStatus(''); mpRenderRoom();
+      }
+      else if (m.t === 'go') {
+        MP.humans = new Set(m.jug.map(j => j[0])); MP.squads = Object.fromEntries(m.jug); MP.mapa = m.mapa;
+        mpStartGame(m.seed >>> 0);
+      }
+      else if (m.t === 'lobby') { if (MP.playing) mpToLobby(); }
+      else if (m.t === 'no') { const why = m.why; mpLeave(); mpOpen('join'); mpStatus(why, true); }
+      else if (m.t === 'adios') mpLeave(m.why || 'Te has quedado fuera de la sala');
+    }
+    function mpStartGame(seed) {
+      DM = DET; document.body.classList.add('mp');
+      Object.assign(MP, { playing: true, tick: 0, buf: new Map(), acc: 0, cur: null, pend: {}, inp: {}, ev: {}, leftQ: [],
+                          desync: false, lastTickAt: performance.now(), lastSent: null, lastSentAt: 0 });
+      mpUpgShown = -1;
+      document.getElementById('mp-screen').style.display = 'none';
+      const rs = document.querySelector('#rotate-notice span'); if (rs) rs.textContent = 'El juego se ve en horizontal. En multijugador la partida sigue mientras tanto.';
+      goFullscreen();
+      startMatch(null, seed);
+      updateRotate();
+      showBanner(`Juegas con ${myTeam.label} · ${MP.humans.size} jugador${MP.humans.size > 1 ? 'es' : ''}`, 2600);
+    }
+    function mpHostStart() {
+      if (!MP || !MP.host || MP.playing || !MP.code) return;
+      mpAudio();
+      const seed = Math.floor(Math.random() * 1e9) >>> 0;
+      const jug = MP_ORDER.filter(x => MP.humans.has(x)).map(x => [x, MP.squads[x]]);
+      for (const c of MP.conns.values()) c.send({ t: 'go', seed, mapa: MP.mapa, jug });
+      mpStartGame(seed);
+    }
+    function mpEndScreen() {
+      document.getElementById('restart-btn').textContent = MP ? (MP.host ? 'Volver a la sala' : 'Salir de la sala') : 'Volver a jugar';
+      document.getElementById('mp-lag').classList.remove('on');
+      if (MP && !MP.host) mpStatus('Esperando a que el anfitrión vuelva a la sala…');
+    }
+    function mpBackToLobby() {
+      if (!MP || !MP.host) return;
+      for (const c of MP.conns.values()) c.send({ t: 'lobby' });
+      mpToLobby();
+    }
+    function mpToLobby() {
+      quitMatch();
+      document.body.classList.remove('mp'); DM = Math;
+      MP.playing = false; MP.buf = new Map(); MP.leftQ = [];
+      mpOpen('room'); mpStatus(''); mpRenderRoom();
+      if (MP.host) mpLobbySync();
+    }
+    function mpLeave(msg) {
+      const m = MP; if (!m) return;
+      MP = null; DM = Math; document.body.classList.remove('mp');
+      clearInterval(m.timer);
+      if (m.hostConn) m.hostConn.onClose = null;
+      try { if (m.net) m.net.destroy(); } catch (e) {}
+      document.getElementById('mp-screen').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'none';
+      document.getElementById('mp-lag').classList.remove('on');
+      const rs = document.querySelector('#rotate-notice span'); if (rs) rs.textContent = ROTATE_TXT;
+      document.getElementById('restart-btn').textContent = 'Volver a jugar';
+      quitMatch();
+      mpNote(msg || '');
+    }
+    if (!AI_ONLY) {
+      for (const id of ['mp-create', 'mp-create-2']) document.getElementById(id).addEventListener('click', mpCreate);
+      for (const id of ['mp-join-btn', 'mp-join-btn-2']) document.getElementById(id).addEventListener('click', () => { mpAudio(); mpNote(''); mpOpen('join'); });
+      document.getElementById('mp-join-go').addEventListener('click', () => mpJoin(document.getElementById('mp-code-in').value));
+      document.getElementById('mp-code-in').addEventListener('keydown', e => { if (e.key === 'Enter') mpJoin(e.target.value); });
+      document.getElementById('mp-start').addEventListener('click', mpHostStart);
+      document.getElementById('mp-exit').addEventListener('click', () => { if (MP) mpLeave(); else { document.getElementById('mp-screen').style.display = 'none'; document.getElementById('start-screen').style.display = 'flex'; } });
+      document.getElementById('mp-map').addEventListener('change', e => { if (MP && MP.host && !MP.playing) { MP.mapa = e.target.value; mpLobbySync(); } });
+      document.querySelectorAll('.mp-sq').forEach(b => b.addEventListener('click', () => {
+        mpSquad = b.dataset.squad; try { localStorage.setItem('voxelsquad.mpSquad', mpSquad); } catch (e) {}
+        if (MP && !MP.playing) {
+          if (MP.host) { MP.squads[MP.myId] = mpSquad; mpLobbySync(); }
+          else { if (MP.myId) MP.squads[MP.myId] = mpSquad; if (MP.hostConn) MP.hostConn.send({ t: 'eq', sq: mpSquad }); mpRenderRoom(); }
+        }
+      }));
+      document.getElementById('mp-share').addEventListener('click', () => {
+        if (!MP || !MP.code) return;
+        const url = location.href.split('#')[0].split('?')[0] + '#sala=' + MP.code;
+        if (navigator.share) navigator.share({ title: 'Voxel Squad', text: `Únete a mi sala de Voxel Squad: ${MP.code}`, url }).catch(() => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => mpStatus('Enlace copiado: pásaselo a los demás'), () => mpStatus(url));
+        else mpStatus(url);
+      });
+      window.addEventListener('pagehide', () => { if (MP) { try { MP.net.destroy(); } catch (e) {} } });
+      // Enlace compartido (…#sala=ABCD): entra directo en esa sala
+      const mh = /sala=([A-Za-z]{4})/.exec(location.hash || '');
+      if (mh) {
+        try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+        document.getElementById('mp-code-in').value = mh[1].toUpperCase();
+        mpJoin(mh[1]);
+      }
     }
 
     // ---------- MAIN LOOP ----------
@@ -3105,7 +3702,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     // Cámara del espectador: el equipo elegido o, en automático, el líder (sin saltar por 1-2 gemas de diferencia)
     function focusTeam() {
-      if (!AI_ONLY) return blueTeam;
+      if (!AI_ONLY && !(MP && myTeam && !inGame(myTeam))) return myTeam;
       if (watchFocus !== 'auto') { const t = teamsById[watchFocus]; if (t && teamAlive(t)) return t; }
       const alive = teams.filter(teamAlive);
       if (!alive.length) return teamsById[autoFocusId] || teams[0] || null;
@@ -3145,13 +3742,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // Metralla: los fragmentos rápidos y a ras de suelo hieren (una vez cada uno, y cada unidad como mucho cada 0,3 s)
         if (d.harm && harmful) {
           const pos = d.mesh.position;
-          if (Math.hypot(d.vel.x, d.vel.z) < SHRAPNEL_SPEED) d.harm = false;
+          if (DM.hypot(d.vel.x, d.vel.z) < SHRAPNEL_SPEED) d.harm = false;
           else if (pos.y < 1.6) {
             for (const t of teams) {
               if (t.id === d.owner) continue;
               for (const u of t.units) {
                 if (!u.alive || u.shrapCd > 0) continue;
-                if (Math.hypot(u.x - pos.x, u.z - pos.z) < 0.6) { u.shrapCd = 0.3; damageUnit(u, SHRAPNEL_DMG, d.owner, 'metralla'); d.harm = false; break; }
+                if (DM.hypot(u.x - pos.x, u.z - pos.z) < 0.6) { u.shrapCd = 0.3; damageUnit(u, SHRAPNEL_DMG, d.owner, 'metralla'); d.harm = false; break; }
               }
               if (!d.harm) break;
             }
@@ -3206,20 +3803,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const aliveTeams = teams.filter(teamAlive);
       for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
 
-      if (!AI_ONLY) {
+      if (MP) mpApplyInputs(dt);
+      else if (!AI_ONLY) {
         let mx = leftStick.dx, mz = leftStick.dy;
         if (keys['KeyW'] || keys['ArrowUp']) mz -= 1; if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
-        const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+        const ml = DM.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
         moveInput.x = mx; moveInput.z = mz;
-        if (ml > 0.1) { const l = Math.hypot(mx, mz); blueTeam.lastDirX = mx / l; blueTeam.lastDirZ = mz / l; }
-        const bs = blueTeam.speed * (blueTeam.turboT > 0 ? 1.4 : 1);
-        if (blueTeam.dashT <= 0) moveEntityWithCollision(blueTeam, mx * bs * dt, mz * bs * dt, blueTeam.dig * dt * 4.5, 'blue');
+        if (ml > 0.1) { const l = DM.hypot(mx, mz); myTeam.lastDirX = mx / l; myTeam.lastDirZ = mz / l; }
+        const bs = myTeam.speed * (myTeam.turboT > 0 ? 1.4 : 1);
+        if (myTeam.dashT <= 0) moveEntityWithCollision(myTeam, mx * bs * dt, mz * bs * dt, myTeam.dig * dt * 4.5, 'blue');
       }
 
       for (const t of aliveTeams) if (t.dashT > 0) updateDash(t, dt);
-      for (const ai of aliveTeams) if ((AI_ONLY || ai !== blueTeam) && ai.dashT <= 0) aiThink(ai, aliveTeams, dt);
-      for (const ai of aliveTeams) if (AI_ONLY || ai !== blueTeam) ai.modeTime[ai.mode] = (ai.modeTime[ai.mode] || 0) + dt;
+      for (const ai of aliveTeams) if (!isHuman(ai) && ai.dashT <= 0) aiThink(ai, aliveTeams, dt);
+      for (const ai of aliveTeams) if (!isHuman(ai)) ai.modeTime[ai.mode] = (ai.modeTime[ai.mode] || 0) + dt;
 
       // Unidades: refuerzos, formación, combate
       const allAlive = teams.flatMap(t => t.units.filter(u => u.alive)), gone = [];
@@ -3245,23 +3843,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           let sx = (team.x + u.offX - u.x) * 4.5, sz = (team.z + u.offZ - u.z) * 4.5;
           for (const o of allAlive) {
             if (o === u) continue;
-            const dx = u.x - o.x, dz = u.z - o.z, d = Math.hypot(dx, dz);
+            const dx = u.x - o.x, dz = u.z - o.z, d = DM.hypot(dx, dz);
             if (d > 0.001 && d < UNIT_SEP_RADIUS) { const push = (UNIT_SEP_RADIUS - d) * 5.5; sx += (dx/d)*push; sz += (dz/d)*push; }
           }
-          if (Math.hypot(sx, sz) > 0.08) moveEntityWithCollision(u, sx*dt, sz*dt, team.dig*dt*2.2, team.id, DIG_PER_AXIS && (AI_ONLY || team !== blueTeam));
+          if (DM.hypot(sx, sz) > 0.08) moveEntityWithCollision(u, sx*dt, sz*dt, team.dig*dt*2.2, team.id, DIG_PER_AXIS && !isHuman(team));
           if (u.hitFlash > 0) { u.hitFlash -= dt; u.mesh.scale.set(1.22, 0.82, 1.22); } else { u.mesh.scale.set(1,1,1); }
 
           u.atkCd -= dt;
           if (u.atkCd <= 0) {
             let nearest = null, nd = team.range * W.range;
             for (const other of teams) if (other.id !== team.id) for (const e of other.units) if (e.alive) {
-              const d = Math.hypot(e.x - u.x, e.z - u.z); if (d <= nd) { nd = d; nearest = e; }
+              const d = DM.hypot(e.x - u.x, e.z - u.z); if (d <= nd) { nd = d; nearest = e; }
             }
             if (nearest) fireWeapon(u, team, nearest.x, nearest.z);
-            else if (team.mode === 'demoler' && team.demo && (AI_ONLY || team !== blueTeam)) {
+            else if (team.mode === 'demoler' && team.demo && !isHuman(team)) {
               // Sin rivales a tiro, la IA que está derribando dispara al apoyo
               const P = team.demo;
-              if (Math.hypot(P.sx - u.x, P.sz - u.z) <= team.range * W.range + 0.6) fireWeapon(u, team, P.sx, P.sz);
+              if (DM.hypot(P.sx - u.x, P.sz - u.z) <= team.range * W.range + 0.6) fireWeapon(u, team, P.sx, P.sz);
             }
           }
         }
@@ -3286,7 +3884,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let hit = false;
         for (const team of teams) {
           if (team.id === p.teamId) continue;
-          for (const u of team.units) if (u.alive && Math.hypot(u.x-p.x, u.z-p.z) < 0.72) { if (!p.grenade) damageUnit(u, p.dmg, p.teamId, 'bala'); hit = true; break; }
+          for (const u of team.units) if (u.alive && DM.hypot(u.x-p.x, u.z-p.z) < 0.72) { if (!p.grenade) damageUnit(u, p.dmg, p.teamId, 'bala'); hit = true; break; }
           if (hit) break;
         }
         if (!hit && (p.grenade ? grenadeHitsWall(p.x, p.z) : erodeAt(p.x, p.z, p.digPower, p.teamId))) hit = true;
@@ -3295,12 +3893,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       // Gems (solo las recogen equipos vivos; las que suelta una unidad al caer, su equipo no puede cogerlas al momento)
       for (let i = gems.length - 1; i >= 0; i--) {
-        const g = gems[i]; g.bob += dt*4; g.mesh.position.y = 0.5 + Math.sin(g.bob)*0.16 + groundAt(g.mesh.position.x, g.mesh.position.z); g.mesh.rotation.y += dt*2;
+        const g = gems[i]; g.bob += dt*4; g.mesh.position.y = 0.5 + DM.sin(g.bob)*0.16 + groundAt(g.mesh.position.x, g.mesh.position.z); g.mesh.rotation.y += dt*2;
         if (g.lockT > 0) g.lockT -= dt;
         let collected = false;
         for (const t of aliveTeams) {
           if (g.lockT > 0 && g.lockTeam === t.id) continue;
-          if (Math.hypot(g.mesh.position.x - t.x, g.mesh.position.z - t.z) < GEM_PICK_RADIUS * (t.magnetT > 0 ? 3 : 1)) { addGems(t, g.value); collected = true; break; }
+          if (DM.hypot(g.mesh.position.x - t.x, g.mesh.position.z - t.z) < GEM_PICK_RADIUS * (t.magnetT > 0 ? 3 : 1)) { addGems(t, g.value); collected = true; break; }
         }
         if (collected) { scene.remove(g.mesh); gems.splice(i, 1); }
       }
@@ -3318,11 +3916,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       const stillAlive = teams.filter(inGame);
-      const blueAlive = inGame(blueTeam);
+      const blueAlive = inGame(myTeam);
       const anyDying = teams.some(t => t.units.some(u=>u.dying));
       if (AI_ONLY) {
         if (!anyDying && (stillAlive.length <= 1 || timeLeft <= 0))
           endMatch(stillAlive.length === 1 ? 'Último escuadrón en pie' : stillAlive.length === 0 ? 'Sin supervivientes' : 'Tiempo agotado');
+      } else if (MP) {
+        // Multijugador: hasta que quede uno, se acabe el tiempo o no quede ningún jugador en pie
+        const humansIn = teams.some(t => MP.humans.has(t.id) && inGame(t));
+        if (!anyDying && (stillAlive.length <= 1 || !humansIn || timeLeft <= 0))
+          endMatch(stillAlive.length <= 1 ? 'Último escuadrón en pie' : !humansIn ? 'Han caído todos los jugadores' : 'Tiempo agotado');
       } else if (!anyDying && (stillAlive.length <= 1 || !blueAlive || timeLeft <= 0)) {
         endMatch(!blueAlive ? 'Tu escuadrón cayó' : (stillAlive.length <= 1 ? 'Último escuadrón en pie' : 'Tiempo agotado'));
       }
@@ -3335,7 +3938,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (gameActive) {
         for (const team of teams) for (const u of team.units) {
           if (!u.alive || u.dying) continue;
-          u.mesh.position.set(u.x, 0.35 + Math.sin(now*0.008 + u.offX)*0.06 + groundAt(u.x, u.z), u.z);
+          u.mesh.position.set(u.x, 0.35 + DM.sin(now*0.008 + u.offX)*0.06 + groundAt(u.x, u.z), u.z);
           const glow = u.invuln > 0 && Math.floor(now / 90) % 2 === 0; // parpadeo de invulnerable
           if (glow !== u.glow) { u.glow = glow; u.mesh.material.emissive.setHex(glow ? 0xbfdbfe : 0x000000); }
           const scr = projectToScreen(u.x, 1.35 + groundAt(u.x, u.z), u.z);
@@ -3376,8 +3979,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         const lu = hudLeader && hudLeader.units.find(u => u.alive && !u.dying);
         crownMesh.visible = !!lu;
-        if (lu) { crownMesh.position.set(lu.x, 2.15 + Math.sin(now * 0.004) * 0.15 + groundAt(lu.x, lu.z), lu.z); crownMesh.rotation.y = now * 0.002; }
-        const ht = AI_ONLY ? ft : blueTeam;
+        if (lu) { crownMesh.position.set(lu.x, 2.15 + DM.sin(now * 0.004) * 0.15 + groundAt(lu.x, lu.z), lu.z); crownMesh.rotation.y = now * 0.002; }
+        const ht = AI_ONLY ? ft : myTeam;
         hudEls.lvl.textContent = `${AI_ONLY ? ht.label + ' · ' : ''}Nivel ${ht.level} · ${SQUADS[ht.squadKey].name}`;
         hudEls.xp.textContent = `${ht.xp} / ${ht.nextXp} XP`;
         hudEls.xpFill.style.width = `${Math.min(100, (ht.xp/ht.nextXp)*100)}%`;
@@ -3434,7 +4037,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       requestAnimationFrame(update);
       trackPerf(now - last);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (AI_ONLY) {
+      if (MP && MP.playing) mpFrame(dt, now);
+      else if (AI_ONLY) {
         // Paso fijo: la misma semilla da la misma partida a cualquier velocidad y en el simulador
         if (gameActive && !watchPaused) {
           simAcc += dt * watchSpeed;
