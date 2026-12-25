@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v9.0</title>
+  <title>Voxel Squad 4 Teams - v9.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.0</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -485,7 +485,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '9.0';
+    const GAME_VERSION = '9.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -588,7 +588,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // v8.0: MATE_FIJA true = el simulador usa las matemáticas del multijugador (para comprobar Chrome contra Safari)
     const MATE_FIJA = T('MATE_FIJA', false); if (MATE_FIJA) DM = DET;
     const DEATH_DROP_FRAC = T('DEATH_DROP_FRAC', 0.4), DEATH_DROP_MAX = T('DEATH_DROP_MAX', 16), DEATH_GEM_LOCK = T('DEATH_GEM_LOCK', 2.5);   // v9.0: antes 0,25 y 8
-    const ARRASADO_SUELTA = T('ARRASADO_SUELTA', 0.85);   // v9.0: parte de sus gemas que suelta un escuadrón al caer entero
+    const ARRASADO_SUELTA = T('ARRASADO_SUELTA', 0.85);
+    const ARRASADO_BLOQUEO = T('ARRASADO_BLOQUEO', true);   // v9.1: quien lo elimina no coge sus gemas hasta pasados DEATH_GEM_LOCK s   // v9.0: parte de sus gemas que suelta un escuadrón al caer entero
     // v7.0: escuadrones que crecen con las gemas y ayudas para remontar.
     // EQUIPO_INICIAL 3, EQUIPO_MAX 3, RECOMPENSA 0, DUROS 0, REFUERZO_EXTRA 0 y DESERTORES false = la v6.9 idéntica.
     const EQUIPO_INICIAL = T('EQUIPO_INICIAL', 2), EQUIPO_MAX = T('EQUIPO_MAX', 5);
@@ -2165,6 +2166,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         f.m.rotation.y += f.spin * dt; f.m.rotation.x = (1 - p) * 0.8;
       }
     }
+    // v9.1: las gemas que aún no puedes coger (las de tu baja, o el montón del escuadrón que acabas de eliminar)
+    // se ven grises y medio transparentes, y parpadean el último medio segundo. Solo visual: no toca la partida.
+    const gemMatLock = new THREE.MeshStandardMaterial({ color: 0xa3a3a3, emissive: 0x404040, emissiveIntensity: 0.35, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.42, depthWrite: false });
+    const gemMatLockGold = new THREE.MeshStandardMaterial({ color: 0xc8b46a, emissive: 0x4a4020, emissiveIntensity: 0.35, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.42, depthWrite: false });
+    const gemMatFor = (g, locked) => locked ? (g.value > 1 ? gemMatLockGold : gemMatLock) : (g.value > 1 ? voxelMaterials[5] : gemMat);
+    function gemLockLook(now) {
+      const me = AI_ONLY ? null : myTeam, blink = Math.floor(now / 110) % 2;
+      for (const g of gems) {
+        const locked = !!me && g.lockT > 0 && g.lockTeam === me.id && !(g.lockT < 0.5 && blink);
+        const want = gemMatFor(g, locked);
+        if (g.mesh.material !== want) g.mesh.material = want;
+        if (g.fly && g.fly.m.material !== want) g.fly.m.material = want;
+      }
+    }
     // Lluvia de gemas: con 3 minutos y un mapa más grande, sin esto las gemas se agotan y la partida se para.
     function spawnGemDrop() {
       for (let tries = 0; tries < 40; tries++) {
@@ -2636,7 +2651,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     function newStats() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
-      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, demolitionGems: 0, voxelsAtStart: 0 };
+      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, wipeLocks: 0, demolitionGems: 0, voxelsAtStart: 0 };
     }
     let stats = newStats();
     const aliveCount = t => t.units.filter(u => u.alive).length;
@@ -3596,7 +3611,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (att && att !== own) { bounty = Math.min(own.gems, RECOMPENSA * Math.max(0, ownSize - attSize)); own.gems -= bounty; }
         }
         stats.gemsDroppedOnDeath += drop; stats.bountyGems += bounty;
-        spawnGemBurst(u.x, u.z, 3 + drop + bounty, u.team);
+        const lockOut = ARRASADO_BLOQUEO && ARRASADO_SUELTA > 0 && !deserts && own && att && att !== own && own.eliminatedAt === null && !teamAlive(own);   // v9.1
+        spawnGemBurst(u.x, u.z, 3 + drop + bounty, lockOut ? att.id : u.team);
         if (drop + bounty > 0) spawnFloatText(u.x, 2.1, u.z, `-${drop + bounty} gemas`, own.css);
         if (bounty > 0) spawnFloatText(u.x, 3.3, u.z, `¡RECOMPENSA +${bounty}!`, att.css, true);
         if (deserts) desertUnit(u, own, att);
@@ -3605,7 +3621,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           // v9.0: el escuadrón entero ha caído: suelta casi todas sus gemas
           if (ARRASADO_SUELTA > 0 && own.gems > 0) {
             const n = Math.floor(own.gems * ARRASADO_SUELTA);
-            if (n > 0) { own.gems -= n; stats.wipeGems += n; spawnGemBurst(u.x, u.z, n, u.team, true); spawnFloatText(u.x, 4.4, u.z, `¡SUELTA ${n} GEMAS!`, own.css, true); }
+            const lk = ARRASADO_BLOQUEO && att && att !== own ? att : null;   // v9.1: el montón, para los demás durante DEATH_GEM_LOCK s
+            if (n > 0) {
+              own.gems -= n; stats.wipeGems += n; spawnGemBurst(u.x, u.z, n, lk ? lk.id : u.team, true); spawnFloatText(u.x, 4.4, u.z, `¡SUELTA ${n} GEMAS!`, own.css, true);
+              if (lk) {
+                stats.wipeLocks++;
+                spawnFloatText(u.x, 3.3, u.z, `${lk.label.toUpperCase()}: ESPERA ${DEATH_GEM_LOCK.toLocaleString('es-ES')} S`, lk.css);
+                if (!AI_ONLY && lk === myTeam) showBanner(`Sus gemas no son tuyas hasta dentro de ${DEATH_GEM_LOCK.toLocaleString('es-ES')} s: ¡que no te las quiten!`, 2200);
+                else if (!AI_ONLY && myTeam && myTeam !== own && teamAlive(myTeam)) showBanner(`¡${n} gemas de ${own.label} en el suelo! ${lk.label} no puede cogerlas en ${DEATH_GEM_LOCK.toLocaleString('es-ES')} s`, 2200);
+              }
+            }
           }
           if (WIPE_RESPAWN_TIME > 0 && !suddenDeath) {
             own.wipeT = WIPE_RESPAWN_TIME; own.wipes++; stats.wipes++;
@@ -4091,6 +4116,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (SIM || !g.mesh) return false;
       const F = g.fly && g.fly.m.visible ? g.fly.m : null, p = F ? F.position.clone() : g.mesh.position, lag = !AI_ONLY && t === myTeam;
       g.mesh.visible = true;   // v9.0: estaba escondida mientras volaba
+      g.mesh.material = gemMatFor(g, false);   // v9.1: si la coge otro mientras tú no podías, vuela con su color
       if (lag) hudGemLag += g.value;
       pickFx.push({ k: 'gem', mesh: g.mesh, t, x0: p.x, y0: p.y, z0: p.z, s0: g.mesh.scale.x, age: 0,
         dur: (g.value > 1 ? 0.5 : 0.34) + Math.random() * 0.08, value: g.value, gold: g.value > 1, lag });
@@ -4334,7 +4360,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       miniCtx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
       miniCtx.drawImage(miniBgCanvas, 0, 0);
       for (const g of gems) {
-        miniCtx.fillStyle = g.value > 1 ? '#facc15' : '#22c55e';
+        miniCtx.fillStyle = !AI_ONLY && myTeam && g.lockT > 0 && g.lockTeam === myTeam.id ? '#8b8f96' : g.value > 1 ? '#facc15' : '#22c55e';   // v9.1: gris si aún no son tuyas
         miniCtx.fillRect(g.mesh.position.x*s - 1.5, g.mesh.position.z*s - 1.5, 3, 3);
       }
       // Cofres: caja naranja; el que va a caer del cielo parpadea
@@ -5633,6 +5659,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderGuns(dt, now);
       renderPieces(dt);
       updateGemFly(dt);
+      gemLockLook(now);
       renderChests(now);
       renderFires(dt);
 
