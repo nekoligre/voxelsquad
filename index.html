@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.3</title>
+  <title>Voxel Squad 4 Teams - v8.4</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.3</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.4</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -484,7 +484,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.3';
+    const GAME_VERSION = '8.4';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -669,7 +669,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function playTone(freq, endFreq, dur, type, gainVal) { try { playToneRaw(freq, endFreq, dur, type, gainVal); } catch (e) {} }
     function playToneRaw(freq, endFreq, dur, type = 'triangle', gainVal = 0.08) {
-      const ctx = ensureAudio(); if (!ctx) return;
+      const ctx = sfxOut(); if (!ctx) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -678,34 +678,309 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
       gain.gain.setValueAtTime(gainVal, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain); gain.connect(sfxBus);
       osc.start(now); osc.stop(now + dur);
     }
     function playNoise(dur, cutoff, gainVal) { try { playNoiseRaw(dur, cutoff, gainVal); } catch (e) {} }
     function playNoiseRaw(dur, cutoff, gainVal) {
-      const ctx = ensureAudio(); if (!ctx) return;
+      const ctx = sfxOut(); if (!ctx) return;
       const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 1.6);
       const src = ctx.createBufferSource(); src.buffer = buf;
       const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = cutoff;
       const gain = ctx.createGain(); gain.gain.value = gainVal;
-      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.connect(filter); filter.connect(gain); gain.connect(sfxBus);
       src.start();
     }
     // Con ultis de varias explosiones y barriles en cadena, se limita a un estallido cada 60 ms para no saturar.
-    function playExplosion(big = false) {
-      const ctx = ensureAudio(); if (!ctx) return;
-      if (ctx.currentTime - lastBoomAt < 0.06) return;
-      lastBoomAt = ctx.currentTime;
-      const dur = big ? 0.45 : 0.22;
-      playNoise(dur, big ? 360 : 620, big ? 0.24 : 0.12);
-      playTone(big ? 120 : 180, 32, dur, 'sine', big ? 0.16 : 0.08);
+    function playExplosion(big = false, x, z) { sfx(big ? 'boom' : 'pum', x, z); }
+
+    // ---------- v8.4: EFECTOS DE SONIDO ----------
+    // Todo sintetizado (sin ficheros). Bus con compresor para que no sature cuando se junta todo; lo que pasa en el mapa
+    // suena más flojo cuanto más lejos de la cámara y a la izquierda o la derecha según dónde cae. Cada tipo tiene un
+    // mínimo entre dos (si no, una pelea de 12 unidades sería un zumbido). Solo suena: nada de esto entra en la partida.
+    let sfxBus = null, sfxNoiseBuf = null, sfxErrs = 0, sfxTicSec = -1;
+    const sfxLast = {};
+    const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+    const sfxMe = () => AI_ONLY ? null : myTeam;
+    function sfxOut() {
+      const ctx = ensureAudio(); if (!ctx) return null;
+      if (!sfxBus || sfxBus.context !== ctx) {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.2;
+        const lim = ctx.createDynamicsCompressor();   // tope final: que nada pase de la escala
+        lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+        const master = ctx.createGain(); master.gain.value = 1.0; master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
+        sfxBus = master;
+        const len = Math.floor(ctx.sampleRate * 2), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        sfxNoiseBuf = buf;
+      }
+      return ctx;
     }
-    function playRumble(n) {
-      const dur = Math.min(1.4, 0.55 + n / 300);
-      playNoise(dur, 170, 0.34);
-      playTone(70, 24, dur, 'sine', 0.2);
+    // Volumen y lado según dónde suena respecto a lo que enfoca la cámara (null = demasiado lejos para oírse)
+    function sfxPlace(x, z, reach) {
+      if (x == null) return { v: 1, pan: 0 };
+      const ft = focusTeam(), fx = ft ? ft.x : CENTER_X, fz = ft ? ft.z : CENTER_Z;
+      const k = 1 - Math.hypot(x - fx, z - fz) / reach;
+      if (k <= 0.03) return null;
+      let pan = 0;
+      try { const sc = projectToScreen(x, 0.5, z); pan = Math.max(-1, Math.min(1, (sc.x / window.innerWidth) * 2 - 1)) * 0.65; } catch (e) {}
+      return { v: Math.pow(k, 1.4), pan };
+    }
+    function sfxVoice(ctx, pl, vol) {
+      const g = ctx.createGain(); g.gain.value = vol * pl.v;
+      if (pl.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pl.pan; g.connect(p); p.connect(sfxBus); }
+      else g.connect(sfxBus);
+      return g;
+    }
+    function sfxTone(ctx, out, t0, type, f0, f1, dur, peak, att = 0.004, det = 0) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = 0;   // sin esto, a veces se colaba 1 muestra a todo volumen (chasquido)
+      o.type = type; o.frequency.setValueAtTime(f0, t0);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      if (det) o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.03);
+      return o;
+    }
+    function sfxHiss(ctx, out, t0, dur, type, f0, f1, peak, q = 0.7, att = 0.002) {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); g.gain.value = 0;
+      src.buffer = sfxNoiseBuf; f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t0); if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(out); src.start(t0, Math.random() * 1.4, dur + 0.05);
+    }
+    function sfxGate(key, ms, t0) {
+      const l = sfxLast[key];
+      if (l != null && t0 >= l && t0 - l < ms / 1000) return false;
+      sfxLast[key] = t0; return true;
+    }
+    const sfxKind = (teamId, att) => { const me = sfxMe(); return me && teamId === me.id ? 'yo' : me && att === me ? 'doy' : 'otro'; };
+    function sfx(name, x, z, a) {
+      if (soundMuted || audioBroken) return;
+      try {
+        const f = SFX[name]; if (!f) return;
+        const ctx = sfxOut(); if (!ctx) return;
+        const t0 = (window.__sfxAt != null ? window.__sfxAt : ctx.currentTime) + 0.01;
+        if (f(ctx, t0, x, z, a || {}) && window.__sfxLog) window.__sfxLog.push(name + (a && a.k ? ':' + a.k : '') + (a && a.w ? ':' + a.w : ''));
+      } catch (e) { sfxErrs++; window.__sfxErr = String(e && e.stack || e); }
+    }
+    const SFX = {
+      // disparo de tu escuadrón, según el arma del cofre
+      disparo(ctx, t, x, z, a) {
+        if (!sfxGate('shot', a.w === 'normal' ? 75 : 110, t)) return false;
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.3), r = 1 + (Math.random() - 0.5) * 0.12;
+        if (a.w === 'escopeta') { sfxHiss(ctx, o, t, 0.16, 'bandpass', 1600, 500, 0.08, 0.9); sfxTone(ctx, o, t, 'sine', 150, 55, 0.12, 0.06); }
+        else if (a.w === 'franco') { sfxHiss(ctx, o, t, 0.06, 'highpass', 2600, 2600, 0.05); sfxTone(ctx, o, t, 'triangle', 1500 * r, 260, 0.2, 0.035); sfxTone(ctx, o, t, 'sine', 110, 50, 0.1, 0.05); }
+        else if (a.w === 'granada') { sfxTone(ctx, o, t, 'sine', 320 * r, 110, 0.13, 0.06, 0.006); sfxHiss(ctx, o, t, 0.07, 'lowpass', 700, 300, 0.06); }
+        else { sfxTone(ctx, o, t, 'square', 900 * r, 420, 0.055, 0.028); sfxHiss(ctx, o, t, 0.035, 'highpass', 3200, 3200, 0.03); }
+        return true;
+      },
+      // golpe: 'doy' (aciertas), 'yo' (te dan), 'otro' (entre otros, si pasa cerca); dash = embestida; big = golpe fuerte
+      golpe(ctx, t, x, z, a) {
+        if (a.k === 'doy') {
+          if (!sfxGate('hitOut', 45, t)) return false;
+          const o = sfxVoice(ctx, sfxPlace(x, z, 40) || { v: 0.5, pan: 0 }, 0.9), r = 1 + (Math.random() - 0.5) * 0.16;
+          sfxTone(ctx, o, t, 'triangle', 1350 * r, 650 * r, 0.055, 0.07);
+          sfxHiss(ctx, o, t, 0.04, 'highpass', 2600, 2600, 0.05);
+          if (a.dash || a.big) sfxTone(ctx, o, t, 'sine', 160, 55, 0.14, 0.1);
+          return true;
+        }
+        if (a.k === 'yo') {
+          if (!sfxGate('hitIn', 85, t)) return false;
+          const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1);
+          sfxTone(ctx, o, t, 'sine', 200, 62, 0.16, a.big ? 0.26 : 0.18);
+          sfxHiss(ctx, o, t, 0.1, 'lowpass', 1000, 260, a.big ? 0.16 : 0.1);
+          sfxTone(ctx, o, t, 'square', 92, 70, 0.06, 0.03);
+          return true;
+        }
+        if (!sfxGate('hitOther', 110, t)) return false;
+        const pl = sfxPlace(x, z, 24); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 1.6);
+        sfxTone(ctx, o, t, 'triangle', 1000 + Math.random() * 200, 480, 0.045, 0.035);
+        if (a.dash) sfxTone(ctx, o, t, 'sine', 150, 55, 0.12, 0.08);
+        return true;
+      },
+      escudo(ctx, t, x, z) {   // el escudo del cofre se traga el golpe
+        if (!sfxGate('shield', 80, t)) return false;
+        const pl = sfxPlace(x, z, 30); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 1);
+        sfxTone(ctx, o, t, 'sine', 1850, 1800, 0.28, 0.06); sfxTone(ctx, o, t, 'sine', 2760, 2700, 0.2, 0.035); sfxHiss(ctx, o, t, 0.03, 'highpass', 5000, 5000, 0.03);
+        return true;
+      },
+      // cae una unidad: 'yo' (tuya), 'mia' (la has tumbado tú), 'otro'
+      baja(ctx, t, x, z, a) {
+        if (a.k === 'mia') {
+          if (!sfxGate('killMine', 60, t)) return false;
+          const o = sfxVoice(ctx, sfxPlace(x, z, 50) || { v: 0.6, pan: 0 }, 1.4);
+          sfxHiss(ctx, o, t, 0.09, 'bandpass', 1400, 600, 0.09, 1.2);
+          sfxTone(ctx, o, t, 'triangle', 880, 880, 0.12, 0.07); sfxTone(ctx, o, t + 0.07, 'triangle', 1318, 1318, 0.22, 0.06);
+          return true;
+        }
+        if (a.k === 'yo') {
+          if (!sfxGate('killMe', 60, t)) return false;
+          const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1);
+          sfxTone(ctx, o, t, 'sawtooth', 330, 82, 0.38, 0.06); sfxTone(ctx, o, t, 'sine', 140, 48, 0.34, 0.16);
+          sfxHiss(ctx, o, t, 0.2, 'lowpass', 1200, 200, 0.08);
+          return true;
+        }
+        if (!sfxGate('killOther', 70, t)) return false;
+        const pl = sfxPlace(x, z, 30); if (!pl) return false;
+        sfxTone(ctx, sfxVoice(ctx, pl, 1), t, 'sawtooth', 320, 90, 0.18, 0.05);
+        return true;
+      },
+      // un equipo queda fuera: 'yo', 'mia' (lo has eliminado tú: fanfarria), 'otro' (gong)
+      equipo(ctx, t, x, z, a) {
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1);
+        if (a.k === 'mia') {
+          [72, 76, 79, 84].forEach((n, i) => { sfxTone(ctx, o, t + i * 0.09, 'triangle', NOTE(n), NOTE(n), 0.26, 0.07, 0.006); sfxTone(ctx, o, t + i * 0.09, 'square', NOTE(n), NOTE(n), 0.12, 0.018); });
+          [84, 88, 91].forEach(n => sfxTone(ctx, o, t + 0.36, 'triangle', NOTE(n), NOTE(n), 0.7, 0.04, 0.02));
+          sfxTone(ctx, o, t, 'sine', 95, 40, 0.5, 0.2); sfxHiss(ctx, o, t + 0.36, 0.9, 'highpass', 6000, 6000, 0.035, 0.7, 0.01);
+        } else if (a.k === 'yo') {
+          [67, 63, 60, 55].forEach((n, i) => sfxTone(ctx, o, t + i * 0.16, 'triangle', NOTE(n), NOTE(n) * 0.98, 0.3, 0.07, 0.01));
+          sfxTone(ctx, o, t, 'sawtooth', 110, 41, 1.1, 0.05, 0.02); sfxTone(ctx, o, t, 'sine', 80, 30, 0.9, 0.22); sfxHiss(ctx, o, t, 0.8, 'lowpass', 500, 90, 0.18, 0.7, 0.01);
+        } else {
+          [[196, 0.06], [287, 0.04], [412, 0.03], [561, 0.018], [98, 0.05]].forEach(([f, p]) => sfxTone(ctx, o, t, 'sine', f, f * 0.995, 1.7, p, 0.006));
+          sfxHiss(ctx, o, t, 0.25, 'bandpass', 900, 400, 0.05, 1);
+        }
+        return true;
+      },
+      arrasado(ctx, t, x, z, a) {   // escuadrón arrasado (se reagrupa)
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, a.k === 'yo' ? 1 : 0.5);
+        if (a.k === 'yo') { [64, 60, 57].forEach((n, i) => sfxTone(ctx, o, t + i * 0.14, 'triangle', NOTE(n), NOTE(n), 0.24, 0.07, 0.008)); sfxTone(ctx, o, t, 'sine', 120, 45, 0.5, 0.18); }
+        else [[220, 0.05], [330, 0.03], [470, 0.02]].forEach(([f, p]) => sfxTone(ctx, o, t, 'sine', f, f, 0.9, p, 0.006));
+        return true;
+      },
+      reagrupado(ctx, t) {
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.5);
+        sfxHiss(ctx, o, t, 0.35, 'bandpass', 300, 2800, 0.08, 1.4, 0.15);
+        sfxTone(ctx, o, t + 0.25, 'triangle', NOTE(72), NOTE(72), 0.25, 0.06, 0.01); sfxTone(ctx, o, t + 0.33, 'triangle', NOTE(79), NOTE(79), 0.35, 0.06, 0.01);
+        return true;
+      },
+      // derrumbe: crujido, retumbo que se apaga y cascotes; más largo y fuerte cuanto más grande
+      derrumbe(ctx, t, x, z, a) {
+        if (!sfxGate('collapse', 90, t)) return false;
+        const pl = sfxPlace(x, z, 48); if (!pl) return false;
+        const n = a.n || 40, dur = Math.min(1.8, 0.6 + n / 220), o = sfxVoice(ctx, pl, Math.min(1, 0.45 + n / 300));
+        sfxHiss(ctx, o, t, 0.07, 'highpass', 1800, 1800, 0.16);
+        sfxTone(ctx, o, t, 'sine', 95, 38, 0.3, 0.26);
+        sfxHiss(ctx, o, t, dur, 'lowpass', 750, 110, 0.34, 0.6, 0.04);
+        sfxTone(ctx, o, t, 'sine', 56, 27, dur, 0.22, 0.03);
+        const k = Math.min(10, 3 + Math.floor(n / 30));
+        for (let i = 0; i < k; i++) sfxHiss(ctx, o, t + 0.08 + Math.random() * dur * 0.75, 0.05 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 2000, 0, 0.05 + Math.random() * 0.06, 1.5);
+        return true;
+      },
+      vuelca(ctx, t, x, z) {   // una torre empieza a volcar: crujido de estructura
+        const pl = sfxPlace(x, z, 48); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 1), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(o);
+        const osc = sfxTone(ctx, lp, t, 'sawtooth', 78, 52, 0.9, 0.09, 0.08);
+        const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 9; lg.gain.value = 7; lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + 0.95);
+        sfxHiss(ctx, o, t, 0.5, 'bandpass', 500, 900, 0.05, 2, 0.1);
+        return true;
+      },
+      torre(ctx, t, x, z, a) { SFX.derrumbe(ctx, t, x, z, { n: Math.max(160, a.n || 0) }); return SFX.boom(ctx, t, x, z); },
+      boom(ctx, t, x, z) {   // Ulti, torre
+        if (!sfxGate('boom', 60, t)) return false;
+        const pl = sfxPlace(x, z, 60); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 1);
+        sfxHiss(ctx, o, t, 0.5, 'lowpass', 900, 200, 0.3, 0.6, 0.004); sfxTone(ctx, o, t, 'sine', 120, 32, 0.5, 0.22); sfxHiss(ctx, o, t, 0.05, 'highpass', 2000, 2000, 0.12);
+        return true;
+      },
+      pum(ctx, t, x, z) {   // explosión pequeña (granada, barril)
+        if (!sfxGate('boom', 60, t)) return false;
+        const pl = sfxPlace(x, z, 45); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 1);
+        sfxHiss(ctx, o, t, 0.25, 'lowpass', 1200, 300, 0.16); sfxTone(ctx, o, t, 'sine', 180, 40, 0.22, 0.1);
+        return true;
+      },
+      bloque(ctx, t, x, z, a) {   // bloque roto a tiros o cavando: según el material
+        if (!sfxGate('block', 55, t)) return false;
+        const pl = sfxPlace(x, z, 20); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, 1);
+        if (a.m === 4) { [2600, 3400, 4300].forEach((f, i) => sfxTone(ctx, o, t + i * 0.025, 'sine', f * (0.95 + Math.random() * 0.1), f, 0.12, 0.025)); sfxHiss(ctx, o, t, 0.08, 'highpass', 4500, 4500, 0.05); }
+        else if (a.m === 3) { sfxHiss(ctx, o, t, 0.09, 'bandpass', 700, 400, 0.12, 1.3); sfxTone(ctx, o, t, 'triangle', 240, 120, 0.08, 0.05); }
+        else if (a.m === 5) { sfxTone(ctx, o, t, 'triangle', 1900, 1900, 0.25, 0.05); sfxTone(ctx, o, t, 'sine', 2850, 2850, 0.2, 0.03); }
+        else { sfxHiss(ctx, o, t, 0.11, 'bandpass', 1100, 500, 0.13, 1.1); sfxTone(ctx, o, t, 'sine', 170, 80, 0.08, 0.06); }
+        return true;
+      },
+      muro(ctx, t, x, z) {   // tu disparo da en un muro sin romperlo
+        if (!sfxGate('wall', 70, t)) return false;
+        const pl = sfxPlace(x, z, 22); if (!pl) return false;
+        sfxHiss(ctx, sfxVoice(ctx, pl, 1), t, 0.05, 'bandpass', 1800, 900, 0.12, 1.2);
+        return true;
+      },
+      curar(ctx, t, x, z, a) {   // recuperar vida: arpegio que sube y brillo
+        if (!sfxGate('heal', 160, t)) return false;
+        const mine = a.k === 'yo', pl = mine ? { v: 1, pan: 0 } : sfxPlace(x, z, 26); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, mine ? 1.5 : 0.6);
+        [76, 80, 83, 88].forEach((n, i) => { if (!mine && i > 1) return; sfxTone(ctx, o, t + i * 0.06, 'sine', NOTE(n), NOTE(n), 0.42, 0.05, 0.02); sfxTone(ctx, o, t + i * 0.06, 'triangle', NOTE(n), NOTE(n), 0.3, 0.015, 0.02, 7); });
+        sfxHiss(ctx, o, t, 0.45, 'bandpass', 4500, 7000, 0.018, 1.2, 0.12);
+        return true;
+      },
+      refuerzo(ctx, t) {   // vuelve una unidad tuya
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.4);
+        sfxTone(ctx, o, t, 'sine', 300, 900, 0.22, 0.07, 0.03); sfxTone(ctx, o, t + 0.12, 'triangle', NOTE(84), NOTE(84), 0.25, 0.04, 0.01);
+        return true;
+      },
+      ulti(ctx, t, x, z, a) {   // lanzar la Ulti (la explosión suena aparte)
+        const mine = a.k === 'yo', pl = mine ? { v: 1, pan: 0 } : sfxPlace(x, z, 40); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, mine ? 1.4 : 0.7);
+        sfxHiss(ctx, o, t, 0.35, 'bandpass', 400, 3200, 0.1, 1.2, 0.08); sfxTone(ctx, o, t, 'triangle', 520, 1100, 0.3, 0.07, 0.02);
+        return true;
+      },
+      embestida(ctx, t) {
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1);
+        sfxHiss(ctx, o, t, 0.22, 'bandpass', 2400, 500, 0.12, 0.9, 0.02); sfxTone(ctx, o, t, 'sawtooth', 240, 90, 0.2, 0.04);
+        return true;
+      },
+      cofre(ctx, t, x, z, a) {   // tapa que cruje y arpegio
+        const mine = a.k === 'yo', pl = mine ? { v: 1, pan: 0 } : sfxPlace(x, z, 30); if (!pl) return false;
+        const o = sfxVoice(ctx, pl, mine ? 1.4 : 0.5);
+        sfxTone(ctx, o, t, 'sawtooth', 140, 210, 0.12, 0.03, 0.03);
+        [72, 76, 79, 84, 88].forEach((n, i) => sfxTone(ctx, o, t + 0.08 + i * 0.05, 'triangle', NOTE(n), NOTE(n), 0.3, 0.05, 0.008));
+        sfxHiss(ctx, o, t + 0.08, 0.5, 'highpass', 5000, 5000, 0.03, 0.7, 0.05);
+        return true;
+      },
+      nivel(ctx, t) {   // subes de nivel
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.6);
+        [67, 71, 74, 79].forEach((n, i) => sfxTone(ctx, o, t + i * 0.07, 'square', NOTE(n), NOTE(n), 0.14, 0.022, 0.005));
+        sfxTone(ctx, o, t + 0.28, 'triangle', NOTE(83), NOTE(83), 0.45, 0.06, 0.01);
+        return true;
+      },
+      mejora(ctx, t) {   // eliges mejora
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.4);
+        sfxTone(ctx, o, t, 'triangle', NOTE(76), NOTE(76), 0.12, 0.06); sfxTone(ctx, o, t + 0.08, 'triangle', NOTE(83), NOTE(83), 0.25, 0.06);
+        return true;
+      },
+      muerteSubita(ctx, t) {   // sirena
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(o);
+        for (let i = 0; i < 4; i++) sfxTone(ctx, lp, t + i * 0.16, 'square', i % 2 ? 660 : 880, i % 2 ? 660 : 880, 0.15, 0.05, 0.005);
+        sfxTone(ctx, o, t, 'sine', 70, 35, 0.8, 0.2);
+        return true;
+      },
+      tic(ctx, t, x, z, a) {   // últimos 10 segundos
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1), f = a.last ? 1760 : 1320;
+        sfxTone(ctx, o, t, 'sine', f, f, 0.06, a.last ? 0.07 : 0.045, 0.002); sfxHiss(ctx, o, t, 0.03, 'bandpass', 2500, 2500, 0.03, 2);
+        return true;
+      },
+      fin(ctx, t, x, z, a) {   // victoria, derrota o fin sin ganar
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, a.k === 'victoria' ? 1 : a.k === 'derrota' ? 2.2 : 1.6);
+        if (a.k === 'victoria') {
+          [[72, 0], [72, 0.12], [72, 0.24], [76, 0.36], [79, 0.6], [84, 0.84]].forEach(([n, d]) => sfxTone(ctx, o, t + d, 'square', NOTE(n), NOTE(n), 0.2, 0.025, 0.005));
+          [72, 76, 79, 84].forEach(n => sfxTone(ctx, o, t + 0.84, 'triangle', NOTE(n), NOTE(n), 1.3, 0.05, 0.02));
+          sfxHiss(ctx, o, t + 0.84, 1.2, 'highpass', 6000, 6000, 0.04, 0.7, 0.02);
+        } else if (a.k === 'derrota') {
+          [[67, 0], [66, 0.3], [65, 0.6], [64, 0.9]].forEach(([n, d]) => sfxTone(ctx, o, t + d, 'triangle', NOTE(n), NOTE(n) * 0.97, 0.38, 0.06, 0.01));
+          sfxTone(ctx, o, t + 0.9, 'sawtooth', NOTE(40), NOTE(40), 1.2, 0.04, 0.05);
+        } else [[72, 0], [79, 0.15], [76, 0.3]].forEach(([n, d]) => sfxTone(ctx, o, t + d, 'triangle', NOTE(n), NOTE(n), 0.4, 0.06, 0.01));
+        return true;
+      }
+    };
+    function sfxClock() {   // tic en los últimos 10 segundos (más agudo en los 3 últimos)
+      if (!gameActive || AI_ONLY || !(timeLeft > 0) || timeLeft > 10) { sfxTicSec = -1; return; }
+      const sec = Math.ceil(timeLeft);
+      if (sec !== sfxTicSec) { sfxTicSec = sec; sfx('tic', null, null, { last: sec <= 3 }); }
     }
 
     // ---------- CALIDAD GRÁFICA ----------
@@ -1584,7 +1859,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       sparkMesh.count = n; sparkMesh.instanceMatrix.needsUpdate = true; if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
     }
-    function spawnDeathBurst(x, z, colorHex) { spawnBurst(x, z, colorHex, 12); playTone(320, 90, 0.18, 'sawtooth', 0.06); }
+    function spawnDeathBurst(x, z, colorHex) { spawnBurst(x, z, colorHex, 12); }   // v8.4: el sonido va aparte (sfx 'baja')
     function spawnTrail(x, z, colorHex) {
       if (SIM) return;
       if (Math.random() > Q.sparks) return;
@@ -1627,7 +1902,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pendingUltis.push({ team, x: b.x, z: b.z, r: b.r, dmg: b.dmg, maxY: b.maxY, timer: b.delay, maxTimer: b.delay, ring, hits });
       }
       team.ultisCast++;
-      playTone(540, 880, 0.16, 'triangle', 0.07);
+      sfx('ulti', team.x, team.z, { k: team === sfxMe() ? 'yo' : 'otro' });
       return true;
     }
 
@@ -1813,7 +2088,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       spawnFloatText(c.x, 2.4, c.z, it.name.toUpperCase(), it.color, true);
       spawnBurst(c.x, c.z, parseInt(it.color.slice(1), 16), 14, 0.5);
       chestOpenFx(chestMesh, c.x, c.z, parseInt(it.color.slice(1), 16), t);
-      if (t === myTeam && !AI_ONLY) { showBanner(`¡Cofre! ${it.name}${dur ? ` (${dur} s)` : ''}`, 2200); playTone(523, 1046, 0.25, 'triangle', 0.08); }
+      if (t === myTeam && !AI_ONLY) showBanner(`¡Cofre! ${it.name}${dur ? ` (${dur} s)` : ''}`, 2200);
+      sfx('cofre', c.x, c.z, { k: t === sfxMe() ? 'yo' : 'otro' });
     }
     function updateChests(dt, aliveTeams) {
       chestDropTimer -= dt;
@@ -1835,6 +2111,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Disparo según el arma del cofre (sin arma, el de siempre)
     function fireWeapon(u, team, tx, tz) {
       const W = weaponOf(team);
+      if (team === sfxMe()) sfx('disparo', u.x, u.z, { w: W.pellets ? 'escopeta' : W.grenade ? 'granada' : W === WEAPONS.francotirador ? 'franco' : 'normal' });
       if (W === WEAPONS.normal) { spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg, team.dig*0.9); u.atkCd = team.fireRate; return; }
       u.atkCd = team.fireRate * W.rate;
       const dx = tx - u.x, dz = tz - u.z, d = DM.hypot(dx, dz) || 1;
@@ -1871,6 +2148,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function hpFloat(u, amt, heal) {
       if (SIM || !(amt >= 0.5)) return;
       const mine = !AI_ONLY && !!myTeam && u.team === myTeam.id;
+      if (heal) sfx('curar', u.x, u.z, { k: mine ? 'yo' : 'otro' });
       let slot = hpFloatOf.get(u); if (!slot) hpFloatOf.set(u, slot = {});
       const key = heal ? 'h' : 'd', prev = slot[key];
       if (prev && prev.maxLife - prev.life < 0.3 && floatTexts.includes(prev)) {
@@ -1923,6 +2201,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function destroyVoxel(x, y, z, owner, dirX = 0, dirZ = 0, blast = false) {
       const i = idx(x, y, z), m = grid[i]; if (!m) return;
       grid[i] = 0; gridHp[i] = 0; markChunkDirtyAt(x, z); miniBgDirty = true;
+      if (!blast) sfx('bloque', x, z, { m });
       if (m === 6) { scheduleBarrel(x, z, owner); return; }
       if (!blast || m === 5 || rng() < 0.5) spawnDebris(x, y, z, m, dirX, dirZ, blast ? (owner || 'none') : null);
       if (m === 4 && blast) for (let k = 0; k < 3; k++) spawnShard(x, y, z, owner);
@@ -1974,7 +2253,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ring.rotation.x = -Math.PI/2; ring.position.set(cx, 0.12, cz); scene.add(ring);
         setTimeout(() => { scene.remove(ring); ringGeo.dispose(); ringMat.dispose(); }, 240);
       }
-      playExplosion(isUlti);
+      playExplosion(isUlti, cx, cz);
       shake = Math.max(shake, isUlti ? 0.65 : (opts.small ? 0.12 : 0.3));
     }
 
@@ -2067,7 +2346,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (tp) tp.cells.push([x, y, z, m]);
         else spawnFallingBlock(x, y, z, m, dx, dz, owner);
       }
-      if (tp) { tp.owner = owner || 'none'; topples.push(tp); stats.topples++; addToppleWarning(tp); }
+      if (tp) { tp.owner = owner || 'none'; topples.push(tp); stats.topples++; addToppleWarning(tp); sfx('vuelca', mx, mz); }
       miniBgDirty = true; rebuildDirtyChunks();
       stats.collapses++; stats.collapsedBlocks += cells.length;
       if (teamsById[owner] && teamsById[owner].mode === 'demoler') stats.aiDemoCollapses++;
@@ -2075,7 +2354,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const ownerTeam = teamsById[owner]; if (ownerTeam) ownerTeam.demolitions++;
       fallStats.maxFalling = Math.max(fallStats.maxFalling, falling.length);
       shake = Math.max(shake, Math.min(0.9, 0.25 + cells.length / 250));
-      playRumble(cells.length);
+      sfx('derrumbe', mx, mz, { n: cells.length });
       if (cells.length >= DEMOLITION_MIN) demolitionBonus(owner, cells.length, mx, mz);
       return cells.length;
     }
@@ -2166,7 +2445,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const farX = tp.alongX ? (tp.sgn > 0 ? S.x1 : S.x0) : mx, farZ = tp.alongX ? mz : (tp.sgn > 0 ? S.z1 : S.z0);
       queueCollapseCheck(farX, farZ, owner); // el otro extremo de la franja
       miniBgDirty = true; rebuildDirtyChunks();
-      shake = Math.max(shake, 1.0); playRumble(tp.cells.length * 2); playExplosion(true);
+      shake = Math.max(shake, 1.0); sfx('torre', mx, mz, { n: tp.cells.length * 2 });
       spawnFloatText(mx, 3, mz, '¡TORRE!', '#fca5a5', true);
       if (teamsById[owner] === myTeam && !AI_ONLY) showBanner('¡Torre derribada!', 1800);
     }
@@ -2311,7 +2590,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (team.dashCd > 0 || team.dashT > 0 || !teamAlive(team)) return false;
       const l = DM.hypot(dx, dz); if (l < 0.01) return false;
       team.dashDirX = dx / l; team.dashDirZ = dz / l; team.dashT = DASH_TIME; team.dashCd = DASH_CD; team.dashHit = new Set(); team.dashes++;
-      if (team === myTeam) playTone(260, 90, 0.22, 'sawtooth', 0.06);
+      if (team === myTeam) sfx('embestida');
       return true;
     }
     function updateDash(t, dt) {
@@ -2465,7 +2744,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!pausedByUpgrade || !myTeam) return;
       const upg = pendingUpgradeChoices[i] || pendingUpgradeChoices[0] || UPGRADE_POOL[0];
       upg.apply(myTeam);
-      playTone(440, 880, 0.25, 'triangle', 0.1);
+      sfx('mejora');
       if (upgradeQueue.length) { openNextUpgrade(); return; }
       pausedByUpgrade = false;
       document.getElementById('upgrade-modal').style.display = 'none';
@@ -2480,6 +2759,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       while (team.xp >= team.nextXp) {
         team.xp -= team.nextXp; team.level++; team.nextXp = Math.round(team.nextXp * 1.35);
+        if (team === sfxMe()) sfx('nivel');
         if (isHuman(team)) { if (!MP) queueUpgrade(team.level); else { if (!team.upgPend) team.upgT = MP_UPG_SECS; team.upgPend++; } }
         else UPGRADE_POOL[Math.floor(rng()*UPGRADE_POOL.length)].apply(team);
       }
@@ -2495,13 +2775,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // v7.1 escudo del cofre: absorbe el daño antes que la vida
       if (u.shield > 0) {
         const a = Math.min(u.shield, amount); u.shield -= a; amount -= a;
-        if (amount <= 0) { spawnFloatText(u.x, 1.4, u.z, 'ESCUDO', '#67e8f9'); return; }
+        if (amount <= 0) { spawnFloatText(u.x, 1.4, u.z, 'ESCUDO', '#67e8f9'); sfx('escudo', u.x, u.z); return; }
       }
       const dealt = Math.max(0, Math.min(u.hp, amount));
       u.hp -= amount;
       if (stats.damageBy[cause] !== undefined) stats.damageBy[cause] += dealt;
       if (att && att.id !== u.team) att.dmgDealt += dealt;
       hpFloat(u, amount, false);
+      sfx('golpe', u.x, u.z, { k: sfxKind(u.team, att), big: amount >= 30, dash: cause === 'embestida' });
       u.mesh.scale.set(1.22, 0.82, 1.22);
       u.hitFlash = 0.1;
       if (u.hp <= 0) {
@@ -2514,6 +2795,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           u.mesh.material.transparent = true; u.mesh.material.needsUpdate = true;
           u.mesh.material.emissive.setHex(0xffffff); u.mesh.material.emissiveIntensity = 0.8; u.glow = false;
           spawnDeathBurst(u.x, u.z, u.colorHex);
+          { const k = sfxKind(u.team, att); sfx('baja', u.x, u.z, { k: k === 'doy' ? 'mia' : k }); }
           // Sin plaza (el equipo ha bajado del umbral de gemas): esta unidad ya no vuelve
           if (u.merc) u.leaving = true;   // el mercenario no vuelve
           else if (own && ownSize > own.slots) {
@@ -2544,11 +2826,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (WIPE_RESPAWN_TIME > 0 && !suddenDeath) {
             own.wipeT = WIPE_RESPAWN_TIME; own.wipes++; stats.wipes++;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause;   // v8.2: para el aviso grande
+            sfx('arrasado', own.x, own.z, { k: own === sfxMe() ? 'yo' : 'otro' });
           } else {
             own.eliminatedAt = MATCH_SECONDS - timeLeft;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause; own.outPlace = teams.filter(inGame).length + 1;
             if (suddenDeath) stats.suddenDeathElims++;
             if (own !== myTeam || AI_ONLY) showBanner(`${own.label} queda eliminado`, 2200);
+            sfx('equipo', own.x, own.z, { k: own === sfxMe() ? 'yo' : att && att === sfxMe() ? 'mia' : 'otro' });
           }
         }
       }
@@ -2583,7 +2867,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       u.mesh.visible = true; u.mesh.rotation.set(0, 0, 0); u.mesh.scale.set(1, 1, 1); u.mesh.position.set(u.x, 0.35, u.z);
       u.hpEl.style.display = 'block';
       spawnBurst(u.x, u.z, u.colorHex, 10, 0.3);
-      if (team === myTeam && !quiet) { spawnFloatText(u.x, 1.9, u.z, '¡REFUERZO!', team.css, true); playTone(330, 660, 0.2, 'triangle', 0.07); }
+      if (team === myTeam && !quiet) { spawnFloatText(u.x, 1.9, u.z, '¡REFUERZO!', team.css, true); sfx('refuerzo'); }
     }
 
     function regroupTeam(team) {
@@ -2599,7 +2883,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       team.wipeT = 0; team.dashT = 0; team.blockedT = 0; team.unstickT = 0;
       for (const u of team.units.filter(v => v.leaving)) removeUnit(team, u);
       for (const u of team.units) { if (u.dying) { u.dying = false; u.mesh.visible = false; } respawnUnit(team, u, true); u.invuln = 2.5; }
-      if (team === myTeam && !AI_ONLY) showBanner('¡Escuadrón reagrupado!', 1800);
+      if (team === myTeam && !AI_ONLY) { showBanner('¡Escuadrón reagrupado!', 1800); sfx('reagrupado'); }
     }
 
     // v7.0: plazas según las gemas que lleva el equipo (con margen para no entrar y salir a cada gema) + las ganadas con desertores
@@ -2657,6 +2941,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (m !== 0) {
           const before = gridHp[i];
           hit = true; gridHp[i] -= digPower; markChunkDirtyAt(gx, gz);
+          if (gridHp[i] > 0 && sfxMe() && teamId === sfxMe().id) sfx('muro', gx, gz);
           if (rng() < 0.35) spawnDebris(gx,y,gz, m, 0, 0);
           if (gridHp[i] <= 0) {
             destroyVoxel(gx, y, gz, teamId);
@@ -3485,6 +3770,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const blueAlive = inGame(myTeam);
       document.getElementById('end-title').textContent =
         !blueAlive ? 'DERROTA' : (w === myTeam ? '¡VICTORIA!' : `GANADOR: ${w.label.toUpperCase()}`);
+      if (!AI_ONLY) sfx('fin', null, null, { k: !blueAlive ? 'derrota' : w === myTeam ? 'victoria' : 'fin' });
       const winnerTxt = (!blueAlive && w !== myTeam) ? ` · Gana ${w.label}` : '';
       document.getElementById('end-stats').textContent =
         `${reason}${winnerTxt} · Tu puesto: ${pos}º${demoTxt} · ` +
@@ -3525,7 +3811,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (g === null) { t.upgT -= dt; if (t.upgT <= 0) g = Math.floor(rng() * UPGRADE_POOL.length); }
           if (g !== null) {
             UPGRADE_POOL[g].apply(t); t.upgPend--; t.upgDone++; t.upgT = MP_UPG_SECS;
-            if (t === myTeam) playTone(440, 880, 0.25, 'triangle', 0.1);
+            if (t === myTeam) sfx('mejora');
           }
         }
       }
@@ -4246,7 +4532,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!suddenDeath && SUDDEN_DEATH_AT > 0 && timeLeft <= SUDDEN_DEATH_AT) {
         suddenDeath = true;
         showBanner('¡MUERTE SÚBITA! Se acabaron los refuerzos', 3200);
-        playTone(220, 110, 0.5, 'sawtooth', 0.08);
+        sfx('muerteSubita');
       }
       for (const t of teams) if (t.wipeT > 0) { t.wipeT -= dt; if (t.wipeT <= 0) regroupTeam(t); }
 
@@ -4475,7 +4761,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           `<span style="color:#94a3b8">1-4 equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps</span>`;
       }
       updateUltiPreview();
-      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now);
+      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock();
       renderFalling();
 
       // Particles & debris
