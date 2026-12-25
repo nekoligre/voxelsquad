@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v8.6</title>
+  <title>Voxel Squad 4 Teams - v8.7</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -343,7 +343,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.6</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V8.7</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -485,7 +485,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '8.6';
+    const GAME_VERSION = '8.7';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -2325,6 +2325,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const place = Math.max(0, ranked.indexOf(t)), p = !COFRE_SEGUN_PUESTO ? 0.5 : (ranked.length > 1 ? place / (ranked.length - 1) : 0);
       const rar = c.rar || 0, R = RAREZA[rar];
       let id = COFRE_SOLO && ITEMS[COFRE_SOLO] ? COFRE_SOLO : pickItem(p, rar);
+      const gunPrev = SIM ? null : gunHeld(t);   // v8.7
       id = applyItem(t, id, rar);
       if (rar === 2) {   // v8.6: el legendario además cura del todo y pone escudo
         for (const u of t.units) if (u.alive) { const b = u.hp; u.hp = t.maxHp; hpFloat(u, u.hp - b, true); }
@@ -2336,7 +2337,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       spawnFloatText(c.x, 2.4, c.z, label.toUpperCase(), it.color, true);
       if (rar) spawnFloatText(c.x, 3.4, c.z, rar === 2 ? '¡LEGENDARIO!' : '¡RARO!', R.color, rar === 2);
       spawnBurst(c.x, c.z, col, rar === 2 ? 26 : 14, 0.5);
-      chestOpenFx(chestMesh, c.x, c.z, col, t);
+      chestOpenFx(chestMesh, c.x, c.z, col, t, id);
+      if (gunPrev && WEAPONS[id] && gunMeshes[id]) gunWait.set(t, { kind: gunPrev.kind, lv: gunPrev.lv, until: performance.now() + 1100 });
       if (rar === 2 && !SIM) { groundRing(c.x, c.z, R.hex, 0.6, 6, 0.9, 0.8); spawnSparkle(c.x, 1.2 + groundAt(c.x, c.z), c.z, R.hex, 30); shake = Math.max(shake, 0.3); }
       if (t === myTeam && !AI_ONLY) showBanner(`¡Cofre${rar ? ' ' + R.name : ''}! ${label}${dur ? ` (${dur} s)` : ''}${rar === 2 ? ' + vida y escudo' : ''}`, 2400);
       else if (rar === 2) showBanner(`${t.label} se lleva el cofre legendario: ${label}`, 2400);
@@ -2361,7 +2363,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     // Disparo según el arma del cofre (sin arma, el de siempre)
-    function fireWeapon(u, team, tx, tz) {
+    function fireWeapon(u, team, tx, tz) {   // v8.7: lo que se ve alrededor del disparo
+      const n0 = projectiles.length;
+      if (!SIM) gunShot(u, team, tx, tz);
+      fireWeaponSim(u, team, tx, tz);
+      if (!SIM) gunMuzzle(u, n0);
+    }
+    function fireWeaponSim(u, team, tx, tz) {
       const W = weaponOf(team);
       if (team === sfxMe()) sfx('disparo', u.x, u.z, { w: W.sfx || 'normal' });
       if (W === WEAPONS.normal) { spawnProjectile(u.x, u.z, tx, tz, team.id, team.dmg, team.dig*0.9); u.atkCd = team.fireRate; return; }
@@ -2401,13 +2409,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const rx = e.x - u.x, rz = e.z - u.z, s = rx * ux + rz * uz;
         if (s > 0 && s < end + 0.5 && Math.abs(rx * uz - rz * ux) < 0.65) damageUnit(e, dmg, team.id, 'rayo');
       }
-      if (!SIM) rayFx(u.x, u.z, ux, uz, end, team);
+      if (!SIM) rayFx(u.x, u.z, ux, uz, end, team, u);
     }
-    function rayFx(x, z, ux, uz, len, team) {
+    function rayFx(x, z, ux, uz, len, team, u) {
+      const A = u && gunAim.get(u);   // v8.7: sale de la boca del arma
+      let y = 0.5 + groundAt(x, z);
+      if (A && A.tip) { len = Math.max(0.3, len - ((A.tip.x - x) * ux + (A.tip.z - z) * uz)); x = A.tip.x; z = A.tip.z; y = A.tip.y; }
       const col = new THREE.Color(TEAM_META[team.id] ? TEAM_META[team.id].hex : 0xffffff).lerp(new THREE.Color(0xffffff), 0.55);
       for (const [c, w0] of [[col, 0.36], [0xffffff, 0.12]]) {   // halo del color del equipo y núcleo blanco
         const m = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
-        m.position.set(x + ux * len / 2, 0.5 + groundAt(x, z), z + uz * len / 2); m.rotation.y = Math.atan2(ux, uz); m.scale.set(w0, w0, len); scene.add(m);
+        m.position.set(x + ux * len / 2, y, z + uz * len / 2); m.rotation.y = Math.atan2(ux, uz); m.scale.set(w0, w0, len); scene.add(m);
         pickFx.push({ k: 'ray', mesh: m, age: 0, dur: 0.3, w0 });
       }
       spawnSparkle(x + ux * len, 0.6 + groundAt(x + ux * len, z + uz * len), z + uz * len, 0xbef264, 6);
@@ -3019,6 +3030,140 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     shieldMesh.count = 0; shieldMesh.frustumCulled = false;
     if (!SIM) scene.add(shieldMesh);
     const shieldDummy = new THREE.Object3D();
+    // ---------- v8.7: ARMAS EN LAS UNIDADES ----------
+    // Piezas de cada arma: [ancho, alto, largo, x, y, z, color]; z hacia delante; 'a' = color del arma (sin luz: siempre vivo).
+    // hold: dónde la lleva respecto al centro de la unidad (a la derecha; la bazuca, al hombro); tip: la boca, desde hold.
+    const GUN_SCALE = 1.35, GUN_MAX = 40, GUN_LV = [1, 1.1, 1.22];
+    const GUN_PARTS = {
+      normal: { hold: [0.32, -0.02, 0.2], tip: 0.52, parts: [
+        [0.12, 0.14, 0.5, 0, 0, 0.1, 0x374151], [0.09, 0.18, 0.1, 0, -0.12, -0.04, 0x1f2937], [0.06, 0.06, 0.16, 0, 0.02, 0.43, 0x111827],
+        [0.13, 0.04, 0.3, 0, 0.08, 0.08, 'a']] },
+      escopeta: { hold: [0.32, -0.02, 0.2], tip: 0.64, parts: [
+        [0.12, 0.15, 0.3, 0, -0.03, -0.12, 0x92400e], [0.13, 0.14, 0.2, 0, 0, 0.12, 0x44403c],
+        [0.07, 0.07, 0.42, -0.04, 0.03, 0.42, 0x1c1917], [0.07, 0.07, 0.42, 0.04, 0.03, 0.42, 0x1c1917], [0.17, 0.05, 0.06, 0, 0.03, 0.5, 'a']] },
+      francotirador: { hold: [0.32, -0.02, 0.12], tip: 0.92, parts: [
+        [0.1, 0.14, 0.28, 0, -0.02, -0.18, 0x27272a], [0.11, 0.12, 0.36, 0, 0, 0.12, 0x3f3f46], [0.05, 0.05, 0.62, 0, 0.02, 0.6, 0x18181b],
+        [0.08, 0.08, 0.26, 0, 0.12, 0.1, 0x18181b], [0.09, 0.09, 0.03, 0, 0.12, 0.24, 'a'], [0.12, 0.03, 0.2, 0, -0.06, 0.15, 'a']] },
+      lanzagranadas: { hold: [0.34, -0.02, 0.2], tip: 0.44, parts: [
+        [0.18, 0.18, 0.5, 0, 0.02, 0.15, 0x3f3f46], [0.24, 0.22, 0.16, 0, -0.02, 0, 0x57534e], [0.09, 0.16, 0.09, 0, -0.14, -0.05, 0x1f2937],
+        [0.21, 0.21, 0.06, 0, 0.02, 0.4, 'a'], [0.25, 0.05, 0.17, 0, 0.09, 0, 'a']] },
+      ametralladora: { hold: [0.34, -0.02, 0.2], tip: 0.66, parts: [
+        [0.16, 0.16, 0.32, 0, 0, 0, 0x52525b], [0.05, 0.05, 0.5, -0.05, 0.03, 0.38, 0x27272a], [0.05, 0.05, 0.5, 0.05, 0.03, 0.38, 0x27272a],
+        [0.05, 0.05, 0.5, 0, -0.05, 0.38, 0x27272a], [0.1, 0.18, 0.14, 0, -0.16, 0, 0x3f3f46], [0.05, 0.08, 0.18, 0, 0.13, 0, 0x18181b],
+        [0.18, 0.18, 0.05, 0, 0, 0.52, 'a'], [0.17, 0.04, 0.2, 0, 0.07, -0.02, 'a']] },
+      lanzallamas: { hold: [0.32, -0.02, 0.22], tip: 0.5, parts: [
+        [0.2, 0.36, 0.2, 0, 0.02, -0.3, 0xb91c1c], [0.04, 0.04, 0.2, 0, -0.08, -0.12, 0x111827], [0.12, 0.12, 0.42, 0, 0, 0.14, 0x44403c],
+        [0.15, 0.15, 0.08, 0, 0, 0.38, 0x1c1917], [0.1, 0.12, 0.12, 0, 0, 0.47, 'a'], [0.21, 0.05, 0.21, 0, 0.12, -0.3, 'a']] },
+      bazuca: { hold: [0.26, 0.34, 0.0], tip: 0.62, parts: [
+        [0.2, 0.2, 0.95, 0, 0, 0.05, 0x4b5320], [0.24, 0.24, 0.08, 0, 0, -0.44, 0x27272a], [0.08, 0.16, 0.08, 0, -0.16, 0.1, 0x1f2937],
+        [0.05, 0.1, 0.06, 0, 0.14, 0.15, 0x18181b], [0.14, 0.14, 0.12, 0, 0, 0.56, 'a'], [0.21, 0.06, 0.21, 0, 0, -0.2, 'a']] },
+      rayo: { hold: [0.32, -0.02, 0.2], tip: 0.54, parts: [
+        [0.14, 0.16, 0.4, 0, 0, 0.06, 0xe5e7eb], [0.09, 0.16, 0.09, 0, -0.14, -0.06, 0x374151], [0.08, 0.08, 0.24, 0, 0.01, 0.36, 0x9ca3af],
+        [0.17, 0.06, 0.05, 0, 0.01, 0.12, 'a'], [0.17, 0.06, 0.05, 0, 0.01, 0.22, 'a'], [0.17, 0.06, 0.05, 0, 0.01, 0.32, 'a'], [0.1, 0.1, 0.05, 0, 0.01, 0.5, 'a']] }
+    };
+    const GUN_KINDS = Object.keys(GUN_PARTS);
+    // Junta las piezas en una sola malla (las de color del arma aparte, para que brillen)
+    function gunGeo(parts, accent) {
+      const pos = [], nor = [], col = [], c = new THREE.Color();
+      for (const [w, h, l, x, y, z, k] of parts) {
+        if ((k === 'a') !== accent) continue;
+        const g = new THREE.BoxGeometry(w, h, l).toNonIndexed(); g.translate(x, y, z);
+        const P = g.attributes.position.array, N = g.attributes.normal.array;
+        if (!accent) c.setHex(k);
+        for (let i = 0; i < P.length; i += 3) { pos.push(P[i], P[i + 1], P[i + 2]); nor.push(N[i], N[i + 1], N[i + 2]); if (!accent) col.push(c.r, c.g, c.b); }
+        g.dispose();
+      }
+      if (!pos.length) return null;
+      const G = new THREE.BufferGeometry();
+      G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      if (!accent) G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      return G;
+    }
+    const gunBodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 });
+    const gunGlowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const gunMeshes = {};
+    if (!SIM) for (const k of GUN_KINDS) {
+      const body = new THREE.InstancedMesh(gunGeo(GUN_PARTS[k].parts, false), gunBodyMat, GUN_MAX);
+      const gg = gunGeo(GUN_PARTS[k].parts, true), glow = gg ? new THREE.InstancedMesh(gg, gunGlowMat, GUN_MAX) : null;
+      for (const m of [body, glow]) if (m) { m.count = 0; m.frustumCulled = false; scene.add(m); }
+      if (glow) glow.setColorAt(0, new THREE.Color(0xffffff));
+      gunMeshes[k] = { body, glow };
+    }
+    // Un arma suelta (la que sale volando del cofre)
+    function gunModel(kind, acc) {
+      const M = gunMeshes[kind], g = new THREE.Group();
+      g.add(new THREE.Mesh(M.body.geometry, gunBodyMat));
+      if (M.glow) { const gm = new THREE.MeshBasicMaterial({ color: acc }); g.add(new THREE.Mesh(M.glow.geometry, gm)); g.userData.own = gm; }
+      return g;
+    }
+    const gunKindOf = t => t.weaponT > 0 && GUN_PARTS[t.weapon] ? t.weapon : 'normal';
+    // El arma del cofre se ve en las manos cuando llega volando; mientras, la de antes
+    const gunWait = new WeakMap();
+    function gunHeld(t) {
+      const W = gunWait.get(t); if (W && performance.now() < W.until) return W;
+      const kind = gunKindOf(t); return { kind, lv: kind === 'normal' ? 1 : (t.weaponLv || 1) };
+    }
+    const gunAccent = (t, kind) => kind === 'normal' ? (TEAM_META[t.id] ? TEAM_META[t.id].hex : 0xffffff) : parseInt(ITEMS[kind].color.slice(1), 16);
+    const gunAim = new WeakMap(), gunDummy = new THREE.Object3D(), gunCol = new THREE.Color();
+    gunDummy.rotation.order = 'YXZ';   // primero el giro y luego el cabeceo del retroceso
+    const gunAimOf = u => { let A = gunAim.get(u); if (!A) gunAim.set(u, A = { yaw: Math.atan2(CENTER_X - u.x, CENTER_Z - u.z), to: null, shot: -1e9, lx: u.x, lz: u.z, tip: null }); return A; };
+    // Al disparar: apunta al blanco de golpe, guarda dónde está la boca y echa el fogonazo
+    function gunShot(u, team, tx, tz) {
+      if (SIM || !u.mesh) return;
+      const A = gunAimOf(u), H = gunHeld(team), kind = H.kind, G = GUN_PARTS[kind], s = GUN_SCALE * GUN_LV[H.lv - 1];
+      A.to = A.yaw = Math.atan2(tx - u.x, tz - u.z); A.shot = performance.now();
+      const cy = Math.cos(A.yaw), sy = Math.sin(A.yaw), P = u.mesh.position, hx = G.hold[0] * s, hz = (G.hold[2] + G.tip) * s;
+      A.tip = { x: P.x + hx * cy + hz * sy, y: P.y + G.hold[1] * s, z: P.z - hx * sy + hz * cy };
+      const col = kind === 'normal' ? 0xfde68a : gunAccent(team, kind);
+      for (let k = 0; k < 2; k++) pushSpark({ x: A.tip.x, y: A.tip.y, z: A.tip.z, rx: 0, ry: 0, vx: sy * (1 + k * 2), vy: 0.3, vz: cy * (1 + k * 2), grav: 0, life: 0.07, maxLife: 0.07, color: k ? 0xffffff : col });
+    }
+    // Lo que acaba de disparar sale de la boca y en un momento se junta con su trayectoria
+    function gunMuzzle(u, n0) {
+      const A = gunAim.get(u); if (!A || !A.tip) return;
+      for (let i = n0; i < projectiles.length; i++) {
+        const p = projectiles[i]; if (!p.mesh) continue;
+        const U = p.mesh.userData; U.ox = A.tip.x - p.x; U.oy = A.tip.y - 0.45; U.oz = A.tip.z - p.z; U.k = 1;
+        p.mesh.position.set(A.tip.x, A.tip.y, A.tip.z);
+      }
+    }
+    function renderGuns(dt, now) {
+      if (SIM) return;
+      const n = {}; for (const k of GUN_KINDS) n[k] = 0;
+      for (const t of teams) {
+        const H = gunHeld(t), kind = H.kind, G = GUN_PARTS[kind], lv = H.lv, M = gunMeshes[kind];
+        const acc = gunAccent(t, kind), s0 = GUN_SCALE * GUN_LV[lv - 1];
+        for (const u of t.units) {
+          if (!u.mesh || !u.mesh.visible || !u.alive || u.dying || n[kind] >= GUN_MAX) continue;
+          const A = gunAimOf(u);
+          // hacia dónde: al blanco si acaba de disparar; si no, hacia donde anda
+          const mvx = u.x - A.lx, mvz = u.z - A.lz; A.lx = u.x; A.lz = u.z;
+          let want = A.yaw;
+          if (now - A.shot < 900 && A.to != null) want = A.to;
+          else if (mvx * mvx + mvz * mvz > 1e-5) want = Math.atan2(mvx, mvz);
+          let d = want - A.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); A.yaw += d * Math.min(1, dt * 12);
+          const kick = Math.max(0, 1 - (now - A.shot) / 120);
+          const P = u.mesh.position, cy = Math.cos(A.yaw), sy = Math.sin(A.yaw);
+          const hx = G.hold[0] * s0, hy = G.hold[1] * s0, hz = G.hold[2] * s0 - kick * 0.12;
+          gunDummy.position.set(P.x + hx * cy + hz * sy, P.y + hy, P.z - hx * sy + hz * cy);
+          gunDummy.rotation.set(-kick * 0.28, A.yaw, 0);
+          const fs = u.mesh.scale; gunDummy.scale.set(s0 * fs.x, s0 * fs.y, s0 * fs.z);
+          gunDummy.updateMatrix();
+          const i = n[kind]++;
+          M.body.setMatrixAt(i, gunDummy.matrix);
+          if (M.glow) {
+            M.glow.setMatrixAt(i, gunDummy.matrix);
+            gunCol.setHex(acc);
+            if (kind === 'lanzallamas') gunCol.multiplyScalar(0.8 + 0.4 * Math.random());   // la llama piloto
+            else if (lv === 3) gunCol.multiplyScalar(1 + 0.35 * Math.sin(now * 0.01 + i));  // nivel III: late
+            M.glow.setColorAt(i, gunCol);
+          }
+        }
+      }
+      for (const k of GUN_KINDS) {
+        const M = gunMeshes[k]; M.body.count = n[k]; M.body.instanceMatrix.needsUpdate = true;
+        if (M.glow) { M.glow.count = n[k]; M.glow.instanceMatrix.needsUpdate = true; if (M.glow.instanceColor) M.glow.instanceColor.needsUpdate = true; }
+      }
+    }
     function renderShields() {
       let n = 0;
       if (gameActive) for (const t of teams) for (const u of t.units) {
@@ -3689,14 +3834,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       m.rotation.x = -Math.PI / 2; m.position.set(x, Math.max(0, groundAt(x, z)) + 0.07, z); m.scale.setScalar(r0); m.renderOrder = 3; scene.add(m);
       pickFx.push({ k: 'ring', mesh: m, age: 0, dur, r0, r1, op });
     }
-    function chestOpenFx(mesh, x, z, col, t) {
+    function chestOpenFx(mesh, x, z, col, t, id = null) {
       if (SIM) return;
       const gy = groundAt(x, z);
       if (mesh) pickFx.push({ k: 'chest', mesh, age: 0, dur: 0.85, y0: mesh.position.y, ry0: mesh.rotation.y, lid: mesh.children[1] || null });
       const cm = new THREE.Mesh(columnGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       cm.position.set(x, 3.5 + gy, z); scene.add(cm); pickFx.push({ k: 'col', mesh: cm, age: 0, dur: 0.65 });
       groundRing(x, z, col, 0.5, 3.4, 0.55, 0.75);
-      const om = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: col }));
+      const om = id && gunMeshes[id] ? gunModel(id, col) : new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: col }));   // v8.7: el arma misma
       om.position.set(x, 0.5 + gy, z); om.scale.setScalar(0.3); scene.add(om);
       pickFx.push({ k: 'orb', mesh: om, t, x0: x, z0: z, age: 0, dur: 1.05, col });
     }
@@ -3723,6 +3868,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       try { el.animate([{ transform: 'scale(1)' }, { transform: `scale(${scale})`, filter: 'brightness(1.7)' }, { transform: 'scale(1)' }], { duration: ms, easing: 'ease-out' }); } catch (e) {}
     }
     function orbArrive(f) {
+      gunWait.delete(f.t);   // v8.7: ya tiene el arma en las manos
       const t = f.t, gy = groundAt(t.x, t.z);
       spawnSparkle(t.x, 1 + gy, t.z, f.col, 14);
       groundRing(t.x, t.z, f.col, 0.4, 2.3, 0.5, 0.7);
@@ -3731,7 +3877,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function clearPickFx() {
       for (const f of pickFx) {
         scene.remove(f.mesh);
-        if (f.k === 'ring' || f.k === 'col' || f.k === 'orb' || f.k === 'ray') f.mesh.material.dispose();
+        if ((f.k === 'ring' || f.k === 'col' || f.k === 'orb' || f.k === 'ray') && f.mesh.material) f.mesh.material.dispose();
+        if (f.mesh.userData.own) f.mesh.userData.own.dispose();
       }
       pickFx.length = 0; hudFly.forEach(f => f.el.remove()); hudFly.length = 0; hudGemLag = 0;
     }
@@ -3775,7 +3922,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const q = (p - 0.45) / 0.55, e = q * q, tx = f.t.x, tz = f.t.z, ty = 1.0 + groundAt(tx, tz), sy = 2.5 + gy0;
             m.position.set(f.x0 + (tx - f.x0) * e, sy + (ty - sy) * e + Math.sin(q * Math.PI) * 0.8, f.z0 + (tz - f.z0) * e); m.scale.setScalar(1.2 * (1 - 0.6 * q));
           }
-          if (p >= 1) { scene.remove(m); m.material.dispose(); pickFx.splice(i, 1); orbArrive(f); }
+          if (p >= 1) { scene.remove(m); if (m.material) m.material.dispose(); if (m.userData.own) m.userData.own.dispose(); pickFx.splice(i, 1); orbArrive(f); }
         }
       }
       // gemas que suben al marcador: al llegar, el número sube y el marcador late
@@ -5051,7 +5198,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // Projectiles
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i]; p.life -= dt; p.x += p.vx*dt; p.z += p.vz*dt;
-        if (p.mesh) { p.mesh.position.set(p.x, 0.45, p.z); if (p.fire) projFlameLook(p); else if (p.rocket) projRocketTrail(p); }
+        if (p.mesh) {
+          const U = p.mesh.userData;
+          if (U.k > 0) { U.k = Math.max(0, U.k - dt * 5); p.mesh.position.set(p.x + U.ox * U.k, 0.45 + U.oy * U.k, p.z + U.oz * U.k); }
+          else p.mesh.position.set(p.x, 0.45, p.z);
+          if (p.fire) projFlameLook(p); else if (p.rocket) projRocketTrail(p);
+        }
         let hit = false;
         for (const team of teams) {
           if (team.id === p.teamId) continue;
@@ -5193,6 +5345,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       flushGround();
       renderBlobs();
       renderShields();
+      renderGuns(dt, now);
       renderChests(now);
       renderFires(dt);
 
