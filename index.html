@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v9.5</title>
+  <title>Voxel Squad 4 Teams - v9.6</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -380,7 +380,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.5</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.6</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -525,7 +525,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '9.5';
+    const GAME_VERSION = '9.6';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -611,6 +611,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAMARA_CERCA = T('CAMARA_CERCA', true);       // v9.5: cámara más cerca y con zoom (rueda, Z o la lupa)
     const CAMARA_ZOOM = T('CAMARA_ZOOM', 0.8);          // v9.5: distancia por defecto (1 = la de antes)
     const FLECHAS_RIVALES = T('FLECHAS_RIVALES', true); // v9.5: flechas de color hacia los rivales que no ves
+    const FLECHA_UNIDAD = T('FLECHA_UNIDAD', true);     // v9.6: la flecha apunta a la unidad rival más cercana, no al centro del equipo
     const MARCADOR_CAMARA = T('MARCADOR_CAMARA', true);   // v9.4: tocando el marcador eliges a quién ve la cámara cuando no juegas   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
@@ -4405,16 +4406,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const a = rivalArrows[t.id]; if (!a) continue;
         let show = false;
         if (gameActive && ft && t !== ft && inGame(t) && teamAlive(t) && rx > 40 && ryT > 20 && ryB > 20) {
-          const v = raVec.set(t.x, 1, t.z).project(camera), front = v.z < 1, sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
+          let tx = t.x, tz = t.z;
+          if (FLECHA_UNIDAD) {   // v9.6: su unidad viva más cercana a quien sigue la cámara
+            let bd = Infinity;
+            for (const u of t.units) if (u.alive && !u.dying && !u.leaving) { const dd = (u.x - ft.x) * (u.x - ft.x) + (u.z - ft.z) * (u.z - ft.z); if (dd < bd) { bd = dd; tx = u.x; tz = u.z; } }
+          }
+          const v = raVec.set(tx, 1, tz).project(camera), front = v.z < 1, sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
           // fuera de la pantalla, o tapado por el marcador, la barra de abajo o el minimapa
           if (!front || sx < 12 || sx > W - 12 || sy < topSafe || sy > H - botSafe || (sx > W - mm - 30 && sy < mm + 30)) {
             let dx, dy;
             if (front) { dx = sx - cx; dy = sy - cy; }
-            else { dx = t.x - ft.x; dy = t.z - ft.z; }   // detrás de la cámara: basta el rumbo en el suelo
+            else { dx = tx - ft.x; dy = tz - ft.z; }   // detrás de la cámara: basta el rumbo en el suelo
             const k = 1 / Math.hypot(dx / rx, dy / (dy < 0 ? ryT : ryB));
             if (isFinite(k) && k > 0) {   // siempre en la elipse, hacia donde está (detrás de la cámara: el rumbo en el suelo)
               show = true;
-              const d = Math.hypot(t.x - ft.x, t.z - ft.z), far = Math.min(1, Math.max(0, (d - 18) / 42));
+              const d = Math.hypot(tx - ft.x, tz - ft.z), far = Math.min(1, Math.max(0, (d - 18) / 42));
               a.el.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px) scale(${(1 - 0.28 * far).toFixed(2)})`;
               a.el.style.opacity = (1 - 0.35 * far).toFixed(2);
               a.p.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
