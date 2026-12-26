@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v9.6</title>
+  <title>Voxel Squad 4 Teams - v9.7</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -31,7 +31,7 @@
     #timer { font-size: 18px; font-variant-numeric: tabular-nums; min-width: 54px; text-align: center; color: #facc15; }
     #timer.sudden { color: #f87171; animation: pulse 0.8s ease-in-out infinite alternate; }
     @keyframes pulse { from { opacity: 1; } to { opacity: 0.55; } }
-    .alive-pips { display: flex; gap: 3px; }
+    .alive-pips { display: flex; gap: 3px; flex-wrap: wrap; row-gap: 2px; max-width: 47px; }   /* v9.7: de 6 en adelante, en dos filas */
     .pip { width: 7px; height: 7px; border-radius: 2px; background: currentColor; opacity: 1; }
     .pip.dead { opacity: 0.2; }
     .pip.off { display: none; }
@@ -170,6 +170,22 @@
     .dmg-float.mine { font-size: 19px; font-weight: 900; color: #f87171; -webkit-text-stroke: 0.6px rgba(69,10,10,0.9); text-shadow: 0 2px 5px rgba(0,0,0,0.9); }
     .dmg-float.heal { font-size: 15px; font-weight: 900; color: #4ade80; text-shadow: 0 2px 5px rgba(0,0,0,0.9); }
     .dmg-float.heal.mine { font-size: 19px; color: #4ade80; -webkit-text-stroke: 0.6px rgba(5,46,22,0.9); }
+    /* v9.7: vida que se recupera fuera de combate (más pequeña que la de un botiquín) y barra que brilla en verde */
+    .dmg-float.heal.regen { font-size: 18px; color: #4ade80; -webkit-text-stroke: 0.6px rgba(5,46,22,0.9); }
+    .unit-hp.regen { border-color: rgba(134,239,172,0.95); animation: regenHp 0.8s ease-in-out infinite alternate; }
+    .unit-hp.regen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(220,252,231,0) 0%, rgba(220,252,231,0.85) 50%, rgba(220,252,231,0) 100%);
+      background-size: 40% 100%; background-repeat: no-repeat; animation: regenSweep 0.9s linear infinite; }
+    @keyframes regenHp { from { box-shadow: 0 0 2px rgba(74,222,128,0.45); } to { box-shadow: 0 0 9px rgba(74,222,128,1); } }
+    @keyframes regenSweep { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+    /* v9.7: modo focus: bordes en rojo (la intensidad la pone el juego) y aviso arriba con la vida que te queda */
+    #focus-vig { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0; display: none; will-change: opacity;
+      background: radial-gradient(ellipse 72% 68% at 50% 50%, rgba(220,38,38,0) 52%, rgba(220,38,38,0.32) 76%, rgba(185,28,28,0.88) 100%);
+      box-shadow: inset 0 0 70px 14px rgba(239,68,68,0.6); }
+    #focus-pill { position: absolute; top: 98px; left: 50%; transform: translate(-50%, 0); display: none; pointer-events: none; z-index: 6;
+      padding: 4px 14px; border-radius: 99px; background: rgba(69,10,10,0.84); border: 1px solid rgba(248,113,113,0.85);
+      font-size: 12px; font-weight: 900; letter-spacing: 0.05em; color: #fecaca; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    #focus-pill b { color: #f87171; }
+    body.touch #focus-pill { top: calc(86px + env(safe-area-inset-top)); font-size: 11px; padding: 3px 12px; }   /* debajo de las flechas de arriba */
     #elim-msg { position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%); display: none; text-align: center; pointer-events: none; z-index: 6;
       padding: 12px 26px 14px; border-radius: 16px; background: rgba(15, 23, 42, 0.78); border: 2px solid rgba(248, 113, 113, 0.75);
       box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-width: 92vw; }
@@ -375,12 +391,13 @@
 <body>
   <div id="game-container"></div>
   <div id="hp-layer"></div>
+  <div id="focus-vig"></div>
   <div id="fx-layer"></div>
   <div id="perf-hud"></div>
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.6</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.7</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -480,16 +497,17 @@
     <div id="pc-hint">WASD mover · Shift/E: Embestida · Clic Dcho / Espacio / Q: Ulti · Esc/P: pausa · M: Audio · G: gráficos · F: fps · Rueda/Z: zoom</div>
     <div id="watch-bar"></div>
     <div class="top-bar">
-      <div class="team-score" id="score-blue" style="color:#38bdf8"><span class="dot blue"></span><span id="gems-blue">0</span><div class="alive-pips" id="pips-blue"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
-      <div class="team-score" id="score-red" style="color:#fb7185"><span class="dot red"></span><span id="gems-red">0</span><div class="alive-pips" id="pips-red"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
+      <div class="team-score" id="score-blue" style="color:#38bdf8"><span class="dot blue"></span><span id="gems-blue">0</span><div class="alive-pips" id="pips-blue"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
+      <div class="team-score" id="score-red" style="color:#fb7185"><span class="dot red"></span><span id="gems-red">0</span><div class="alive-pips" id="pips-red"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
       <div id="timer">03:00</div>
-      <div class="team-score" id="score-amber" style="color:#f59e0b"><span class="dot amber"></span><span id="gems-amber">0</span><div class="alive-pips" id="pips-amber"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
-      <div class="team-score" id="score-emerald" style="color:#34d399"><span class="dot emerald"></span><span id="gems-emerald">0</span><div class="alive-pips" id="pips-emerald"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
+      <div class="team-score" id="score-amber" style="color:#f59e0b"><span class="dot amber"></span><span id="gems-amber">0</span><div class="alive-pips" id="pips-amber"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
+      <div class="team-score" id="score-emerald" style="color:#34d399"><span class="dot emerald"></span><span id="gems-emerald">0</span><div class="alive-pips" id="pips-emerald"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
     </div>
 
     <div id="event-banner">¡Alijo dorado en la bóveda central!</div>
     <div id="mp-lag">Esperando al anfitrión…</div>
     <div id="elim-msg"><div class="em-t"></div><div class="em-s"></div></div>
+    <div id="focus-pill"></div>
 
     <div id="minimap-wrap"><canvas id="minimap" width="132" height="132"></canvas></div>
 
@@ -525,7 +543,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '9.6';
+    const GAME_VERSION = '9.7';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -612,6 +630,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAMARA_ZOOM = T('CAMARA_ZOOM', 0.8);          // v9.5: distancia por defecto (1 = la de antes)
     const FLECHAS_RIVALES = T('FLECHAS_RIVALES', true); // v9.5: flechas de color hacia los rivales que no ves
     const FLECHA_UNIDAD = T('FLECHA_UNIDAD', true);     // v9.6: la flecha apunta a la unidad rival más cercana, no al centro del equipo
+    // v9.7: modo focus. Con pocas unidades vivas (FOCUS_PARTE de tus plazas, mínimo 1) la cámara se acerca (×FOCUS_ZOOM)
+    // y los bordes se ponen rojos, más fuertes y con latido más rápido cuanta menos vida te queda. Solo se ve: la partida no cambia.
+    const FOCUS = T('FOCUS', true), FOCUS_ZOOM = T('FOCUS_ZOOM', 0.8), FOCUS_PARTE = T('FOCUS_PARTE', 0.3);
     const MARCADOR_CAMARA = T('MARCADOR_CAMARA', true);   // v9.4: tocando el marcador eliges a quién ve la cámara cuando no juegas   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
@@ -638,14 +659,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const ARRASADO_BLOQUEO = T('ARRASADO_BLOQUEO', true);   // v9.1: quien lo elimina no coge sus gemas hasta pasados DEATH_GEM_LOCK s   // v9.0: parte de sus gemas que suelta un escuadrón al caer entero
     // v7.0: escuadrones que crecen con las gemas y ayudas para remontar.
     // EQUIPO_INICIAL 3, EQUIPO_MAX 3, RECOMPENSA 0, DUROS 0, REFUERZO_EXTRA 0 y DESERTORES false = la v6.9 idéntica.
-    const EQUIPO_INICIAL = T('EQUIPO_INICIAL', 2), EQUIPO_MAX = T('EQUIPO_MAX', 5);
-    const PLAZAS_GEMAS = T('PLAZAS_GEMAS', [30, 70, 120]);  // gemas que hay que llevar encima para la 3.ª, 4.ª y 5.ª unidad
+    // v9.7: hasta 8 unidades (antes 5 con [30, 70, 120])
+    const EQUIPO_INICIAL = T('EQUIPO_INICIAL', 2), EQUIPO_MAX = T('EQUIPO_MAX', 8);
+    const PLAZAS_GEMAS = T('PLAZAS_GEMAS', [30, 70, 120, 180, 250, 330]);  // gemas que hay que llevar encima para la 3.ª … 8.ª unidad
     const PLAZA_MARGEN = T('PLAZA_MARGEN', 10);             // la plaza se pierde al bajar de (umbral − margen): así no entra y sale a cada gema
     const RECOMPENSA = T('RECOMPENSA', 2);                  // gemas de más que suelta una unidad por cada unidad que su equipo tiene de más sobre el de quien la mata
     const DUROS = T('DUROS', 0.15);                         // «pocos pero duros»: +15 % de daño y de aguante por cada unidad de menos frente al equipo más grande
     const REFUERZO_EXTRA = T('REFUERZO_EXTRA', 2);          // segundos de más de refuerzo por cada unidad por encima de 3
     const DESERTORES = T('DESERTORES', true);               // la unidad que matas de un equipo con DESERTOR_DIF o más unidades de ventaja sobre el tuyo se pasa a tu bando
     const DESERTOR_DIF = T('DESERTOR_DIF', 1), DESERTOR_VIDA = T('DESERTOR_VIDA', 0.6); // 1 en vez de 2: en el simulador es lo que más deja remontar al último
+    // v9.7: fuera de combate se recupera vida: pasados REGEN_ESPERA s sin disparar a un rival ni recibir daño, cada unidad viva
+    // recupera REGEN_RITMO de su vida máxima por segundo. REGEN false = la v9.6.
+    const REGEN = T('REGEN', true), REGEN_ESPERA = T('REGEN_ESPERA', 4), REGEN_RITMO = T('REGEN_RITMO', 0.08);
     // Embestida
     const DASH_TIME = T('DASH_TIME', 0.22), DASH_SPEED = T('DASH_SPEED', 28), DASH_CD = T('DASH_CD', 4), DASH_DIG = T('DASH_DIG', 9), DASH_DMG = T('DASH_DMG', 18);
     // IA: velocidad al moverse, vida (fracción) por debajo de la que huye y ventaja necesaria para ir de caza
@@ -664,6 +689,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (DUROS > 0) parts.push(`Por cada unidad de menos que el equipo más grande pegas y aguantas un ${Math.round(DUROS * 100)} % más.`);
       if (RECOMPENSA > 0) parts.push(`Cazar a un equipo más grande da ${RECOMPENSA} gemas más por unidad de diferencia.`);
+      if (REGEN) parts.push(`Si pasas ${REGEN_ESPERA} s sin disparar a nadie ni recibir daño, tus unidades recuperan vida poco a poco.`);
       if (DESERTORES) parts.push(`Si matas a una unidad de un equipo con ${DESERTOR_DIF > 1 ? DESERTOR_DIF + ' o más unidades más' : 'más unidades'} que tú, se pasa a tu bando.`);
       if (T('COFRES', true)) parts.push('Cofres: en edificios, entre los escombros de los derrumbes, en el botín de un equipo eliminado y cayendo del cielo (mira el minimapa). Azul = raro (dura más y el arma sale a nivel II); cada minuto cae uno dorado legendario (arma a nivel III, vida y escudo). 7 armas: si repites arma, sube de nivel.');
       if (WIPE_RESPAWN_TIME > 0) parts.push(`Si caen todas tus unidades te reagrupas en ${WIPE_RESPAWN_TIME} s.`);
@@ -973,6 +999,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const o = sfxVoice(ctx, pl, mine ? 1.5 : 0.6);
         [76, 80, 83, 88].forEach((n, i) => { if (!mine && i > 1) return; sfxTone(ctx, o, t + i * 0.06, 'sine', NOTE(n), NOTE(n), 0.42, 0.05, 0.02); sfxTone(ctx, o, t + i * 0.06, 'triangle', NOTE(n), NOTE(n), 0.3, 0.015, 0.02, 7); });
         sfxHiss(ctx, o, t, 0.45, 'bandpass', 4500, 7000, 0.018, 1.2, 0.12);
+        return true;
+      },
+      regen(ctx, t) {   // v9.7: empiezas a recuperar vida fuera de combate (suave: se oye a menudo)
+        if (!sfxGate('regen', 1500, t)) return false;
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1.1);
+        [72, 79, 84].forEach((n, i) => sfxTone(ctx, o, t + i * 0.09, 'sine', NOTE(n), NOTE(n), 0.5, 0.035, 0.03));
+        sfxHiss(ctx, o, t, 0.5, 'bandpass', 5000, 8000, 0.01, 1.2, 0.15);
+        return true;
+      },
+      latido(ctx, t, x, z, a) {   // v9.7: modo focus con poca vida: dos golpes graves (con armónico para que suene en el móvil)
+        if (!sfxGate('latido', 250, t)) return false;
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 0.6 + 0.6 * Math.min(1, a.v || 0));
+        sfxTone(ctx, o, t, 'sine', 120, 52, 0.16, 0.16, 0.006); sfxTone(ctx, o, t, 'triangle', 240, 104, 0.09, 0.03, 0.004);
+        sfxTone(ctx, o, t + 0.17, 'sine', 105, 48, 0.14, 0.11, 0.006); sfxTone(ctx, o, t + 0.17, 'triangle', 210, 96, 0.08, 0.02, 0.004);
         return true;
       },
       refuerzo(ctx, t) {   // vuelve una unidad tuya
@@ -2642,6 +2682,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (t.magnetT > 0) add('imán', t.magnetT);
       if (t.turboT > 0) add('turbo', t.turboT);
       const mc = t.units.find(u => u.merc && u.alive); if (mc) add('mercenario', mc.mercT);
+      if (REGEN && t.units.some(u => u.alive && !u.dying && u.hp < t.maxHp)) {   // v9.7
+        if (t.calmT >= REGEN_ESPERA) fx.push(short ? '✚ vida' : '✚ recuperando vida');
+        else if (t.calmT >= 1.5) fx.push(short ? `✚ en ${Math.ceil(REGEN_ESPERA - t.calmT)}` : `✚ vida en ${Math.ceil(REGEN_ESPERA - t.calmT)} s`);
+      }
       return fx;
     }
 
@@ -2698,7 +2742,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     function newStats() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
-      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, wipeLocks: 0, demolitionGems: 0, voxelsAtStart: 0 };
+      return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, wipeLocks: 0, demolitionGems: 0, voxelsAtStart: 0, regenHp: 0 };
     }
     let stats = newStats();
     const aliveCount = t => t.units.filter(u => u.alive).length;
@@ -3182,7 +3226,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const unitGeos = {};
     const unitGeoFor = key => unitGeos[key] || (unitGeos[key] = unitVoxGeo(UNIT_SHAPE, unitPalFor(key)));
     const unitMatFor = merc => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: merc ? 0.3 : 0.55, metalness: merc ? 0.45 : 0.08 });
-    const blobMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.62, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }), 28);
+    const blobMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.62, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }), 48);
     blobMesh.count = 0; blobMesh.frustumCulled = false; blobMesh.renderOrder = 1;
     if (!SIM) scene.add(blobMesh);
     const blobDummy = new THREE.Object3D(); blobDummy.rotation.x = -Math.PI / 2;
@@ -3192,14 +3236,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (!SIM) scene.add(crownMesh);
     let hudLeader = null;
     // Burbuja del escudo del cofre
-    const shieldMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.72, 14, 10), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.22, depthWrite: false }), 28);
+    const shieldMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.72, 14, 10), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.22, depthWrite: false }), 48);
     shieldMesh.count = 0; shieldMesh.frustumCulled = false;
     if (!SIM) scene.add(shieldMesh);
     const shieldDummy = new THREE.Object3D();
     // ---------- v8.7: ARMAS EN LAS UNIDADES ----------
     // Piezas de cada arma: [ancho, alto, largo, x, y, z, color]; z hacia delante; 'a' = color del arma (sin luz: siempre vivo).
     // hold: dónde la lleva respecto al centro de la unidad (a la derecha; la bazuca, al hombro); tip: la boca, desde hold.
-    const GUN_SCALE = 1.35, GUN_MAX = 64, GUN_LV = [1, 1.1, 1.22];
+    const GUN_SCALE = 1.35, GUN_MAX = 96, GUN_LV = [1, 1.1, 1.22];
     const GUN_PARTS = {
       normal: { hold: [0.32, -0.02, 0.2], tip: 0.52, parts: [
         [0.12, 0.14, 0.5, 0, 0, 0.1, 0x374151], [0.09, 0.18, 0.1, 0, -0.12, -0.04, 0x1f2937], [0.06, 0.06, 0.16, 0, 0.02, 0.43, 0x111827],
@@ -3488,7 +3532,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function renderShields() {
       let n = 0;
       if (gameActive) for (const t of teams) for (const u of t.units) {
-        if (!u.alive || u.dying || !(u.shield > 0) || n >= 28) continue;
+        if (!u.alive || u.dying || !(u.shield > 0) || n >= 48) continue;
         shieldDummy.position.set(u.x, 0.35 + groundAt(u.x, u.z), u.z); shieldDummy.scale.setScalar(0.85 + 0.15 * u.shield / ESCUDO_VIDA); shieldDummy.updateMatrix();
         shieldMesh.setMatrixAt(n++, shieldDummy.matrix);
       }
@@ -3524,14 +3568,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function renderBlobs() {
       let n = 0;
       if (!Q.shadows && gameActive) for (const t of teams) for (const u of t.units) {
-        if (!u.alive || u.dying || n >= 28) continue;
+        if (!u.alive || u.dying || n >= 48) continue;
         blobDummy.position.set(u.x, -0.47 + groundAt(u.x, u.z), u.z); blobDummy.updateMatrix(); blobMesh.setMatrixAt(n++, blobDummy.matrix);
       }
       blobMesh.count = n; blobMesh.instanceMatrix.needsUpdate = true;
     }
     // v7.0: puestos de la formación (los 3 primeros, los de siempre)
     const UNIT_OFFSETS = [[0, 0], [-1.35, -0.95], [1.35, -0.95], [-1.35, 0.95], [1.35, 0.95], [0, 1.9], [0, -1.9]];
-    const unitOffset = i => UNIT_OFFSETS[Math.min(i, UNIT_OFFSETS.length - 1)];
+    // v9.7: con escuadrones de hasta 8 (+ mercenario) hace falta un segundo anillo; con 5 como mucho, igual que antes
+    const UNIT_OFFSETS_GRANDE = [[-2.7, 0], [2.7, 0], [-1.35, 2.85], [1.35, 2.85], [-1.35, -2.85], [1.35, -2.85], [-2.7, 1.9], [2.7, 1.9]];
+    const unitOffset = i => EQUIPO_MAX > 5 && i >= UNIT_OFFSETS.length
+      ? UNIT_OFFSETS_GRANDE[Math.min(i - UNIT_OFFSETS.length, UNIT_OFFSETS_GRANDE.length - 1)]
+      : UNIT_OFFSETS[Math.min(i, UNIT_OFFSETS.length - 1)];
     function makeUnit(team, i) {
       const meta = TEAM_META[team.id], off = unitOffset(i);
       // Opaco mientras vive; se vuelve transparente solo al morir (para el fundido).
@@ -3576,7 +3624,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         gemSlots: EQUIPO_INICIAL, bonusSlots: 0, slots: EQUIPO_INICIAL, size: EQUIPO_INICIAL, maxSize: EQUIPO_INICIAL, under: 0,
         recruits: 0, unitsLeft: 0, desertersWon: 0, desertersLost: 0, sizeAt60: null, sizeAt120: null,
         // v7.1: cofres
-        weapon: null, weaponT: 0, weaponLv: 1, shieldT: 0, magnetT: 0, turboT: 0, chests: 0
+        weapon: null, weaponT: 0, weaponLv: 1, shieldT: 0, magnetT: 0, turboT: 0, chests: 0,
+        // v9.7: segundos sin combate (sin disparar a un rival ni recibir daño) y vida recuperada así
+        calmT: 0, regenHp: 0
       };
       for (let i = 0; i < EQUIPO_INICIAL; i++) team.units.push(makeUnit(team, i));
       return team;
@@ -3637,6 +3687,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function damageUnit(u, amount, attackerTeamId, cause = 'bala') {
       if (!u.alive || u.dying || u.invuln > 0) return;
       const att = teamsById[attackerTeamId], own = teamsById[u.team];
+      if (own) own.calmT = 0; if (att && att !== own) att.calmT = 0;   // v9.7: recibir daño o hacerlo = en combate
       // v7.0 «pocos pero duros»: el equipo con menos unidades pega más y aguanta más
       if (att && own && att !== own) amount = amount * (1 + DUROS * att.under) / (1 + DUROS * own.under);
       // v7.1 escudo del cofre: absorbe el daño antes que la vida
@@ -4397,6 +4448,67 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     const raVec = new THREE.Vector3();
+    // v9.7: recuperación fuera de combate: barra con brillo verde y chispas que suben en todas; en tu escuadrón, una cifra
+    // «+N» cada segundo con lo que ha recuperado entre todas (por unidad se montaban unas encima de otras)
+    const regenLook = new WeakMap();
+    let regenMine = false, regenSum = 0, regenT = 0;
+    function regenFx(u, h) { if (SIM || AI_ONLY || !myTeam || u.team !== myTeam.id) return; regenSum += h; }
+    function regenFloat(x, z, amt) {
+      const el = document.createElement('div'); el.className = 'dmg-float heal regen mine'; el.textContent = '+' + Math.round(amt);
+      hpLayer.appendChild(el);
+      floatTexts.push({ el, x, y: 2.3, z, life: 1.1, maxLife: 1.1 });
+    }
+    function updateRegenFx(dt) {
+      if (!REGEN) return;
+      let mine = false, mx = 0, mz = 0, mn = 0;
+      const live = gameActive && !pausedByUpgrade;
+      for (const t of teams) for (const u of t.units) {
+        const on = live && t.calmT >= REGEN_ESPERA && u.alive && !u.dying && u.hp < t.maxHp, me = t === myTeam && !AI_ONLY;
+        if (on !== !!regenLook.get(u)) { regenLook.set(u, on); u.hpEl.classList.toggle('regen', on); }
+        if (me && u.alive && !u.dying) { mx += u.x; mz += u.z; mn++; }
+        if (on) {
+          if (me) mine = true;
+          if (Math.random() < dt * (me ? 6 : 3) * Q.sparks) {
+            const gy = groundAt(u.x, u.z), a = Math.random() * Math.PI * 2;
+            pushSpark({ x: u.x + Math.cos(a) * 0.35, y: 0.3 + gy + Math.random() * 0.6, z: u.z + Math.sin(a) * 0.35, rx: 0, ry: 0,
+              vx: Math.cos(a) * 0.25, vy: 0.9 + Math.random() * 0.6, vz: Math.sin(a) * 0.25, grav: -1.2, life: 0.8, maxLife: 0.8, color: Math.random() < 0.3 ? 0xdcfce7 : 0x4ade80 });
+          }
+        }
+      }
+      if (!live) return;
+      if (mine && !regenMine && mn) { spawnFloatText(mx / mn, 2.9, mz / mn, '✚ RECUPERANDO VIDA', '#4ade80', true); sfx('regen'); regenT = 0.35; }
+      regenT += dt;
+      if ((regenT >= 1 || !mine) && regenSum > 0) { if (regenSum >= 1 && mn) regenFloat(mx / mn, mz / mn, regenSum); regenSum = 0; regenT = 0; }
+      regenMine = mine;
+    }
+    // v9.7: modo focus
+    const focusVig = document.getElementById('focus-vig'), focusPill = document.getElementById('focus-pill');
+    let focusK = 0, focusOn = false, focusPh = 0, focusFlash = 0, focusLastHp = -1, focusPillTxt = '';
+    const focusMax = t => Math.max(1, Math.round(t.slots * FOCUS_PARTE));
+    function updateFocus(dt, ft) {
+      if (!FOCUS) return;
+      const me = myTeam;
+      let on = false, alive = 0, hp = 0, n = 1;
+      if (gameActive && !AI_ONLY && me && ft === me && teamAlive(me)) {
+        for (const u of me.units) if (u.alive && !u.dying) { alive++; hp += Math.max(0, u.hp); }
+        n = focusMax(me); on = alive > 0 && alive <= n;
+      }
+      if (on && !focusOn) { showBanner(alive === 1 ? '¡MODO FOCUS! Te queda 1 unidad' : `¡MODO FOCUS! Solo te quedan ${alive} unidades`, 1800); focusLastHp = hp; }
+      focusOn = on;
+      focusK = Math.max(0, Math.min(1, focusK + (on ? dt / 0.6 : -dt / 0.45)));
+      if (on && focusLastHp >= 0 && hp < focusLastHp - 0.5) focusFlash = Math.min(1, focusFlash + 0.35 + (focusLastHp - hp) / me.maxHp);
+      focusLastHp = on ? hp : -1;
+      focusFlash = Math.max(0, focusFlash - dt * 2.2);
+      const txt = on ? `FOCUS · ${alive === 1 ? 'ÚLTIMA UNIDAD' : 'SOLO ' + alive + ' UNIDADES'} · TE QUEDAN <b>${Math.max(1, Math.ceil(hp))}</b> DE VIDA` : '';
+      if (txt !== focusPillTxt) { focusPillTxt = txt; focusPill.innerHTML = txt; focusPill.style.display = txt ? 'block' : 'none'; }
+      if (focusK <= 0) { if (focusVig.style.display !== 'none') focusVig.style.display = 'none'; focusPh = 0; return; }
+      const life = on ? Math.min(1, hp / (n * me.maxHp)) : 1, danger = 1 - life;
+      const prev = focusPh; focusPh = (focusPh + dt * (0.9 + 1.5 * danger)) % 1;   // latidos por segundo: más rápido con menos vida
+      if (on && focusPh < prev && danger > 0.35 && !userPaused && !pausedByUpgrade) sfx('latido', null, null, { v: danger });
+      const beat = Math.pow(1 - focusPh, 3);
+      focusVig.style.display = 'block';
+      focusVig.style.opacity = (focusK * Math.min(1, 0.3 + 0.45 * danger + 0.2 * beat * (0.4 + danger) + 0.55 * focusFlash)).toFixed(3);
+    }
     function updateRivalArrows(ft) {
       if (!FLECHAS_RIVALES || SIM) return;
       const W = window.innerWidth, H = window.innerHeight, touch = document.body.classList.contains('touch');
@@ -5628,6 +5740,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // Los equipos eliminados ya no se mueven, no recogen gemas, no cargan ni lanzan Ulti.
       const aliveTeams = teams.filter(teamAlive);
       for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
+      for (const t of aliveTeams) t.calmT += dt;   // v9.7
 
       if (MP) mpApplyInputs(dt);
       else if (!AI_ONLY) {
@@ -5664,6 +5777,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (u.invuln > 0) u.invuln -= dt;
           if (u.shrapCd > 0) u.shrapCd -= dt;
           if (u.crushCd > 0) u.crushCd -= dt;
+          if (REGEN && team.calmT >= REGEN_ESPERA && u.hp < team.maxHp) {   // v9.7: fuera de combate se recupera vida
+            const h = Math.min(team.maxHp - u.hp, team.maxHp * REGEN_RITMO * dt);
+            u.hp += h; team.regenHp += h; stats.regenHp += h; regenFx(u, h);
+          }
 
           let sx = (team.x + u.offX - u.x) * 4.5, sz = (team.z + u.offZ - u.z) * 4.5;
           for (const o of allAlive) {
@@ -5680,7 +5797,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             for (const other of teams) if (other.id !== team.id) for (const e of other.units) if (e.alive) {
               const d = DM.hypot(e.x - u.x, e.z - u.z); if (d <= nd) { nd = d; nearest = e; }
             }
-            if (nearest) fireWeapon(u, team, nearest.x, nearest.z);
+            if (nearest) { team.calmT = 0; fireWeapon(u, team, nearest.x, nearest.z); }   // v9.7: disparar a un rival = en combate
             else if (team.mode === 'demoler' && team.demo && !isHuman(team)) {
               // Sin rivales a tiro, la IA que está derribando dispara al apoyo
               const P = team.demo;
@@ -5845,7 +5962,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           `<span style="color:#94a3b8">1-4 equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps · rueda zoom</span>`;
       }
       updateUltiPreview();
-      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock(); updateRivalArrows(ft);
+      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock(); updateRivalArrows(ft); updateRegenFx(dt); updateFocus(dt, ft);
       renderFalling();
 
       // Particles & debris
@@ -5874,7 +5991,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         camLX = camTx; camLZ = camTz;
       }
       shake = Math.max(0, shake - dt*2.2);
-      const cz = CAMARA_CERCA ? camZoom : 1, sh = shake * cz;   // v9.5: más cerca, y el temblor a la misma escala en pantalla
+      const fe = focusK * focusK * (3 - 2 * focusK);   // v9.7: en modo focus, más cerca todavía
+      const cz = (CAMARA_CERCA ? camZoom : 1) * (FOCUS ? 1 - (1 - FOCUS_ZOOM) * fe : 1), sh = shake * cz;   // v9.5: más cerca, y el temblor a la misma escala en pantalla
       camera.position.x += (camTx - camera.position.x)*dt*4 + (Math.random()-0.5)*sh;
       camera.position.z += (camTz + 22*cz - camera.position.z)*dt*4 + (Math.random()-0.5)*sh;
       camera.position.y += (24*cz - camera.position.y)*dt*4 + (Math.random()-0.5)*sh;
