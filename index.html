@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v9.4</title>
+  <title>Voxel Squad 4 Teams - v9.5</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -280,6 +280,32 @@
       font: 900 14px system-ui, sans-serif; letter-spacing: 1px; display: flex; align-items: center; justify-content: center;
     }
     #pause-btn:hover { border-color: #38bdf8; }
+    /* v9.5: zoom de la cámara (debajo de la pausa) */
+    #zoom-btn { position: absolute; top: calc(62px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+      width: 42px; height: 42px; border-radius: 12px; pointer-events: auto; cursor: pointer; padding: 0;
+      background: rgba(13,17,23,0.84); border: 1px solid rgba(255,255,255,0.2); color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    #zoom-btn:hover { border-color: #38bdf8; }
+    #zoom-btn svg { display: block; }
+    #zoom-btn .zp { display: flex; gap: 3px; }
+    #zoom-btn .zp i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.22); }
+    #zoom-btn .zp i.on { background: #38bdf8; box-shadow: 0 0 4px #38bdf8; }
+    #zoom-tip { position: absolute; top: calc(72px + env(safe-area-inset-top)); left: calc(62px + env(safe-area-inset-left)); pointer-events: none;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: #e2e8f0; white-space: nowrap;
+      background: rgba(13,17,23,0.84); border: 1px solid rgba(255,255,255,0.14); padding: 4px 9px; border-radius: 8px; opacity: 0; transition: opacity 0.2s; }
+    #zoom-tip.show { opacity: 1; }
+    body.watch #zoom-btn, body.watch #zoom-tip { display: none; }
+    /* v9.5: flechas de color en el borde hacia los rivales que no se ven */
+    #edge-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .ra { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; will-change: transform, opacity; }
+    .ra .ra-p { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; }
+    .ra .ra-p::after { content: ''; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+      border-left: 11px solid var(--c); border-top: 7px solid transparent; border-bottom: 7px solid transparent; filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.95)); }
+    .ra b { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #0f172a;
+      font: 900 12px/22px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px rgba(13,17,23,0.85), 0 0 9px var(--c); }
+    .ra.lead b::before { content: '\265B'; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); color: #facc15; font-size: 12px; line-height: 1; text-shadow: 0 0 4px rgba(0,0,0,0.95); }
+    .ra.near b { animation: raNear 0.6s ease-in-out infinite alternate; }
+    @keyframes raNear { from { box-shadow: 0 0 0 2px rgba(13,17,23,0.85), 0 0 6px var(--c); } to { box-shadow: 0 0 0 2px #f8fafc, 0 0 16px var(--c); } }
     body.watch #pause-btn { display: none; }
     #pause-screen { z-index: 35; background: rgba(9,12,18,0.8); backdrop-filter: blur(3px); }
     #pause-screen h1 { color: #f8fafc; }
@@ -354,7 +380,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.4</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.5</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -447,8 +473,11 @@
 
   <!-- HUD -->
   <div id="hud">
+    <div id="edge-layer"></div>
     <button id="pause-btn" aria-label="Pausa">❚❚</button>
-    <div id="pc-hint">WASD mover · Shift/E: Embestida · Clic Dcho / Espacio / Q: Ulti · Esc/P: pausa · M: Audio · G: gráficos · F: fps</div>
+    <button id="zoom-btn" aria-label="Zoom de la cámara"><svg viewBox="0 0 20 20" width="17" height="17"><circle cx="8.3" cy="8.3" r="5.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12.4 12.4 L16.8 16.8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span class="zp"><i></i><i></i><i></i></span></button>
+    <div id="zoom-tip"></div>
+    <div id="pc-hint">WASD mover · Shift/E: Embestida · Clic Dcho / Espacio / Q: Ulti · Esc/P: pausa · M: Audio · G: gráficos · F: fps · Rueda/Z: zoom</div>
     <div id="watch-bar"></div>
     <div class="top-bar">
       <div class="team-score" id="score-blue" style="color:#38bdf8"><span class="dot blue"></span><span id="gems-blue">0</span><div class="alive-pips" id="pips-blue"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
@@ -496,7 +525,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '9.4';
+    const GAME_VERSION = '9.5';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -579,6 +608,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // v8.2: segundos que se ve «¡Te han eliminado!» antes de la pantalla final (solo con jugadores; el simulador no cambia)
     const ELIM_PAUSA = T('ELIM_PAUSA', 2);
     const MUERTO_QUIETO = T('MUERTO_QUIETO', true);
+    const CAMARA_CERCA = T('CAMARA_CERCA', true);       // v9.5: cámara más cerca y con zoom (rueda, Z o la lupa)
+    const CAMARA_ZOOM = T('CAMARA_ZOOM', 0.8);          // v9.5: distancia por defecto (1 = la de antes)
+    const FLECHAS_RIVALES = T('FLECHAS_RIVALES', true); // v9.5: flechas de color hacia los rivales que no ves
     const MARCADOR_CAMARA = T('MARCADOR_CAMARA', true);   // v9.4: tocando el marcador eliges a quién ve la cámara cuando no juegas   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
@@ -4037,6 +4069,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (MP) { const l = Math.hypot(dx, dz); if (l > 0.01) MP.pend.d = [mpQ(dx / l), mpQ(dz / l)]; return; }
       startDash(myTeam, dx, dz);
     }
+    // v9.5: zoom de la cámara. Normal (por defecto, más cerca que antes) → Cerca → Lejos (la vista de antes); la rueda afina
+    const ZOOM_STORE = 'voxelsquad_zoom', ZOOM_NIVELES = [CAMARA_ZOOM, 0.64, 1], ZOOM_NOMBRE = ['NORMAL', 'CERCA', 'LEJOS'], ZOOM_MIN = 0.55, ZOOM_MAX = 1;
+    let camZoom = CAMARA_CERCA ? CAMARA_ZOOM : 1, zoomTipTimer = null;
+    if (CAMARA_CERCA && !SIM) { try { const v = parseFloat(localStorage.getItem(ZOOM_STORE)); if (v >= ZOOM_MIN && v <= ZOOM_MAX) camZoom = v; } catch (e) {} }
+    const zoomBtn = document.getElementById('zoom-btn'), zoomTip = document.getElementById('zoom-tip');
+    function zoomPips() { if (!zoomBtn) return; const on = camZoom <= 0.7 ? 3 : camZoom <= 0.9 ? 2 : 1; zoomBtn.querySelectorAll('.zp i').forEach((p, i) => p.classList.toggle('on', i < on)); }
+    function setZoom(v, tip) {
+      if (!CAMARA_CERCA) return;
+      const before = camZoom;
+      camZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v));
+      try { localStorage.setItem(ZOOM_STORE, camZoom.toFixed(3)); } catch (e) {}
+      zoomPips();
+      if (tip && zoomTip) {
+        const near = ZOOM_NIVELES.findIndex(z => Math.abs(z - camZoom) < 0.02);
+        zoomTip.textContent = 'CÁMARA ' + (near >= 0 ? ZOOM_NOMBRE[near] : camZoom <= ZOOM_MIN + 1e-6 ? 'LO MÁS CERCA' : camZoom >= ZOOM_MAX - 1e-6 ? 'LO MÁS LEJOS' : (camZoom < before ? 'MÁS CERCA' : 'MÁS LEJOS'));
+        zoomTip.classList.add('show'); clearTimeout(zoomTipTimer); zoomTipTimer = setTimeout(() => zoomTip.classList.remove('show'), 1100);
+      }
+    }
+    function cycleZoom() {
+      let best = 0; ZOOM_NIVELES.forEach((z, i) => { if (Math.abs(z - camZoom) < Math.abs(ZOOM_NIVELES[best] - camZoom)) best = i; });
+      setZoom(ZOOM_NIVELES[(best + 1) % ZOOM_NIVELES.length], true);
+    }
+    if (zoomBtn) {
+      if (!CAMARA_CERCA) zoomBtn.style.display = 'none';
+      zoomBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); cycleZoom(); }, { passive: false });
+      zoomBtn.addEventListener('click', () => cycleZoom());
+      zoomPips();
+    }
+    window.addEventListener('wheel', e => {
+      if (!CAMARA_CERCA || !gameActive || userPaused || (e.target && e.target.closest && e.target.closest('.overlay, #upgrade-modal'))) return;
+      setZoom(camZoom * (e.deltaY > 0 ? 1.07 : 1 / 1.07), true);
+    }, { passive: true });
     function playerUlti(x, z) { if (MP) MP.pend.u = [mpQ(x), mpQ(z)]; else queueUlti(myTeam, x, z); }
 
     window.addEventListener('keydown', e => {
@@ -4046,6 +4110,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if ((e.code === 'Space' || e.code === 'KeyQ') && canUlti()) { refreshAim(); playerUlti(aimWorld.x, aimWorld.z); }
       if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') && !e.repeat) playerDash();
       if (e.code === 'KeyM') soundMuted = !soundMuted;
+      if (e.code === 'KeyZ' && !e.repeat && CAMARA_CERCA) cycleZoom();   // v9.5
       if (e.code === 'KeyF' && !e.repeat) setShowFps(!showFps);
       if (e.code === 'KeyG' && !e.repeat) { const order = ['auto', 'alta', 'media', 'baja']; setQualityPref(order[(order.indexOf(qualityPref) + 1) % order.length], true); }
       if (WATCH) {
@@ -4319,6 +4384,49 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
     }
+    // v9.5: una flecha de color por rival que no está a la vista, en una elipse que deja libres las esquinas (pausa, minimapa, sticks)
+    const rivalArrows = {};
+    if (!SIM) {
+      const layer = document.getElementById('edge-layer');
+      for (const id of Object.keys(TEAM_META)) {
+        const el = document.createElement('div'); el.className = 'ra'; el.style.setProperty('--c', TEAM_META[id].css);
+        const p = document.createElement('div'); p.className = 'ra-p'; const b = document.createElement('b');
+        el.appendChild(p); el.appendChild(b); if (layer) layer.appendChild(el);
+        rivalArrows[id] = { el, p, b, on: false, n: -1 };
+      }
+    }
+    const raVec = new THREE.Vector3();
+    function updateRivalArrows(ft) {
+      if (!FLECHAS_RIVALES || SIM) return;
+      const W = window.innerWidth, H = window.innerHeight, touch = document.body.classList.contains('touch');
+      const cx = W / 2, cy = H / 2, rx = cx - (touch ? 30 : 34), ryT = cy - (touch ? 62 : 68), ryB = H - cy - (touch ? 112 : 124);
+      const topSafe = touch ? 52 : 58, botSafe = touch ? 84 : 96, mm = (document.getElementById('minimap-wrap') || {}).offsetWidth || 132;
+      for (const t of teams) {
+        const a = rivalArrows[t.id]; if (!a) continue;
+        let show = false;
+        if (gameActive && ft && t !== ft && inGame(t) && teamAlive(t) && rx > 40 && ryT > 20 && ryB > 20) {
+          const v = raVec.set(t.x, 1, t.z).project(camera), front = v.z < 1, sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
+          // fuera de la pantalla, o tapado por el marcador, la barra de abajo o el minimapa
+          if (!front || sx < 12 || sx > W - 12 || sy < topSafe || sy > H - botSafe || (sx > W - mm - 30 && sy < mm + 30)) {
+            let dx, dy;
+            if (front) { dx = sx - cx; dy = sy - cy; }
+            else { dx = t.x - ft.x; dy = t.z - ft.z; }   // detrás de la cámara: basta el rumbo en el suelo
+            const k = 1 / Math.hypot(dx / rx, dy / (dy < 0 ? ryT : ryB));
+            if (isFinite(k) && k > 0) {   // siempre en la elipse, hacia donde está (detrás de la cámara: el rumbo en el suelo)
+              show = true;
+              const d = Math.hypot(t.x - ft.x, t.z - ft.z), far = Math.min(1, Math.max(0, (d - 18) / 42));
+              a.el.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px) scale(${(1 - 0.28 * far).toFixed(2)})`;
+              a.el.style.opacity = (1 - 0.35 * far).toFixed(2);
+              a.p.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+              let n = 0; for (const u of t.units) if (u.alive && !u.dying && !u.leaving) n++;
+              if (a.n !== n) { a.n = n; a.b.textContent = n; }
+              a.el.classList.toggle('lead', t === hudLeader); a.el.classList.toggle('near', d < 16);
+            }
+          }
+        }
+        if (show !== a.on) { a.on = show; a.el.style.display = show ? 'block' : 'none'; }
+      }
+    }
     function updateRangeRing(now) {
       const t = AI_ONLY ? focusTeam() : myTeam;
       let cx = 0, cz = 0, n = 0;
@@ -4407,11 +4515,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let z = 0; z < GRID_Z; z++) for (let x = 0; x < GRID_X; x++) if (grid[idx(x,0,z)] === 6) miniBgCtx.fillRect(x*s - 0.5, z*s - 0.5, 2, 2);
       miniBgDirty = false;
     }
+    const viewRay = new THREE.Raycaster(), viewNdc = new THREE.Vector2(), viewPts = [0, 1, 2, 3].map(() => new THREE.Vector3()), VIEW_C = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
     function drawMinimap() {
       if (miniBgDirty) rebuildMinimapBg();
       const s = miniCanvas.width / GRID_X;
       miniCtx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
       miniCtx.drawImage(miniBgCanvas, 0, 0);
+      if (CAMARA_CERCA) {   // v9.5: recuadro de lo que ve la cámara
+        let ok = true;
+        for (let i = 0; i < 4 && ok; i++) { viewNdc.set(VIEW_C[i][0], VIEW_C[i][1]); viewRay.setFromCamera(viewNdc, camera); ok = !!viewRay.ray.intersectPlane(groundPlane, viewPts[i]); }
+        if (ok) {
+          miniCtx.beginPath(); viewPts.forEach((p, i) => i ? miniCtx.lineTo(p.x * s, p.z * s) : miniCtx.moveTo(p.x * s, p.z * s)); miniCtx.closePath();
+          miniCtx.fillStyle = 'rgba(255,255,255,0.07)'; miniCtx.fill(); miniCtx.strokeStyle = 'rgba(255,255,255,0.55)'; miniCtx.lineWidth = 1; miniCtx.stroke();
+        }
+      }
       for (const g of gems) {
         miniCtx.fillStyle = !AI_ONLY && myTeam && g.lockT > 0 && g.lockTeam === myTeam.id ? '#8b8f96' : g.value > 1 ? '#facc15' : '#22c55e';   // v9.1: gris si aún no son tuyas
         miniCtx.fillRect(g.mesh.position.x*s - 1.5, g.mesh.position.z*s - 1.5, 3, 3);
@@ -5719,10 +5836,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const modeTxt = { gemas: 'busca gemas', caza: 'caza', huye: 'huye', esquiva: 'esquiva', demoler: 'derribando' };
         watchBar.innerHTML = `<b style="color:#facc15">ESPECTADOR</b> · semilla ${currentSeed} · mapa ${mapName} · x${watchSpeed}${watchPaused ? ' · <b>PAUSA</b>' : ''}${suddenDeath ? ' · <b style="color:#f87171">MUERTE SÚBITA</b>' : ''}<br>` +
           (ft ? `Cámara: <b style="color:${ft.css}">${ft.label}</b> (${SQUADS[ft.squadKey].name}${watchFocus === 'auto' ? ', líder' : ''}) · ${ft.size} unidades${ft.under > 0 ? ` (duros +${Math.round(DUROS * ft.under * 100)} %)` : ''}${effectsText(ft).length ? ' · ' + effectsText(ft).join(', ') : ''} · ${ft.wipeT > 0 ? 'reagrupándose ' + ft.wipeT.toFixed(0) + ' s' : (modeTxt[ft.mode] || ft.mode)}<br>` : '') +
-          `<span style="color:#94a3b8">1-4 equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps</span>`;
+          `<span style="color:#94a3b8">1-4 equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps · rueda zoom</span>`;
       }
       updateUltiPreview();
-      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock();
+      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock(); updateRivalArrows(ft);
       renderFalling();
 
       // Particles & debris
@@ -5751,9 +5868,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         camLX = camTx; camLZ = camTz;
       }
       shake = Math.max(0, shake - dt*2.2);
-      camera.position.x += (camTx - camera.position.x)*dt*4 + (Math.random()-0.5)*shake;
-      camera.position.z += (camTz + 22 - camera.position.z)*dt*4 + (Math.random()-0.5)*shake;
-      camera.position.y += (24 - camera.position.y)*dt*4 + (Math.random()-0.5)*shake;
+      const cz = CAMARA_CERCA ? camZoom : 1, sh = shake * cz;   // v9.5: más cerca, y el temblor a la misma escala en pantalla
+      camera.position.x += (camTx - camera.position.x)*dt*4 + (Math.random()-0.5)*sh;
+      camera.position.z += (camTz + 22*cz - camera.position.z)*dt*4 + (Math.random()-0.5)*sh;
+      camera.position.y += (24*cz - camera.position.y)*dt*4 + (Math.random()-0.5)*sh;
       camera.lookAt(camTx, 0, camTz);
       placeSun(camTx, camTz);
       if (chunkFlushNow) { flushChunks(Q.budgetMs); chunkFlushNow = chunks.some(c => c.dirty); }
