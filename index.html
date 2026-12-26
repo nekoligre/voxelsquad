@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v9.3</title>
+  <title>Voxel Squad 4 Teams - v9.4</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -37,6 +37,14 @@
     .pip.off { display: none; }
     .pip.merc { background: #facc15; box-shadow: 0 0 4px #facc15; }
     /* Líder en gemas: corona en el marcador */
+    /* v9.4: sin escuadrón vivo, los equipos del marcador se pueden tocar para verlos */
+    .team-score { position: relative; border-radius: 9px; transition: box-shadow 0.15s, background 0.15s; }
+    #hud.pick .team-score { pointer-events: auto; cursor: pointer; }
+    #hud.pick .team-score::after { content: ''; position: absolute; inset: -9px -7px; }
+    #hud.pick .team-score.out { pointer-events: none; }
+    .team-score.watched { background: rgba(255,255,255,0.13); box-shadow: 0 0 0 5px rgba(255,255,255,0.13), inset 0 0 0 0 transparent; outline: 2px solid currentColor; outline-offset: 3px; }
+    .team-score.tap { animation: scoreTap 0.28s ease-out; }
+    @keyframes scoreTap { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
     .team-score.leader::before { content: '\265B'; color: #facc15; font-size: 14px; margin-right: -3px; text-shadow: 0 0 6px rgba(250,204,21,0.7); }
 
     /* Minimap */
@@ -346,7 +354,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.3</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.4</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -488,7 +496,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '9.3';
+    const GAME_VERSION = '9.4';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -570,7 +578,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const WIPE_RESPAWN_TIME = T('WIPE_RESPAWN_TIME', 8);
     // v8.2: segundos que se ve «¡Te han eliminado!» antes de la pantalla final (solo con jugadores; el simulador no cambia)
     const ELIM_PAUSA = T('ELIM_PAUSA', 2);
-    const MUERTO_QUIETO = T('MUERTO_QUIETO', true);   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
+    const MUERTO_QUIETO = T('MUERTO_QUIETO', true);
+    const MARCADOR_CAMARA = T('MARCADOR_CAMARA', true);   // v9.4: tocando el marcador eliges a quién ve la cámara cuando no juegas   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
     // v6.7: más destrucción (cada una se puede apagar para medirla en el simulador; las cuatro a false = v6.6)
@@ -4351,6 +4360,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (a) return `Te ha eliminado ${a.label}${OUT_CAUSE[cause] ? ' ' + OUT_CAUSE[cause] : ''}`;
       return OUT_SOLO[cause] || 'Has caído';
     }
+    const watchTip = () => MARCADOR_CAMARA && !watchPicked ? (document.body.classList.contains('touch') ? 'TOCA EL MARCADOR PARA CAMBIAR' : 'CLIC EN EL MARCADOR PARA CAMBIAR') : '';   // v9.4
     function updateElimMsg() {
       let t = '', sub = '', mini = false, out = false;
       const me = myTeam;
@@ -4359,9 +4369,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           t = '¡TU ESCUADRÓN HA CAÍDO!'; sub = `${outByText(me)} · Vuelves en ${Math.max(1, Math.ceil(me.wipeT))} s`;
           const f = MUERTO_QUIETO ? focusTeam() : null;
           if (f && f !== me) {   // v9.3: a quién ves; pasado un momento el cartel se hace pequeño y arriba para no tapar
-            const first = teams.filter(inGame).every(o => o.gems <= f.gems);
-            sub += `\nViendo a ${f.label}${first ? ', que va 1.º' : ''}`;
-            if (WIPE_RESPAWN_TIME - me.wipeT > 1.6) { mini = true; t = `VUELVES EN ${Math.max(1, Math.ceil(me.wipeT))} S · VIENDO A ${f.label.toUpperCase()}${first ? ' (1.º)' : ''}`; }
+            const first = teams.filter(inGame).every(o => o.gems <= f.gems), tip = watchTip();
+            sub += `\nViendo a ${f.label}${first ? ', que va 1.º' : ''}${tip ? ' · ' + tip.toLowerCase() : ''}`;
+            if (WIPE_RESPAWN_TIME - me.wipeT > 1.6) { mini = true; t = `VUELVES EN ${Math.max(1, Math.ceil(me.wipeT))} S · VIENDO A ${f.label.toUpperCase()}${first ? ' (1.º)' : ''}${tip ? ' · ' + tip : ''}`; }
           }
         }
         else if (!inGame(me)) {
@@ -4369,7 +4379,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           t = '¡TE HAN ELIMINADO!'; sub = `${outByText(me)} · Puesto ${place}º${MP ? '\nSigues viendo la partida' : ''}`;
           if (MP && matchTime() - me.eliminatedAt > 4) {
             const f = focusTeam(); mini = true;
-            t = `ELIMINADO · PUESTO ${place}º${f && f !== me ? ' · VIENDO A ' + f.label.toUpperCase() : ''}`;
+            const tip = f && f !== me ? watchTip() : '';   // v9.4
+            t = `ELIMINADO · PUESTO ${place}º${f && f !== me ? ' · VIENDO A ' + f.label.toUpperCase() : ''}${tip ? ' · ' + tip : ''}`;
           }
         }
       }
@@ -4428,6 +4439,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // ---------- HUD CACHE ----------
+    for (const id of ['blue', 'red', 'amber', 'emerald']) {   // v9.4
+      const el = document.getElementById('score-' + id); if (!el) continue;
+      el.addEventListener('touchstart', e => { if (pickWatch(id)) { e.preventDefault(); e.stopPropagation(); } }, { passive: false });
+      el.addEventListener('mousedown', e => { if (e.button === 0 && pickWatch(id)) { e.preventDefault(); e.stopPropagation(); } });
+    }
     const hudEls = {
       timer: document.getElementById('timer'), lvl: document.getElementById('lvl-text'), xp: document.getElementById('xp-text'),
       xpFill: document.getElementById('xp-bar-fill'), ulti: document.getElementById('ulti-badge'), dash: document.getElementById('dash-badge'),
@@ -4459,7 +4475,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       fires = []; fireMark.fill(0); clearPieces();
       collapseQueue = []; pendingBlasts = []; pendingBonuses = []; topples.forEach(removeToppleWarning); topples = []; demolitions = 0; fallStats = { maxFalling: 0, settled: 0, shattered: 0 };
       upgradeQueue = []; pendingUpgradeChoices = [];
-      stats = newStats(); lastResult = null; simAcc = 0; autoFocusId = null;
+      stats = newStats(); lastResult = null; simAcc = 0; autoFocusId = null; if (MARCADOR_CAMARA && !AI_ONLY) { watchFocus = 'auto'; watchPicked = false; }
 
       const S = 6, F = GRID_X - 7; // esquinas de salida
       roofX = S; roofZ = S; lastRoofKey = `${Math.round(S/2)}_${Math.round(S/2)}`;
@@ -5374,6 +5390,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let watchFocus = ['blue', 'red', 'amber', 'emerald'].includes(QS.get('equipo')) ? QS.get('equipo') : 'auto', autoFocusId = null;
 
     // Cámara del espectador: el equipo elegido o, en automático, el líder (sin saltar por 1-2 gemas de diferencia)
+    // v9.4: elegir a quién ves tocando el marcador
+    let watchPicked = false;
+    const canPickWatch = () => MARCADOR_CAMARA && gameActive && (AI_ONLY || (!!myTeam && !teamAlive(myTeam) && (MUERTO_QUIETO || (MP && !inGame(myTeam)))));
+    function pickWatch(id) {
+      if (!canPickWatch()) return false;
+      const t = teamsById[id]; if (!t) return false;
+      if (!AI_ONLY && t === myTeam) watchFocus = 'auto';   // el tuyo (caído): vuelve al líder
+      else { if (!teamAlive(t)) return false; watchFocus = watchFocus === id ? 'auto' : id; }
+      watchPicked = true; elimKey = '';
+      const el = hudEls.teams[id] && hudEls.teams[id].box;
+      if (el) { el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap'); }
+      return true;
+    }
     function focusTeam() {
       const myDown = MUERTO_QUIETO && gameActive && myTeam && !teamAlive(myTeam);   // v9.3: esperando a reagruparse o fuera
       if (!AI_ONLY && !(MP && myTeam && !inGame(myTeam)) && !myDown) return myTeam;
@@ -5651,6 +5680,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         hudEls.timer.classList.toggle('sudden', suddenDeath);
         hudLeader = null;
         for (const t of teams) if (inGame(t) && t.gems > 0 && (!hudLeader || t.gems > hudLeader.gems)) hudLeader = t;
+        const pickNow = canPickWatch(); hudEl.classList.toggle('pick', pickNow);   // v9.4
+        if (MARCADOR_CAMARA && !AI_ONLY && myTeam && teamAlive(myTeam) && watchFocus !== 'auto') watchFocus = 'auto';   // reagrupado: otra vez el líder la próxima
         for (const t of teams) {
           const h = hudEls.teams[t.id];
           h.gems.textContent = t === myTeam && !AI_ONLY ? Math.max(0, t.gems - hudGemLag) : t.gems;
@@ -5658,6 +5689,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           h.pips.forEach((p, i) => { const u = mem[i]; p.classList.toggle('off', !u); p.classList.toggle('dead', !!u && !u.alive); p.classList.toggle('merc', !!u && u.merc); });
           h.box.classList.toggle('out', !inGame(t));
           h.box.classList.toggle('leader', t === hudLeader);
+          h.box.classList.toggle('watched', pickNow && t === ft);   // v9.4
         }
         const lu = hudLeader && hudLeader.units.find(u => u.alive && !u.dying);
         crownMesh.visible = !!lu;
