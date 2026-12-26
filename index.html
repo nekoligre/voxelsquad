@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v9.2</title>
+  <title>Voxel Squad 4 Teams - v9.3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -173,6 +173,9 @@
     #elim-msg.mini .em-s { display: none; }
     /* fuera de la partida: sin los mandos ni los datos de tu escuadrón */
     #hud.out #ability-row, #hud.out #xp-panel, #hud.out #stick-left, #hud.out #stick-right, #hud.out #dash-btn { display: none !important; }
+    /* v9.3: esperando a reagruparse: los mandos se ven apagados (no mueven nada) */
+    #hud.down #stick-left, #hud.down #stick-right, #hud.down #dash-btn { opacity: 0.28; filter: grayscale(1); }
+    #hud.down #ability-row { opacity: 0.45; filter: grayscale(1); }
     @media (max-height: 520px) { #elim-msg:not(.mini) { top: 33%; padding: 7px 18px 9px; border-radius: 12px; } #elim-msg .em-s { margin-top: 3px; } }
 
     /* Overlay Screens */
@@ -343,7 +346,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.2</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V9.3</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -485,7 +488,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '9.2';
+    const GAME_VERSION = '9.3';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -567,6 +570,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const WIPE_RESPAWN_TIME = T('WIPE_RESPAWN_TIME', 8);
     // v8.2: segundos que se ve «¡Te han eliminado!» antes de la pantalla final (solo con jugadores; el simulador no cambia)
     const ELIM_PAUSA = T('ELIM_PAUSA', 2);
+    const MUERTO_QUIETO = T('MUERTO_QUIETO', true);   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
     // v6.7: más destrucción (cada una se puede apagar para medirla en el simulador; las cuatro a false = v6.6)
@@ -4351,7 +4355,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let t = '', sub = '', mini = false, out = false;
       const me = myTeam;
       if (gameActive && me && !AI_ONLY) {
-        if (me.wipeT > 0) { t = '¡TU ESCUADRÓN HA CAÍDO!'; sub = `${outByText(me)} · Vuelves en ${Math.max(1, Math.ceil(me.wipeT))} s`; }
+        if (me.wipeT > 0) {
+          t = '¡TU ESCUADRÓN HA CAÍDO!'; sub = `${outByText(me)} · Vuelves en ${Math.max(1, Math.ceil(me.wipeT))} s`;
+          const f = MUERTO_QUIETO ? focusTeam() : null;
+          if (f && f !== me) {   // v9.3: a quién ves; pasado un momento el cartel se hace pequeño y arriba para no tapar
+            const first = teams.filter(inGame).every(o => o.gems <= f.gems);
+            sub += `\nViendo a ${f.label}${first ? ', que va 1.º' : ''}`;
+            if (WIPE_RESPAWN_TIME - me.wipeT > 1.6) { mini = true; t = `VUELVES EN ${Math.max(1, Math.ceil(me.wipeT))} S · VIENDO A ${f.label.toUpperCase()}${first ? ' (1.º)' : ''}`; }
+          }
+        }
         else if (!inGame(me)) {
           const place = me.outPlace || teams.length; out = true;
           t = '¡TE HAN ELIMINADO!'; sub = `${outByText(me)} · Puesto ${place}º${MP ? '\nSigues viendo la partida' : ''}`;
@@ -4363,7 +4375,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       const key = t + '|' + sub + '|' + mini;
       if (key === elimKey) return;
-      elimKey = key; hudEl.classList.toggle('out', out);
+      elimKey = key; hudEl.classList.toggle('out', out); hudEl.classList.toggle('down', MUERTO_QUIETO && !!me && me.wipeT > 0 && gameActive && !AI_ONLY);
       elimEl.classList.toggle('show', !!t); elimEl.classList.toggle('mini', mini);
       elimT.textContent = t; elimS.textContent = sub;
     }
@@ -4705,6 +4717,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const t = teamsById[id]; if (!t || !inGame(t)) continue;
         const a = inp[id] || MP_IDLE, m = Array.isArray(a.m) ? a.m : MP_IDLE.m;
         let mx = +m[0] || 0, mz = +m[1] || 0;
+        if (MUERTO_QUIETO && !teamAlive(t)) { mx = 0; mz = 0; }   // v9.3
         const ml = DM.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
         if (ml > 0.1) { const l = DM.hypot(mx, mz); t.lastDirX = mx / l; t.lastDirZ = mz / l; }
         const bs = t.speed * (t.turboT > 0 ? 1.4 : 1);
@@ -5362,7 +5375,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     // Cámara del espectador: el equipo elegido o, en automático, el líder (sin saltar por 1-2 gemas de diferencia)
     function focusTeam() {
-      if (!AI_ONLY && !(MP && myTeam && !inGame(myTeam))) return myTeam;
+      const myDown = MUERTO_QUIETO && gameActive && myTeam && !teamAlive(myTeam);   // v9.3: esperando a reagruparse o fuera
+      if (!AI_ONLY && !(MP && myTeam && !inGame(myTeam)) && !myDown) return myTeam;
       if (watchFocus !== 'auto') { const t = teamsById[watchFocus]; if (t && teamAlive(t)) return t; }
       const alive = teams.filter(teamAlive);
       if (!alive.length) return teamsById[autoFocusId] || teams[0] || null;
@@ -5468,6 +5482,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let mx = leftStick.dx, mz = leftStick.dy;
         if (keys['KeyW'] || keys['ArrowUp']) mz -= 1; if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        if (MUERTO_QUIETO && !teamAlive(myTeam)) { mx = 0; mz = 0; }   // v9.3
         const ml = DM.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
         moveInput.x = mx; moveInput.z = mz;
         if (ml > 0.1) { const l = DM.hypot(mx, mz); myTeam.lastDirX = mx / l; myTeam.lastDirZ = mz / l; }
@@ -5693,7 +5708,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderChests(now);
       renderFires(dt);
 
-      const camTx = ft ? ft.x : CENTER_X, camTz = ft ? ft.z : CENTER_Z;
+      let camTx = ft ? ft.x : CENTER_X, camTz = ft ? ft.z : CENTER_Z;
+      if (MUERTO_QUIETO) {   // v9.3
+        if (ft !== camFt) { camFrom = camFt !== undefined && gameActive ? [camLX, camLZ] : null; camFt = ft; camBlend = 0; }
+        if (camFrom) {
+          camBlend = Math.min(1, camBlend + dt / 0.8); const e = camBlend * camBlend * (3 - 2 * camBlend);
+          camTx = camFrom[0] + (camTx - camFrom[0]) * e; camTz = camFrom[1] + (camTz - camFrom[1]) * e;
+          if (camBlend >= 1) camFrom = null;
+        }
+        camLX = camTx; camLZ = camTz;
+      }
       shake = Math.max(0, shake - dt*2.2);
       camera.position.x += (camTx - camera.position.x)*dt*4 + (Math.random()-0.5)*shake;
       camera.position.z += (camTz + 22 - camera.position.z)*dt*4 + (Math.random()-0.5)*shake;
@@ -5730,6 +5754,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // ---------- CALIDAD: aplicar, contador de fps y modo automático ----------
     let shadowFrame = 0;
+    let camFt, camFrom = null, camBlend = 1, camLX = 0, camLZ = 0;   // v9.3: paso suave de la cámara entre equipos
     const perf = { acc: 0, frames: 0, fps: 0, ms: 0, worst: 0, slowSecs: 0, cool: 0, calls: 0, tris: 0 };
     const perfHud = document.getElementById('perf-hud');
     function applyQuality(level) {
