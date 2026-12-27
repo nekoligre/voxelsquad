@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.0</title>
+  <title>Voxel Squad 4 Teams - v10.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -518,6 +518,22 @@
     #pj-chip .pc img { width: 15px; height: 17px; display: block; }
     #pj-chip .pc i { position: absolute; left: 1px; right: 1px; bottom: 0; height: 2px; background: #4ade80; transform-origin: left; border-radius: 1px; }
     #pj-chip .pc.dead { opacity: 0.35; filter: grayscale(1); }
+    /* v10.1: ulti actual en el editor y selector de las 9 */
+    .du.du-cur { width: auto; flex: 1; max-width: 460px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+    .du.du-cur span { flex-basis: 100%; order: 3; }
+    .du.du-cur i { font-style: normal; font-size: 11px; font-weight: 700; color: #facc15; margin-left: auto; }
+    #ulti-pick { position: fixed; inset: 0; z-index: 200; background: rgba(2,6,23,0.95); flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
+    #ulti-pick h2 { margin: 0; font-size: 24px; color: #f8fafc; }
+    #up-grid { display: grid; grid-template-columns: repeat(3, 232px); gap: 8px; }
+    .up { text-align: left; border: 2px solid #334155; border-left-width: 5px; border-radius: 10px; padding: 7px 10px; cursor: pointer; background: rgba(15,23,42,0.85); }
+    .up em { display: block; font-style: normal; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; }
+    .up b { display: block; font-size: 15px; color: #f8fafc; }
+    .up span { display: block; font-size: 11px; color: #cbd5e1; line-height: 1.3; }
+    .up.t-a { border-left-color: #f87171; } .up.t-d { border-left-color: #fb923c; } .up.t-f { border-left-color: #67e8f9; } .up.t-g { border-left-color: #4ade80; }
+    .up.on { border-color: #facc15; background: rgba(250,204,21,0.12); }
+    body.compact #ulti-pick { gap: 5px; padding: 6px; } body.compact #ulti-pick h2 { font-size: 16px; }
+    body.compact #up-grid { grid-template-columns: repeat(3, 238px); gap: 5px; }
+    body.compact .up { padding: 4px 8px; } body.compact .up b { font-size: 13px; } body.compact .up span { font-size: 10px; line-height: 1.2; }
 </style>
 </head>
 <body>
@@ -529,7 +545,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.0</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -597,6 +613,7 @@
         <div id="deck-ultis"></div>
       </div>
     </div>
+    <div id="ulti-pick" style="display:none"><h2>Elige tu ulti</h2><div id="up-grid"></div><button class="btn sec" id="up-back">Volver</button></div>
     <div class="pause-row"><button class="btn" id="deck-play">Jugar con este mazo</button><button class="btn sec" id="deck-back">Volver</button></div>
   </div>
 
@@ -698,7 +715,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.0';
+    const GAME_VERSION = '10.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -891,18 +908,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       apoyo:      { name: 'Apoyo', cards: ['vigia', 'botica', 'muralla', 'recluta', 'voltio', 'zas'], ulti: 'tactical' }
     };
     const MAZO_VIEJO = { breacher: 'demolicion', assault: 'asalto', tactical: 'apoyo' };
-    const ULTI_NOMBRE = { breacher: 'Carga perforante', assault: 'Racimo', tactical: 'Bombardeo' };
-    const ULTI_TXT = { breacher: 'Zanja en línea que socava los edificios', assault: '5 minibombas en cruz, casi al instante', tactical: '5 impactos seguidos en línea' };
+    const ULTIS_NUEVAS = PERSONAJES && T('ULTIS_NUEVAS', true);   // v10.1: 6 ultis nuevas (false = v10.0)
+    const ULTI_NOMBRE = Object.assign({ breacher: 'Carga perforante', assault: 'Racimo', tactical: 'Bombardeo' },
+      ULTIS_NUEVAS ? { meteor: 'Meteorito', quake: 'Terremoto', wall: 'Muro', storm: 'Tormenta', bubble: 'Burbuja', vacuum: 'Aspiradora' } : {});
+    const ULTI_TXT = Object.assign({ breacher: 'Zanja en línea que socava los edificios', assault: '5 minibombas en cruz, casi al instante', tactical: '5 impactos seguidos en línea' },
+      ULTIS_NUEVAS ? { meteor: 'Cae del cielo al momento: el golpe más grande, y prende la madera', quake: '3 sacudidas que rompen la base de los edificios y frenan a los rivales',
+        wall: 'Levanta de golpe un muro de hormigón: daña y frena al que pille, corta el paso y para las balas', storm: '8 rayos en 3 s que buscan a los rivales de la zona',
+        bubble: 'Tu escuadrón no recibe daño en 2,5 s (pero tampoco dispara) y recupera un 15 % de vida', vacuum: 'Se traga las gemas de la zona y roba un 20 % a los rivales que pille' } : {});
+    const ULTI_TAG = { breacher: ['Derribo', 'd'], assault: ['Daño', 'a'], tactical: ['Daño de lejos', 'a'], meteor: ['Daño · derribo', 'd'], quake: ['Derribo · frena', 'd'],
+      wall: ['Defensa', 'f'], storm: ['Daño', 'a'], bubble: ['Defensa · cura', 'f'], vacuum: ['Gemas', 'g'] };
+    const ULTI_IDS = Object.keys(ULTI_NOMBRE);
+    const ULTI_NUEVA = ULTIS_NUEVAS ? { meteor: 1, quake: 1, wall: 1, storm: 1, bubble: 1, vacuum: 1 } : {};
+    const ULTI_BASE = { ultiRadius: 3, ultiDmg: 48 };   // las nuevas escalan con ultiRadius / 3 (la mejora «+Tamaño Ulti» también les vale)
+    const ULTI_IA_AZAR = ULTIS_NUEVAS && T('ULTI_IA_AZAR', true);   // la IA lleva su mazo de serie con una ulti al azar de las 9
+    const METEORO_SEG = T('METEORO_SEG', 1.25), METEORO_R = T('METEORO_R', 1.6), METEORO_DMG = T('METEORO_DMG', 1.8);
+    const TERREMOTO_R = T('TERREMOTO_R', 2.2), TERREMOTO_DMG = T('TERREMOTO_DMG', 0.42), TERREMOTO_BASE = T('TERREMOTO_BASE', 2.4), TERREMOTO_FRENO = T('TERREMOTO_FRENO', 1.8);
+    const MURO_IA_ATAQUE = T('MURO_IA_ATAQUE', true), MURO_LARGO = T('MURO_LARGO', 11), MURO_ALTO = T('MURO_ALTO', 3), MURO_DMG = T('MURO_DMG', 0.9);
+    const TORMENTA_RAYOS = T('TORMENTA_RAYOS', 8), TORMENTA_SEG = T('TORMENTA_SEG', 3), TORMENTA_R = T('TORMENTA_R', 1.9), TORMENTA_DMG = T('TORMENTA_DMG', 0.45), TORMENTA_BUSCA = T('TORMENTA_BUSCA', 0.55), TORMENTA_GOLPES = T('TORMENTA_GOLPES', 3);
+    const BURBUJA_SEG = T('BURBUJA_SEG', 2.5), BURBUJA_CURA = T('BURBUJA_CURA', 0.15), BURBUJA_DISPARA = T('BURBUJA_DISPARA', false);
+    const ASPIRA_R = T('ASPIRA_R', 3.3), ASPIRA_ROBO = T('ASPIRA_ROBO', 0.2), ASPIRA_ROBO_MAX = T('ASPIRA_ROBO_MAX', 25);
+    const ULTI_AJUSTE = ULTIS_NUEVAS ? { assault: { ultiRadius: T('RACIMO_R', 2.9), ultiDmg: T('RACIMO_DMG', 52) }, breacher: { ultiRadius: T('CARGA_R', 3.5), ultiDmg: T('CARGA_DMG', 52) } } : {};   // el Racimo se quedaba corto (10 % de victorias)
+    const ULTI_RECARGA_MAX = 12;   // lo que rompe o recoge una ulti nueva casi no la vuelve a cargar (como mucho +12)
     // Un mazo viaja como texto: 'asalto' (de serie) o 'zas,recluta,brasa,voltio,urraca,chispa|assault' (el tuyo)
     function parseDeck(v) {
       if (typeof v !== 'string') return null;
       if (MAZO_VIEJO[v]) v = MAZO_VIEJO[v];
       if (MAZOS[v]) return { id: v, name: MAZOS[v].name, cards: [...MAZOS[v].cards], ulti: MAZOS[v].ulti };
       const [c, u] = v.split('|'), cards = (c || '').split(',');
+      if (MAZOS[c] && ULTI_NOMBRE[u]) return { id: c, name: MAZOS[c].name, cards: [...MAZOS[c].cards], ulti: u };   // v10.1: de serie con otra ulti
       if (cards.length !== 6 || new Set(cards).size !== 6 || !cards.every(k => CHARS[k]) || !ULTI_NOMBRE[u]) return null;
       return { id: 'mio', name: 'Mazo propio', cards, ulti: u };
     }
-    const deckStr = d => d.id !== 'mio' ? d.id : d.cards.join(',') + '|' + d.ulti;
+    const deckStr = d => d.id !== 'mio' ? (d.ulti === MAZOS[d.id].ulti ? d.id : d.id + '|' + d.ulti) : d.cards.join(',') + '|' + d.ulti;
     const MAZO_STORE = 'voxelsquad.mazo';
     let myDeckS = (() => { try { const v = localStorage.getItem(MAZO_STORE); return v && parseDeck(v) ? v : null; } catch (e) { return null; } })() || MAZOS.asalto.cards.join(',') + '|assault';
     const sqOut = v => PERSONAJES && v === 'mio' ? myDeckS : v;
@@ -2376,6 +2413,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let dx = tx - team.x, dz = tz - team.z; const dist = DM.hypot(dx, dz);
       if (dist < 0.001) { dx = 0; dz = -1; } else { dx /= dist; dz /= dist; }
       const R = team.ultiRadius, D = team.ultiDmg, out = [];
+      if (ULTI_NUEVA[team.squadKey]) return ultiPreviewNew(team, tx, tz, dx, dz, dist, R);   // v10.1
       if (team.squadKey === 'breacher') {
         // Carga perforante: zanja baja en línea desde el escuadrón (socava edificios: vuela la base, no el techo)
         const len = THREE.MathUtils.clamp(dist, 6, 14), r = 1.2 + R * 0.15;
@@ -2392,12 +2430,221 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return out;
     }
 
+    // ---------- v10.1: ULTIS NUEVAS ----------
+    // Meteorito, Terremoto, Muro, Tormenta, Burbuja y Aspiradora. Lo que cambia la partida pasa en step (pendingUltis, con
+    // 'kind'), así va igual en el simulador, el espectador y el multijugador; lo que se dibuja (mesh, ring) no viaja en la foto.
+    const ULTI_ESQUIVA = { meteor: 1, quake: 1, stormArea: 1, vacuum: 1 };   // la IA se aparta de estas (y de las tres de antes)
+    function ultiAimAt(team, tx, tz, dx, dz, dist, max) { return dist > max ? [team.x + dx * max, team.z + dz * max] : [tx, tz]; }
+    function wallCells(team, dx, dz, dist, R) {
+      const d = Math.min(7, Math.max(2.6, dist)), cx = team.x + dx * d, cz = team.z + dz * d, L = Math.max(5, Math.round(MURO_LARGO * R / 3)), out = [], seen = new Set();
+      for (let q = 0; q <= 2 * (L - 1); q++) {   // medio paso: en diagonal no quedan huecos
+        const s = q / 2 - (L - 1) / 2, x = Math.round(cx - dz * s), z = Math.round(cz + dx * s), k = x * 1000 + z;
+        if (!seen.has(k) && x >= 1 && z >= 1 && x < GRID_X - 1 && z < GRID_Z - 1) { seen.add(k); out.push([x, z]); }
+      }
+      return out;
+    }
+    function ultiPreviewNew(team, tx, tz, dx, dz, dist, R) {
+      const k = team.squadKey;
+      if (k === 'bubble') return [{ x: team.x, z: team.z, r: 2.6 }];
+      if (k === 'wall') return wallCells(team, dx, dz, dist, R).map(([x, z]) => ({ x, z, r: 0.5 }));
+      [tx, tz] = ultiAimAt(team, tx, tz, dx, dz, dist, 13);
+      if (k === 'meteor') return [{ x: tx, z: tz, r: R * METEORO_R }];
+      if (k === 'quake') return [0.55, 0.775, 1].map(f => ({ x: tx, z: tz, r: R * TERREMOTO_R * f }));
+      if (k === 'storm') return [{ x: tx, z: tz, r: R * TORMENTA_R }];
+      return [{ x: tx, z: tz, r: R * ASPIRA_R }];   // aspiradora
+    }
+    function pushUlti(team, o, ring, hits, cap) {
+      const e = Object.assign({ team, timer: o.delay, maxTimer: o.delay, ring: null, hits, cap, noRing: !ring }, o); delete e.delay;
+      if (ring && !SIM) {
+        e.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, e.r, 40), new THREE.MeshBasicMaterial({ color: TEAM_META[team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        e.ring.rotation.x = -Math.PI / 2; e.ring.position.set(e.x, 0.15, e.z); scene.add(e.ring);
+      }
+      if (!SIM) e.mesh = e.kind === 'meteor' ? meteorMesh() : e.kind === 'stormArea' ? stormCloud(e.r) : null;
+      pendingUltis.push(e); return e;
+    }
+    function ultiNueva(team, tx, tz, hits) {
+      let dx = tx - team.x, dz = tz - team.z; const dist = DM.hypot(dx, dz);
+      if (dist < 0.001) { dx = 0; dz = -1; } else { dx /= dist; dz /= dist; }
+      const k = team.squadKey, R = team.ultiRadius, D = team.ultiDmg, cap = { left: ULTI_RECARGA_MAX };   // cap: lo que puede recargar toda la ulti
+      stats.ultiKinds[k] = (stats.ultiKinds[k] || 0) + 1;
+      if (k === 'bubble') {   // al momento: 3 s sin recibir daño y +20 % de vida
+        team.bubbleT = BURBUJA_SEG;
+        for (const u of team.units) if (u.alive && !u.dying) { const m = uMaxHp(team, u), h = Math.min(m - u.hp, m * BURBUJA_CURA); if (h > 0) { u.hp += h; stats.bubbleHeal += h; hpFloat(u, h, true); } }
+        if (!SIM) { spawnFloatText(team.x, 2.6, team.z, '¡BURBUJA!', '#a5f3fc', true); sfx('escudo', team.x, team.z); }
+        return;
+      }
+      if (k === 'wall') {
+        const d = Math.min(7, Math.max(2.6, dist));
+        pushUlti(team, { kind: k, x: team.x + dx * d, z: team.z + dz * d, r: 0.5, dmg: D * MURO_DMG, delay: 0.3, maxY: MURO_ALTO, cells: wallCells(team, dx, dz, dist, R) }, false, hits, cap);
+        return;
+      }
+      [tx, tz] = ultiAimAt(team, tx, tz, dx, dz, dist, 13);
+      if (k === 'meteor') { pushUlti(team, { kind: k, x: tx, z: tz, r: R * METEORO_R, dmg: D * METEORO_DMG, delay: METEORO_SEG, maxY: GRID_Y }, true, hits, cap); return; }
+      if (k === 'quake') { [0.55, 0.775, 1].forEach((f, p) => pushUlti(team, { kind: k, x: tx, z: tz, r: R * TERREMOTO_R * f, dmg: D * TERREMOTO_DMG, delay: 0.35 + p * 0.5, maxY: 2 }, p === 2, hits, cap)); return; }
+      if (k === 'storm') {
+        const A = R * TORMENTA_R, step = (TORMENTA_SEG - 0.45) / Math.max(1, TORMENTA_RAYOS - 1);
+        pushUlti(team, { kind: 'stormArea', x: tx, z: tz, r: A, dmg: 0, delay: 0.5 + (TORMENTA_RAYOS - 1) * step, maxY: 0 }, true, hits, cap);
+        for (let i = 0; i < TORMENTA_RAYOS; i++) pushUlti(team, { kind: 'strike', x: tx, z: tz, r: 1.25 * R / 3, A, dmg: D * TORMENTA_DMG, delay: 0.45 + i * step, maxY: GRID_Y }, false, hits, cap);
+        return;
+      }
+      pushUlti(team, { kind: 'vacuum', x: tx, z: tz, r: R * ASPIRA_R, dmg: 0, delay: 0.45, maxY: 0 }, true, hits, cap);
+    }
+    function ultiFire(pu) {
+      const own = pu.team, k = pu.kind, u0 = own.ulti;
+      if (pu.mesh) { scene.remove(pu.mesh); if (pu.mesh.material !== meteorMat) pu.mesh.material.dispose(); pu.mesh = null; }
+      if (k === 'meteor') {
+        explode(pu.x, pu.z, pu.r, pu.dmg, own.id, true, { maxY: GRID_Y, hits: pu.hits, maxHits: 1, shock: 2.6, ignite: 0.35 });
+        stats.meteors++;
+        if (!SIM) { shake = Math.max(shake, 1); groundRing(pu.x, pu.z, 0xfb923c, 0.8, pu.r * 2.3, 0.7, 0.85); spawnSparkle(pu.x, 0.8, pu.z, 0xfdba74, 40); spawnSparkle(pu.x, 0.8, pu.z, 0xfef3c7, 24); }
+      } else if (k === 'quake') quakePulse(pu);
+      else if (k === 'strike') stormStrike(pu);
+      else if (k === 'wall') raiseWall(pu);
+      else if (k === 'vacuum') vacuumAt(pu);
+      const gain = Math.max(0, own.ulti - u0), ok = Math.min(gain, pu.cap ? pu.cap.left : ULTI_RECARGA_MAX);
+      own.ulti = u0 + ok; if (pu.cap) pu.cap.left -= ok;
+    }
+    function quakePulse(pu) {   // rompe la base (y 0-1) y frena; con varias sacudidas caen los edificios
+      const own = pu.team, cx = pu.x, cz = pu.z, r = pu.r, rx = Math.round(cx), rz = Math.round(cz), rr = Math.ceil(r);
+      let broken = 0;
+      for (let y = 0; y < 2; y++) for (let z = rz - rr; z <= rz + rr; z++) for (let x = rx - rr; x <= rx + rr; x++) {
+        if (!inBounds(x, y, z)) continue;
+        const i = idx(x, y, z); if (grid[i] === 0) continue;
+        const d = DM.hypot(x - cx, z - cz); if (d > r) continue;
+        gridHp[i] -= TERREMOTO_BASE * (1 - d / (r + 1.5)) * (0.6 + rng() * 0.8); markChunkDirtyAt(x, z);
+        if (gridHp[i] <= 0) { destroyVoxel(x, y, z, own.id, (x - cx) / (d + 0.5), (z - cz) / (d + 0.5), true); broken++; }
+      }
+      if (broken > 0) { rebuildDirtyChunks(); queueCollapseCheck(cx, cz, own.id); }
+      stats.quakeBroken += broken;
+      for (const t of teams) {
+        if (t === own) continue;
+        let hit = false;
+        for (const u of t.units) {
+          if (!u.alive || u.dying) continue;
+          const d = DM.hypot(u.x - cx, u.z - cz); if (d > r + 0.6) continue;
+          const c = pu.hits.get(u) || 0; if (c >= 3) continue; pu.hits.set(u, c + 1);
+          damageUnit(u, Math.round(pu.dmg * (1 - 0.4 * d / (r + 0.6))), own.id, 'ulti'); hit = true;
+        }
+        if (hit) t.slowT = Math.max(t.slowT || 0, TERREMOTO_FRENO);
+      }
+      if (!SIM) {
+        shake = Math.max(shake, 0.6); groundRing(cx, cz, 0xa16207, 0.5, r, 0.45, 0.8); sfx('vuelca', cx, cz);
+        const n = Math.round(18 * Q.sparks);
+        for (let q = 0; q < n; q++) { const a = Math.random() * Math.PI * 2, rr2 = Math.random() * r;
+          pushSpark({ x: cx + Math.cos(a) * rr2, y: 0.2, z: cz + Math.sin(a) * rr2, rx: 0, ry: 0, vx: 0, vy: 1.5 + Math.random() * 2, vz: 0, grav: 6, life: 0.6, maxLife: 0.6, color: Math.random() < 0.5 ? 0xa8a29e : 0x78716c }); }
+      }
+    }
+    function stormStrike(pu) {   // cae un rayo: casi siempre en un rival de la zona; si no, en cualquier sitio de ella
+      const own = pu.team, cand = [];
+      for (const t of teams) if (t !== own) for (const u of t.units) if (u.alive && !u.dying && DM.hypot(u.x - pu.x, u.z - pu.z) <= pu.A) cand.push(u);
+      let x, z;
+      if (cand.length && rng() < TORMENTA_BUSCA) { const u = cand[Math.floor(rng() * cand.length)]; x = u.x; z = u.z; }
+      else { const a = rng() * Math.PI * 2, rr = Math.sqrt(rng()) * pu.A; x = pu.x + DM.cos(a) * rr; z = pu.z + DM.sin(a) * rr; }
+      explode(x, z, pu.r, pu.dmg, own.id, false, { maxY: GRID_Y, hits: pu.hits, maxHits: TORMENTA_GOLPES, color: 0xa5f3fc, shock: 1, cause: 'ulti' });
+      stats.stormStrikes++;
+      stormBolt(x, z);
+    }
+    function raiseWall(pu) {   // hormigón donde no haya nadie, ni gemas ni cofres
+      let n = 0;
+      for (const [x, z] of pu.cells) {
+        let blocked = false;
+        for (const t of teams) {
+          if (Math.abs(t.x - x) < 0.95 && Math.abs(t.z - z) < 0.95 && teamAlive(t)) { blocked = true; break; }
+          for (const u of t.units) if (u.alive && !u.dying && Math.abs(u.x - x) < 0.95 && Math.abs(u.z - z) < 0.95) { blocked = true; break; }
+          if (blocked) break;
+        }
+        if (!blocked) for (const g of gems) if (Math.abs(g.mesh.position.x - x) < 0.7 && Math.abs(g.mesh.position.z - z) < 0.7) { blocked = true; break; }
+        if (!blocked) for (const c of chests) if (Math.abs(c.x - x) < 0.9 && Math.abs(c.z - z) < 0.9) { blocked = true; break; }
+        if (blocked) continue;
+        for (let y = 0; y < pu.maxY; y++) if (grid[idx(x, y, z)] === 0) { setVoxel(x, y, z, 2); n++; }
+        if (!SIM) spawnSparkle(x, 0.5, z, 0xa8a29e, 3);
+      }
+      if (n) rebuildDirtyChunks();
+      stats.wallBlocks += n;
+      for (const t of teams) {   // sale de golpe: daña a los rivales que pille encima o al lado
+        if (t === pu.team) continue;
+        for (const u of t.units) {
+          if (!u.alive || u.dying || pu.hits.get(u)) continue;
+          let near = false; for (const [x, z] of pu.cells) if (Math.abs(u.x - x) < 1.3 && Math.abs(u.z - z) < 1.3) { near = true; break; }
+          if (near) { pu.hits.set(u, 1); damageUnit(u, Math.round(pu.dmg), pu.team.id, 'ulti'); t.slowT = Math.max(t.slowT || 0, TERREMOTO_FRENO); }
+        }
+      }
+      if (!SIM && n) { shake = Math.max(shake, 0.25); sfx('pum', pu.x, pu.z); groundRing(pu.x, pu.z, 0xcbd5e1, 0.5, 4, 0.4, 0.6); }
+    }
+    function vacuumAt(pu) {   // se traga las gemas de la zona y roba un poco a los rivales que pille dentro; no recarga la ulti
+      const own = pu.team, u0 = own.ulti; let got = 0, stolen = 0;
+      for (let i = gems.length - 1; i >= 0; i--) {
+        const g = gems[i]; if (g.lockT > 0 && g.lockTeam === own.id) continue;
+        if (DM.hypot(g.mesh.position.x - pu.x, g.mesh.position.z - pu.z) > pu.r) continue;
+        addGems(own, g.value); got += g.value; stats.gemsPicked += g.value; stats.gemAgeSum += matchTime() - (g.born ?? matchTime()); stats.gemAgeN++;
+        if (!gemPickFx(g, own)) scene.remove(g.mesh);
+        gems.splice(i, 1);
+      }
+      for (const t of teams) {
+        if (t === own || !inGame(t) || t.gems <= 0) continue;
+        if (DM.hypot(t.x - pu.x, t.z - pu.z) > pu.r * 0.7) continue;
+        const n = Math.min(ASPIRA_ROBO_MAX, Math.floor(t.gems * ASPIRA_ROBO)); if (n <= 0) continue;
+        t.gems -= n; addGems(own, n); stolen += n;
+        if (!SIM) { bonusGemFx({ x: t.x, z: t.z, n: Math.min(n, 12), team: own }); spawnFloatText(t.x, 2.4, t.z, `−${n} GEMAS`, '#fca5a5'); }
+      }
+      own.ulti = u0;
+      stats.vacuumGems += got; stats.vacuumStolen += stolen;
+      if (!SIM) { groundRing(pu.x, pu.z, 0x86efac, pu.r, 0.4, 0.5, 0.75); sfx('gemas', pu.x, pu.z, { big: got + stolen >= 20, n: got + stolen }); if (got + stolen) spawnFloatText(own.x, 2.8, own.z, `+${got + stolen} GEMAS`, '#86efac', true); }
+    }
+    // La IA con las nuevas: cada una tiene su momento
+    function aiUltiNueva(ai, aliveTeams, dt) {
+      if ((ai.ultiChk = (ai.ultiChk || 0) - dt) > 0) return;
+      ai.ultiChk = 0.25;
+      const k = ai.squadKey;
+      let near = null, nd = Infinity;
+      for (const t of aliveTeams) if (t !== ai) { const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d < nd) { nd = d; near = t; } }
+      if (k === 'bubble') {   // tocado en plena pelea, o con una ulti rival cayéndole encima
+        let hp = 0, mx = 0; for (const u of ai.units) if (u.alive && !u.dying) { hp += u.hp; mx += uMaxHp(ai, u); }
+        let threat = false;
+        for (const pu of pendingUltis) if (pu.team !== ai && (!pu.kind || (ULTI_ESQUIVA[pu.kind] && pu.kind !== 'vacuum')) && DM.hypot(pu.x - ai.x, pu.z - ai.z) < pu.r + 2) { threat = true; break; }
+        if (threat || (nd < 9 && ai.calmT < 1 && hp < mx * 0.6)) queueUlti(ai, ai.x, ai.z);
+        return;
+      }
+      if (k === 'wall') {   // huyendo o en desventaja: muro entre él y el rival; en plena pelea, encima del rival (le pega y lo parte)
+        if (!near || nd > 9 || nd < 2) return;
+        if (ai.mode === 'huye' || teamStrength(near) > teamStrength(ai) * 1.3) { const s = Math.max(2.6, Math.min(4, nd * 0.5)); queueUlti(ai, ai.x + (near.x - ai.x) / nd * s, ai.z + (near.z - ai.z) / nd * s); }
+        else if (MURO_IA_ATAQUE && nd <= 7 && ai.calmT < 1) queueUlti(ai, near.x, near.z);
+        return;
+      }
+      if (k === 'vacuum') {   // el sitio a su alcance con más gemas (y rivales cargados); como poco 12
+        const R = ai.ultiRadius * ASPIRA_R, reach = 12, cands = [];
+        for (const g of gems) { const x = g.mesh.position.x, z = g.mesh.position.z; if (DM.hypot(x - ai.x, z - ai.z) <= reach) { cands.push([x, z]); if (cands.length >= 40) break; } }
+        for (const t of aliveTeams) if (t !== ai && DM.hypot(t.x - ai.x, t.z - ai.z) <= reach) cands.push([t.x, t.z]);
+        let best = null, bv = 12;
+        for (const [x, z] of cands) {
+          let v = 0;
+          for (const g of gems) { if (g.lockT > 0 && g.lockTeam === ai.id) continue; if (DM.hypot(g.mesh.position.x - x, g.mesh.position.z - z) <= R) v += g.value; }
+          for (const t of aliveTeams) if (t !== ai && DM.hypot(t.x - x, t.z - z) <= R * 0.7) v += Math.min(ASPIRA_ROBO_MAX, Math.floor(t.gems * ASPIRA_ROBO));
+          if (v > bv) { bv = v; best = [x, z]; }
+        }
+        if (best) queueUlti(ai, best[0], best[1]);
+        return;
+      }
+      // Meteorito, Terremoto y Tormenta: como las de antes (las dos primeras también para derribar), adelantándose según lo que tardan
+      const reach = 12;
+      if ((k === 'meteor' || k === 'quake') && ai.mode === 'demoler' && ai.demo && DM.hypot(ai.demo.ux - ai.x, ai.demo.uz - ai.z) <= reach) { queueUlti(ai, ai.demo.ux, ai.demo.uz); return; }
+      const lead = k === 'meteor' ? METEORO_SEG : k === 'quake' ? 0.7 : 1.2;
+      let target = null, bestT = -Infinity;
+      for (const t of aliveTeams) {
+        if (t === ai) continue;
+        const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d > reach) continue;
+        const sc = aliveCount(t) * 3 - teamStrength(t) - d * 0.2 - (k === 'meteor' ? DM.hypot(t.vx, t.vz) * 0.8 : 0);
+        if (sc > bestT) { bestT = sc; target = t; }
+      }
+      if (target) queueUlti(ai, target.x + target.vx * lead, target.z + target.vz * lead);
+    }
+
     let pendingUltis = [];
     function queueUlti(team, tx, tz) {
       if (team.ulti < 100 || !teamAlive(team)) return false;
       team.ulti = 0;
       const hits = new Map(); // cada unidad recibe como mucho 2 golpes de la misma Ulti
-      for (const b of ultiPattern(team, tx, tz)) {
+      if (ULTI_NUEVA[team.squadKey]) ultiNueva(team, tx, tz, hits);   // v10.1
+      else for (const b of ultiPattern(team, tx, tz)) {
         const ring = SIM ? null : new THREE.Mesh(
           new THREE.RingGeometry(0.2, b.r, 32),
           new THREE.MeshBasicMaterial({ color: TEAM_META[team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
@@ -3032,6 +3279,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (t.calmT >= Math.min(1.5, RW - 0.5)) fx.push(short ? `✚ en ${Math.ceil(RW - t.calmT)}` : `✚ vida en ${Math.ceil(RW - t.calmT)} s`);
       }
       if (PERSONAJES && t.slowT > 0) fx.push('frenado');   // v10.0: rayo de Voltio
+      if (t.bubbleT > 0) add('burbuja', t.bubbleT);   // v10.1
       return fx;
     }
 
@@ -3089,7 +3337,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     if (PERSONAJES) CAUSES.push('mazo', 'chispazo');
     // v10.0: lo que hacen los personajes, para el simulador
-    function newStats() { const st = newStats0(); if (PERSONAJES) Object.assign(st, { pjPicks: {}, pjHeal: 0, pjBurn: 0, pjChain: 0, pjChispa: 0, pjCrit: 0 }); return st; }
+    function newStats() { const st = newStats0(); if (PERSONAJES) Object.assign(st, { pjPicks: {}, pjHeal: 0, pjBurn: 0, pjChain: 0, pjChispa: 0, pjCrit: 0 }); if (ULTIS_NUEVAS) Object.assign(st, { ultiKinds: {}, meteors: 0, quakeBroken: 0, wallBlocks: 0, stormStrikes: 0, bubbleBlocked: 0, bubbleHeal: 0, vacuumGems: 0, vacuumStolen: 0 }); return st; }
     function newStats0() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
       return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, wipeLocks: 0, demolitionGems: 0, voxelsAtStart: 0, regenHp: 0 };
@@ -4029,7 +4277,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // v10.0: con personajes, squadKey es el mazo; su ulti decide la Ulti (y sus números); el resto, PJ_BASE para todos
       const deck = PERSONAJES ? (parseDeck(squadKey) || parseDeck('asalto')) : null;
       if (deck) squadKey = deck.ulti;
-      const cfg = deck ? Object.assign({}, PJ_BASE, { ultiRadius: SQUADS[squadKey].ultiRadius, ultiDmg: SQUADS[squadKey].ultiDmg }) : SQUADS[squadKey], meta = TEAM_META[id];
+      const cfg = deck ? Object.assign({}, PJ_BASE, { ultiRadius: (ULTI_AJUSTE[squadKey] || SQUADS[squadKey] || ULTI_BASE).ultiRadius, ultiDmg: (ULTI_AJUSTE[squadKey] || SQUADS[squadKey] || ULTI_BASE).ultiDmg }) : SQUADS[squadKey], meta = TEAM_META[id];
       const roleBoost = !ROLE_BOOSTS ? { fireRate: 1, dmg: 1, dig: 1, range: 0 } : {
         cadence: { fireRate: 0.88, dmg: 1, dig: 1, range: 0 },
         dmg:     { fireRate: 1, dmg: 1.18, dig: 1.1, range: 0 },
@@ -4055,7 +4303,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // v9.7: segundos sin combate (sin disparar a un rival ni recibir daño) y vida recuperada así
         calmT: 0, regenHp: 0,
         // v10.0: mazo, carta en juego (offer: 3 personajes; offerN: cuál va) y lo que hacen los personajes
-        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}
+        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0
       };
       for (let i = 0; i < EQUIPO_INICIAL; i++) team.units.push(makeUnit(team, i, deck ? deck.cards[i % deck.cards.length] : null));
       return team;
@@ -4117,6 +4365,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!u.alive || u.dying || u.invuln > 0) return;
       const att = teamsById[attackerTeamId], own = teamsById[u.team];
       if (own) own.calmT = 0; if (att && att !== own) att.calmT = 0;   // v9.7: recibir daño o hacerlo = en combate
+      if (own && own.bubbleT > 0 && amount > 0) { stats.bubbleBlocked += amount; if (!SIM && Math.random() < 0.5) spawnSparkle(u.x, 1 + groundAt(u.x, u.z), u.z, 0xa5f3fc, 4); return; }   // v10.1: Burbuja
       // v7.0 «pocos pero duros»: el equipo con menos unidades pega más y aguanta más
       if (att && own && att !== own) amount = amount * (1 + DUROS * att.under) / (1 + DUROS * own.under);
       if (PERSONAJES && own && amount > 0 && own.pjN.muralla) {   // v10.0: la Muralla protege a los que tiene pegados
@@ -4373,8 +4622,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       let dodge = false;
       for (const pu of pendingUltis) {
-        if (pu.team === ai) continue;
-        const dx = ai.x - pu.x, dz = ai.z - pu.z, d = DM.hypot(dx, dz), reach = pu.r + 1.8;
+        if (pu.team === ai || (pu.kind && !ULTI_ESQUIVA[pu.kind])) continue;
+        const dx = ai.x - pu.x, dz = ai.z - pu.z, d = DM.hypot(dx, dz), reach = pu.kind === 'stormArea' ? pu.r * 0.45 + 1 : pu.kind === 'vacuum' ? pu.r * 0.7 + 1 : pu.r + 1.8;   // v10.1: de la tormenta y la aspiradora solo se aparta del centro
         if (d < reach) { dodge = true; const w = (reach - d) / reach; if (d > 0.05) { mvx += dx / d * w; mvz += dz / d * w; } else mvx += 1; }
       }
       // Torres cayendo: sale de lado de la franja donde va a caer
@@ -4485,6 +4734,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
         }
       }
+      if (ai.ulti >= 100 && ULTI_NUEVA[ai.squadKey]) { aiUltiNueva(ai, aliveTeams, dt); return; }   // v10.1
       // Derribando: la Ulti va al apoyo del lado del rival, así la estructura cae hacia él
       if (ai.ulti >= 100 && ai.mode === 'demoler' && ai.demo) {
         const reach = ai.squadKey === 'tactical' ? 13 : ai.squadKey === 'breacher' ? 12 : 9.5, P = ai.demo;
@@ -4747,6 +4997,56 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         m.visible = i < n;
         if (i < n) { m.position.set(blasts[i].x, 0.08, blasts[i].z); m.scale.set(blasts[i].r, blasts[i].r, 1); }
       });
+    }
+
+    // ---------- v10.1: LO QUE SE VE DE LAS ULTIS NUEVAS ----------
+    // Solo dibujo: meteorito que cae con estela, nube de tormenta, rayos en zigzag y la burbuja alrededor del escuadrón.
+    const meteorGeo = new THREE.IcosahedronGeometry(0.95, 0), meteorMat = new THREE.MeshStandardMaterial({ color: 0x57301a, emissive: 0xf97316, emissiveIntensity: 0.7, flatShading: true });
+    const cloudGeo = new THREE.CircleGeometry(1, 40), boltGeo = new THREE.BoxGeometry(0.32, 1, 0.32), bubbleGeo = new THREE.SphereGeometry(1, 28, 18);
+    const ultiFx = [], bubbleFx = {}, upY = new THREE.Vector3(0, 1, 0);
+    let ultiFxAt = 0;
+    function meteorMesh() { const m = new THREE.Mesh(meteorGeo, meteorMat); m.visible = false; scene.add(m); return m; }
+    function stormCloud(r) {
+      const m = new THREE.Mesh(cloudGeo, new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.scale.setScalar(r * 1.05); m.renderOrder = 4; scene.add(m); return m;
+    }
+    function ultiMeshLook(pu) {
+      const p = 1 - Math.max(0, pu.timer / pu.maxTimer), m = pu.mesh;
+      if (pu.kind === 'meteor') {
+        const f = 1 - p; m.visible = true;
+        m.position.set(pu.x - 5 * f, 0.7 + 18 * f, pu.z + 5 * f); m.rotation.x += 0.25; m.rotation.y += 0.17; m.scale.setScalar(0.8 + p * 0.9);
+        if (Math.random() < Q.sparks) pushSpark({ x: m.position.x, y: m.position.y, z: m.position.z, rx: 0, ry: 0, vx: (Math.random() - 0.5) * 1.5, vy: 1 + Math.random(), vz: (Math.random() - 0.5) * 1.5, grav: 0, life: 0.45, maxLife: 0.45, color: Math.random() < 0.5 ? 0xf97316 : 0xfde047 });
+      } else if (pu.kind === 'stormArea') { m.material.opacity = 0.62 * Math.min(1, p * 6, (1 - p) * 10); m.position.set(pu.x, 5.5, pu.z); }
+    }
+    function stormBolt(x, z) {
+      if (SIM) return;
+      const gy = Math.max(0, groundAt(x, z)), pts = [];
+      for (let q = 0; q <= 4; q++) { const f = q / 4, j = q === 4 ? 0 : 0.9 * (1 - f * 0.6); pts.push(new THREE.Vector3(x + (Math.random() - 0.5) * j, 5.5 - (5.5 - gy) * f, z + (Math.random() - 0.5) * j)); }
+      for (let q = 0; q < 4; q++) {
+        const a = pts[q], b = pts[q + 1], d = new THREE.Vector3().subVectors(b, a), L = d.length();
+        const m = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+        m.scale.set(1, L, 1); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(upY, d.normalize()); m.renderOrder = 6; scene.add(m);
+        ultiFx.push({ m, age: 0, dur: 0.24 });
+      }
+      groundRing(x, z, 0xa5f3fc, 0.3, 2.4, 0.3, 0.9); spawnSparkle(x, gy + 0.6, z, 0xe0f2fe, 14); sfx('pum', x, z);
+    }
+    function updateUltiFx() {
+      const now = performance.now(), dt = ultiFxAt ? Math.min(0.1, (now - ultiFxAt) / 1000) : 0; ultiFxAt = now;
+      for (let i = ultiFx.length - 1; i >= 0; i--) {
+        const f = ultiFx[i]; f.age += dt; const p = f.age / f.dur;
+        if (p >= 1) { scene.remove(f.m); f.m.material.dispose(); ultiFx.splice(i, 1); continue; }
+        f.m.material.opacity = (1 - p) * (Math.floor(f.age * 40) % 2 ? 0.5 : 1);
+      }
+      for (const t of teams) {   // Burbuja: esfera clara alrededor de las unidades vivas
+        let b = bubbleFx[t.id]; const on = gameActive && t.bubbleT > 0 && teamAlive(t);
+        if (!on) { if (b) b.visible = false; continue; }
+        if (!b) { b = bubbleFx[t.id] = new THREE.Mesh(bubbleGeo, new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.22, depthWrite: false })); b.renderOrder = 5; scene.add(b); }
+        let cx = 0, cz = 0, n = 0; for (const u of t.units) if (u.alive && !u.dying) { cx += u.x; cz += u.z; n++; }
+        if (!n) { b.visible = false; continue; }
+        cx /= n; cz /= n; let r = 0; for (const u of t.units) if (u.alive && !u.dying) r = Math.max(r, Math.hypot(u.x - cx, u.z - cz));
+        r = Math.max(1.5, r + 1.1); b.visible = true; b.position.set(cx, 0.35 + groundAt(cx, cz), cz); b.scale.set(r, r * 0.78, r);
+        b.material.opacity = (0.17 + 0.07 * Math.sin(now / 110)) * Math.min(1, t.bubbleT / 0.5);
+      }
     }
 
     // ---------- v8.3: ANIMACIONES AL RECOGER ----------
@@ -5255,7 +5555,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       teams = []; teamsById = {};
       gems.forEach(g => scene.remove(g.mesh)); gems = [];
       projectiles.forEach(p => { if (p.mesh) scene.remove(p.mesh); }); projectiles = [];
-      pendingUltis.forEach(u => { if (u.ring) { scene.remove(u.ring); u.ring.geometry.dispose(); u.ring.material.dispose(); } }); pendingUltis = [];
+      pendingUltis.forEach(u => { if (u.ring) { scene.remove(u.ring); u.ring.geometry.dispose(); u.ring.material.dispose(); } if (u.mesh) scene.remove(u.mesh); }); pendingUltis = [];
       fxParticles = [];
       floatTexts.forEach(f => f.el.remove()); floatTexts = []; clearPickFx();
       debrisPool.forEach(d => { d.active = false; d.mesh.visible = false; d.harm = false; }); debrisCursor = 0; resetGround();
@@ -5273,7 +5573,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       stats.voxelsAtStart = countVoxels(); stats.standingAtStart = countVoxels(2);
       for (const [gx, gz, n] of gemSpots) spawnGem(gx, gz, n);
 
-      const aiKeys = PERSONAJES ? ['demolicion', 'asalto', 'apoyo'] : ['breacher','assault','tactical'], pickAi = () => aiKeys[Math.floor(rng()*3)];   // v10.0: mazos de serie
+      const aiKeys = PERSONAJES ? ['demolicion', 'asalto', 'apoyo'] : ['breacher','assault','tactical'], pickAi = () => { const k = aiKeys[Math.floor(rng()*3)]; return ULTI_IA_AZAR ? k + '|' + ULTI_IDS[Math.floor(rng() * ULTI_IDS.length)] : k; };   // v10.1   // v10.0: mazos de serie
       const squadFor = id => (TEAM_SQUADS && sqValid(TEAM_SQUADS[id])) ? TEAM_SQUADS[id] : pickAi();
       // v8.0: en multijugador los equipos con jugador llevan el escuadrón que eligió y el resto lo sortea la IA (con la semilla)
       const sq = id => (MP && MP.humans.has(id) && sqValid(MP.squads[id])) ? MP.squads[id] : squadFor(id);
@@ -5386,7 +5686,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return `<div class="pj-tile r${R.rar}${j >= 0 ? ' in' : ''}${k === deckSel ? ' sel' : ''}" data-k="${k}">${j >= 0 ? `<span class="n">${j + 1}</span>` : ''}<img src="${pjPic('blue', k)}" alt=""><b>${R.name}</b></div>`; }).join('');
       document.getElementById('deck-slots').innerHTML = [0, 1, 2, 3, 4, 5].map(j => { const k = E.cards[j];
         return `<div class="ds${j < 2 ? ' tit' : ''}" data-i="${j}">${k ? `<img src="${pjPic('blue', k)}" alt="">` : ''}<span>${j < 2 ? 'Titular' : 'Banquillo'}</span></div>`; }).join('');
-      document.getElementById('deck-ultis').innerHTML = ['breacher', 'assault', 'tactical'].map(u => `<div class="du${E.ulti === u ? ' on' : ''}" data-u="${u}"><b>Ulti · ${ULTI_NOMBRE[u]}</b><span>${ULTI_TXT[u]}</span></div>`).join('');
+      document.getElementById('deck-ultis').innerHTML = ULTIS_NUEVAS ? `<div class="du on du-cur"><b>Ulti · ${ULTI_NOMBRE[E.ulti]}</b><span>${ULTI_TXT[E.ulti]}</span><i>Cambiar ▸</i></div>` : ['breacher', 'assault', 'tactical'].map(u => `<div class="du${E.ulti === u ? ' on' : ''}" data-u="${u}"><b>Ulti · ${ULTI_NOMBRE[u]}</b><span>${ULTI_TXT[u]}</span></div>`).join('');
       const play = document.getElementById('deck-play'), miss = 6 - E.cards.length;
       play.disabled = miss > 0; play.textContent = miss > 0 ? `Faltan ${miss}` : 'Jugar con este mazo';
     }
@@ -5402,10 +5702,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!deckEd) return; const i = deckEd.cards.indexOf(deckSel); if (i < 2) return;
         deckEd.cards.splice(i, 1); deckEd.cards.unshift(deckSel); deckRender();
       });
-      document.getElementById('deck-ultis').addEventListener('click', e => { const el = e.target.closest('.du'); if (!el || !deckEd) return; deckEd.ulti = el.dataset.u; deckRender(); });
+      document.getElementById('deck-ultis').addEventListener('click', e => { const el = e.target.closest('.du'); if (!el || !deckEd) return; if (el.classList.contains('du-cur')) { ultiPickOpen(); return; } deckEd.ulti = el.dataset.u; deckRender(); });
+      if (ULTIS_NUEVAS) {   // v10.1: selector de las 9 ultis
+        document.getElementById('up-grid').addEventListener('click', e => { const el = e.target.closest('.up'); if (!el || !deckEd) return; deckEd.ulti = el.dataset.u; document.getElementById('ulti-pick').style.display = 'none'; deckRender(); });
+        document.getElementById('up-back').addEventListener('click', () => { document.getElementById('ulti-pick').style.display = 'none'; });
+      }
       document.getElementById('deck-play').addEventListener('click', () => deckClose(true));
       document.getElementById('deck-back').addEventListener('click', () => deckClose(false));
       document.getElementById('deck-edit').addEventListener('click', e => { e.stopPropagation(); deckOpen(); });
+    }
+    function ultiPickOpen() {
+      document.getElementById('up-grid').innerHTML = ULTI_IDS.map(u => `<div class="up t-${ULTI_TAG[u][1]}${deckEd.ulti === u ? ' on' : ''}" data-u="${u}"><em>${ULTI_TAG[u][0]}</em><b>${ULTI_NOMBRE[u]}</b><span>${ULTI_TXT[u]}</span></div>`).join('');
+      document.getElementById('ulti-pick').style.display = 'flex';
     }
     // Cartas en partida: 3 retratos abajo en el centro; se tocan (o 1/2/3) y la elegida viaja con el siguiente paso
     var pjoShown = -1, pjoDone = -1, pjChipKey = '';
@@ -5917,7 +6225,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const t of teams) t.units.forEach(u => { if (u.mesh) { scene.remove(u.mesh); u.mesh.material.dispose(); } if (u.hpEl) u.hpEl.remove(); });
       gems.forEach(g => scene.remove(g.mesh));
       projectiles.forEach(p => { if (p.mesh) scene.remove(p.mesh); });
-      pendingUltis.forEach(u => { if (u.ring) { scene.remove(u.ring); u.ring.geometry.dispose(); u.ring.material.dispose(); } });
+      pendingUltis.forEach(u => { if (u.ring) { scene.remove(u.ring); u.ring.geometry.dispose(); u.ring.material.dispose(); } if (u.mesh) scene.remove(u.mesh); });
       chests.forEach(c => { if (c.mesh) scene.remove(c.mesh); if (c.beam) scene.remove(c.beam); });
       topples.forEach(removeToppleWarning);
       // La partida del anfitrión
@@ -5945,7 +6253,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const t of teams) for (const u of t.units) unitVisual(u);
       for (const p of projectiles) { p.mesh = null; if (!SIM) projMesh(p); }
       for (const pu of pendingUltis) {
-        pu.ring = null; if (SIM) continue;
+        pu.ring = null; pu.mesh = null; if (SIM) continue;
+        if (pu.kind === 'meteor') pu.mesh = meteorMesh(); else if (pu.kind === 'stormArea') pu.mesh = stormCloud(pu.r);   // v10.1
+        if (pu.noRing) continue;
         pu.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, pu.r, 32),
           new THREE.MeshBasicMaterial({ color: TEAM_META[pu.team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         pu.ring.rotation.x = -Math.PI / 2; pu.ring.position.set(pu.x, 0.15, pu.z); scene.add(pu.ring);
@@ -6465,7 +6775,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // Los equipos eliminados ya no se mueven, no recogen gemas, no cargan ni lanzan Ulti.
       const aliveTeams = teams.filter(teamAlive);
       for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
-      for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
+      for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
 
       if (MP) mpApplyInputs(dt);
       else if (!AI_ONLY) {
@@ -6523,6 +6833,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
           u.atkCd -= dt;
           if (u.atkCd <= 0 && PERSONAJES && u.ch === 'botica' && pjHeal(team, u)) continue;   // v10.0: la Botica cura antes que disparar
+          if (u.atkCd <= 0 && team.bubbleT > 0 && !BURBUJA_DISPARA) continue;   // v10.1: dentro de la Burbuja no se dispara
           if (u.atkCd <= 0) {
             const RM = PERSONAJES && u.ch ? pjAtk(team, u).range : W.range;   // v10.0: alcance de cada personaje
             let nearest = null, nd = team.range * RM;
@@ -6545,10 +6856,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let i = pendingUltis.length - 1; i >= 0; i--) {
         const pu = pendingUltis[i]; pu.timer -= dt;
         if (pu.ring) { const p = 1 - Math.max(0, pu.timer / pu.maxTimer); pu.ring.scale.setScalar(1.25 - p * 0.45); }
+        if (pu.mesh) ultiMeshLook(pu);   // v10.1: meteorito que cae, nube de tormenta
         if (pu.timer <= 0) {
           if (pu.ring) { scene.remove(pu.ring); pu.ring.geometry.dispose(); pu.ring.material.dispose(); }
           pendingUltis.splice(i, 1);
-          explode(pu.x, pu.z, pu.r, pu.dmg, pu.team.id, true, { maxY: pu.maxY, hits: pu.hits, maxHits: ULTI_MAX_HITS });
+          if (pu.kind) ultiFire(pu);
+          else explode(pu.x, pu.z, pu.r, pu.dmg, pu.team.id, true, { maxY: pu.maxY, hits: pu.hits, maxHits: ULTI_MAX_HITS });
         }
       }
 
@@ -6701,6 +7014,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           `<span style="color:#94a3b8">1-4 equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps · rueda zoom</span>`;
       }
       updateUltiPreview(); if (PERSONAJES) updateOffer();   // v10.0: cartas
+      if (ULTIS_NUEVAS) updateUltiFx();   // v10.1
       updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock(); updateRivalArrows(ft); updateRegenFx(dt); updateFocus(dt, ft); updateMsgLine(now);
       renderFalling();
 
