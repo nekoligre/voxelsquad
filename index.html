@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.2</title>
+  <title>Voxel Squad 4 Teams - v10.3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -561,6 +561,7 @@
       padding: 2px 4px; border-radius: 8px; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
     .pjo-card span.fzt { color: #fde047; font-weight: 800; }
     .ml-tx.gold { color: #fde047; }
+    #msg-line .ml-tx.alerta { color: #f87171; }
     .pjo-card .fz.dos { background: #1e293b; color: #facc15; border: 1px solid #facc15; font-size: 9px; padding: 2px 4px; }
 </style>
 </head>
@@ -573,7 +574,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.2</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.3</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -743,7 +744,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.2';
+    const GAME_VERSION = '10.3';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -799,6 +800,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CENTER_X = GRID_X / 2, CENTER_Z = GRID_Z / 2;
     const VOXEL_SIZE = 1;
     const MATCH_SECONDS = T('MATCH_SECONDS', 180);
+    const AGENCIA = T('AGENCIA', '');   // solo pruebas: el azul se queda 'quieto' o va al 'azar'
     const MAX_DEBRIS = 360;
     const UNIT_RADIUS = 0.44;
     const BORDE_LIBRE = T('BORDE_LIBRE', true);   // v8.9: se llega hasta el final del suelo en los 4 lados
@@ -845,6 +847,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const MARCADOR_CAMARA = T('MARCADOR_CAMARA', true);   // v9.4: tocando el marcador eliges a quién ve la cámara cuando no juegas   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
     // Muerte súbita: en los últimos N segundos ya no hay refuerzos ni reagrupamientos; quien cae, queda eliminado (0 = sin muerte súbita)
     const SUDDEN_DEATH_AT = T('SUDDEN_DEATH_AT', 45);
+    // v10.3: ESCONDERSE NO SALE GRATIS. Tras ESCONDE_CALMA s sin pelear, cada segundo suma al contador de escondido y cada gema
+    // le resta ESCONDE_GEMA. Al llegar a ESCONDE_SEG el equipo queda LOCALIZADO durante ESCONDE_MARCA s (se renueva mientras
+    // siga escondido): las ESCONDE_CAZADORES IAs más cercanas con fuerza ≥ ESCONDE_RATIO × la suya van a por él, esté donde esté.
+    const ESCONDE = T('ESCONDE', true), ESCONDE_CALMA = T('ESCONDE_CALMA', 6), ESCONDE_SEG = T('ESCONDE_SEG', 18), ESCONDE_GEMA = T('ESCONDE_GEMA', 1.5);
+    const ESCONDE_MARCA = T('ESCONDE_MARCA', 12), ESCONDE_RATIO = T('ESCONDE_RATIO', 0.9), ESCONDE_CAZADORES = T('ESCONDE_CAZADORES', 2);
+    const ESCONDE_DESDE = T('ESCONDE_DESDE', 25), ESCONDE_AVISO = T('ESCONDE_AVISO', 6);
+    const ESCONDE_SUBITA = T('ESCONDE_SUBITA', 0.5);   // en la muerte súbita te localizan antes (× el tiempo)
+    const hideSeg = () => suddenDeath ? ESCONDE_SEG * ESCONDE_SUBITA : ESCONDE_SEG;
     // v6.7: más destrucción (cada una se puede apagar para medirla en el simulador; las cuatro a false = v6.6)
     const CHAIN_FALL = T('CHAIN_FALL', true);       // derrumbe en cadena: lo que cae desde 3+ rompe o agrieta lo que pilla debajo
     const CHAIN_MIN_FALL = T('CHAIN_MIN_FALL', 3), CHAIN_DMG = T('CHAIN_DMG', 3);
@@ -1017,6 +1027,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (DESERTORES) parts.push(`Si matas a una unidad de un equipo con ${DESERTOR_DIF > 1 ? DESERTOR_DIF + ' o más unidades más' : 'más unidades'} que tú, se pasa a tu bando.`);
       if (T('COFRES', true)) parts.push('Cofres: en edificios, entre los escombros de los derrumbes, en el botín de un equipo eliminado y cayendo del cielo (mira el minimapa). Azul = raro (dura más y el arma sale a nivel II); cada minuto cae uno dorado legendario (arma a nivel III, vida y escudo). 7 armas: si repites arma, sube de nivel.');
       if (WIPE_RESPAWN_TIME > 0) parts.push(`Si caen todas tus unidades te reagrupas en ${WIPE_RESPAWN_TIME} s.`);
+      if (ESCONDE) parts.push(`Esconderse no sale gratis: si pasas unos ${ESCONDE_CALMA + ESCONDE_SEG} s sin pelear ni coger gemas (menos en la muerte súbita), te localizan: aro rojo en el minimapa y los rivales que te superan van a por ti.`);
       if (SUDDEN_DEATH_AT > 0) parts.push(`En el último ${Math.floor(SUDDEN_DEATH_AT / 60)}:${String(SUDDEN_DEATH_AT % 60).padStart(2, '0')} (muerte súbita) no hay refuerzos: quien cae, queda fuera.`);
       document.getElementById('rule-hint').textContent = parts.join(' ');
     }
@@ -3327,6 +3338,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (PERSONAJES && t.slowT > 0) fx.push('frenado');   // v10.0: rayo de Voltio
       if (t.bubbleT > 0) add('burbuja', t.bubbleT);   // v10.1
       if (t.wallT > 0) add('muro', t.wallT);   // v10.2
+      if (ESCONDE && t.revealT > 0) fx.push(short ? '¡localizado!' : '¡localizado: pelea!');   // v10.3
+      else if (ESCONDE && matchTime() >= ESCONDE_DESDE - ESCONDE_AVISO && t.hideT >= hideSeg() - ESCONDE_AVISO) fx.push(short ? `te ven en ${Math.ceil(hideSeg() - t.hideT)}` : `te localizan en ${Math.ceil(hideSeg() - t.hideT)} s`);
       return fx;
     }
 
@@ -3384,7 +3397,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     if (PERSONAJES) CAUSES.push('mazo', 'chispazo');
     // v10.0: lo que hacen los personajes, para el simulador
-    function newStats() { const st = newStats0(); if (PERSONAJES) Object.assign(st, { pjPicks: {}, pjHeal: 0, pjBurn: 0, pjChain: 0, pjChispa: 0, pjCrit: 0 }); if (FUSION) Object.assign(st, { fusions: 0, fusionPj: {}, starDemotes: 0 }); if (ULTIS_NUEVAS) Object.assign(st, { ultiKinds: {}, meteors: 0, quakeBroken: 0, wallBlocks: 0, stormStrikes: 0, bubbleBlocked: 0, bubbleHeal: 0, vacuumGems: 0, vacuumStolen: 0, wallShield: 0 }); return st; }
+    function newStats() { const st = newStats0(); if (PERSONAJES) Object.assign(st, { pjPicks: {}, pjHeal: 0, pjBurn: 0, pjChain: 0, pjChispa: 0, pjCrit: 0 }); if (FUSION) Object.assign(st, { fusions: 0, fusionPj: {}, starDemotes: 0 }); if (ULTIS_NUEVAS) Object.assign(st, { ultiKinds: {}, meteors: 0, quakeBroken: 0, wallBlocks: 0, stormStrikes: 0, bubbleBlocked: 0, bubbleHeal: 0, vacuumGems: 0, vacuumStolen: 0, wallShield: 0 }); if (ESCONDE) Object.assign(st, { reveals: 0, revealSec: 0, huntSec: 0, revealKills: 0, revealElims: 0 }); return st; }
     function newStats0() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
       return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, wipeLocks: 0, demolitionGems: 0, voxelsAtStart: 0, regenHp: 0 };
@@ -4350,7 +4363,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // v9.7: segundos sin combate (sin disparar a un rival ni recibir daño) y vida recuperada así
         calmT: 0, regenHp: 0,
         // v10.0: mazo, carta en juego (offer: 3 personajes; offerN: cuál va) y lo que hacen los personajes
-        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0, fusions: 0, wallT: 0
+        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0, fusions: 0, wallT: 0, hideT: 0, revealT: 0, revealN: 0, revealSec: 0, hideWarn: false
       };
       for (let i = 0; i < EQUIPO_INICIAL; i++) team.units.push(makeUnit(team, i, deck ? deck.cards[i % deck.cards.length] : null));
       return team;
@@ -4393,6 +4406,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     function addGems(team, n) {
       team.gems += n; team.xp += n * 10; team.ulti = Math.min(100, team.ulti + n * 4.5);
+      if (ESCONDE && n > 0) team.hideT = Math.max(0, team.hideT - n * ESCONDE_GEMA);   // v10.3: coger gemas también es jugar
       if (team === myTeam && !SIM) {
         const nowMs = performance.now();
         gemCombo = nowMs - gemComboAt < 650 ? Math.min(12, gemCombo + 1) : 0; gemComboAt = nowMs;
@@ -4438,6 +4452,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const deserts = !u.merc && canDesert(own, att, ownSize, attSize);
         if (!deserts) {
           u.alive = false; u.dying = true; u.deathTimer = 0.7; u.hpEl.style.display = 'none';
+          if (ESCONDE && own && own.revealT > 0) stats.revealKills++;   // v10.3
           u.respawnT = own ? respawnTimeFor(own) : RESPAWN_TIME;
           u.glow = false; u.mesh.material.emissive.setHex(0x000000);
           unitBreak(u, att, cause);   // v8.8: salta en pedazos y suelta el arma
@@ -4495,6 +4510,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             own.eliminatedAt = MATCH_SECONDS - timeLeft;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause; own.outPlace = teams.filter(inGame).length + 1;
             if (suddenDeath) stats.suddenDeathElims++;
+            if (ESCONDE && own.revealT > 0) stats.revealElims++;   // v10.3
             if (COFRES && COFRE_BOTIN && teams.filter(inGame).length > 1) { const [bx, bz] = freeSpotNear(own.x, own.z); addChest(bx, bz, 'botin', 1, 1.0); stats.botines++; }   // v8.6
             if (own !== myTeam || AI_ONLY) showBanner(`${own.label} queda eliminado`, 2200);
             sfx('equipo', own.x, own.z, { k: own === sfxMe() ? 'yo' : att && att === sfxMe() ? 'mia' : 'otro' });
@@ -4700,7 +4716,52 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     // ---------- IA ----------
     // Prioridades: esquivar Ultis ajenas > huir si va perdiendo > cazar al débil > ir a por gemas.
+    // v10.3: el contador de escondido de cada equipo y lo que se ve cuando te localizan
+    function hideTick(t, dt) {
+      if (t.wipeT > 0) { t.hideT = 0; t.revealT = 0; return; }
+      t.hideT = t.calmT < ESCONDE_CALMA ? 0 : t.hideT + dt;
+      const me = isHuman(t) && t === myTeam;
+      if (me && !t.hideWarn && matchTime() >= ESCONDE_DESDE - ESCONDE_AVISO && t.hideT >= hideSeg() - ESCONDE_AVISO && t.revealT <= 0) {
+        t.hideWarn = true; showBanner(`Llevas rato sin pelear: en ${ESCONDE_AVISO} s te localizan`, 2600, 'alerta');
+      }
+      if (t.hideT < hideSeg() - ESCONDE_AVISO - 1) t.hideWarn = false;
+      if (t.hideT >= hideSeg() && matchTime() >= ESCONDE_DESDE) {
+        if (t.revealT <= 0) {
+          t.revealN++; stats.reveals++;
+          spawnFloatText(t.x, 3.2, t.z, '¡LOCALIZADO!', '#f87171', true);
+          if (me) { showBanner('¡Te han localizado! Los rivales vienen a por ti: pelea o coge gemas', 3200, 'alerta'); sfx('muerteSubita'); if (navigator.vibrate) { try { navigator.vibrate([90, 60, 90]); } catch (e) {} } }
+          else showBanner(`¡${t.label} localizado! Llevaba rato escondido`, 2200, 'info');
+        }
+        t.revealT = ESCONDE_MARCA;
+      } else if (t.revealT > 0) t.revealT -= dt;
+      if (t.revealT > 0) { t.revealSec += dt; stats.revealSec += dt; }
+    }
+    // v10.3: un equipo localizado al que esta IA supera y del que no se ocupan ya bastantes IAs más cerca
+    function aiHiderTarget(ai, aliveTeams, myStr) {
+      if (myStr < 1) return null;
+      let best = null, bd = Infinity;
+      for (const t of aliveTeams) {
+        if (t === ai || t.revealT <= 0 || t.wipeT > 0) continue;
+        const st = teamStrength(t); if (myStr < st * ESCONDE_RATIO) continue;
+        const d = DM.hypot(t.x - ai.x, t.z - ai.z);
+        let closer = 0;
+        for (const o of aliveTeams) if (o !== ai && o !== t && !isHuman(o) && teamStrength(o) >= st * ESCONDE_RATIO && DM.hypot(t.x - o.x, t.z - o.z) < d) closer++;
+        if (closer >= ESCONDE_CAZADORES) continue;
+        if (d < bd) { bd = d; best = t; }
+      }
+      return best ? { t: best, d: bd } : null;
+    }
     function aiThink(ai, aliveTeams, dt) {
+      if (AGENCIA && ai.id === 'blue') {   // prueba de agencia: ¿cuánto saca el que no juega?
+        if (AGENCIA === 'quieto') return;
+        ai.agT = (ai.agT || 0) - dt;
+        if (ai.agT <= 0) { ai.agT = 2; const a = rng() * Math.PI * 2; ai.agX = Math.cos(a); ai.agZ = Math.sin(a); }
+        const want = ai.speed * pjSpeedMul(ai) * dt;
+        ai.lastDirX = ai.agX; ai.lastDirZ = ai.agZ;
+        moveEntityWithCollision(ai, ai.agX * want, ai.agZ * want, ai.dig * dt * 3.5 * pjDigMul(ai), ai.id, DIG_PER_AXIS);
+        if (ai.ulti >= 100) { const a = rng() * Math.PI * 2, r = 3 + rng() * 6; queueUlti(ai, ai.x + Math.cos(a) * r, ai.z + Math.sin(a) * r); }
+        return;
+      }
       const myStr = teamStrength(ai), aliveN = aliveCount(ai), hpFrac = myStr / Math.max(1, aliveN);
       let mvx = 0, mvz = 0, speedMul = AI_SPEED, dashWanted = false;
 
@@ -4722,6 +4783,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const t of aliveTeams) if (t !== ai) { const d = DM.hypot(t.x - ai.x, t.z - ai.z); if (d < threatD) { threatD = d; threat = t; } }
       // v8.8: el mejor montón de gemas (o cofre) a su alcance
       const G8 = AI_GEMAS && !dodge ? aiGemTarget(ai, aliveTeams, myStr) : null;
+      let HZ = null;   // v10.3
 
       if (dodge) {
         speedMul = 1.05; dashWanted = DM.hypot(mvx, mvz) > 0.3;
@@ -4734,6 +4796,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (G8 && G8.d < 6) { const gx = (G8.x - ai.x) / (G8.d || 1), gz = (G8.z - ai.z) / (G8.d || 1); if (gx * mvx + gz * mvz > 0.2) { mvx += gx * 0.8; mvz += gz * 0.8; } }
         speedMul = 0.95; dashWanted = threatD < 5;
         ai.mode = 'huye';
+      } else if (ESCONDE && (HZ = aiHiderTarget(ai, aliveTeams, myStr)) && !(G8 && G8.d < 2.5)) {
+        // v10.3: a por el localizado, esté donde esté (como la caza: se acerca hasta su alcance y luego lo rodea)
+        const prey = HZ.t, preyD = HZ.d || 0.01, dx = prey.x - ai.x, dz = prey.z - ai.z, keep = ai.range * weaponOf(ai).range * 0.8;
+        if (preyD > keep) { mvx = dx / preyD; mvz = dz / preyD; speedMul = preyD > 14 ? 1 : 0.9; }
+        else { const side = DM.sin(matchTime() * 1.5 + ai.x) > 0 ? 1 : -1; mvx = -dz / preyD * 0.45 * side; mvz = dx / preyD * 0.45 * side; }
+        dashWanted = preyD > 3 && preyD < 7 && myStr > teamStrength(prey) * 1.6;
+        stats.huntSec += dt;
+        ai.mode = 'caza';
       } else if (G8 && G8.d <= Math.min(AI_GEMAS_CERCA, AI_GEMAS_RADIO) && !aiEasyPrey(ai, aliveTeams, myStr)) {
         // v8.8: a por las gemas cercanas antes que cazar o derribar (si no tiene a un rival muy débil al lado)
         const ax = G8.x - ai.x, az = G8.z - ai.z, ad = G8.d || 1;
@@ -5615,6 +5685,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         miniCtx.fillStyle = t.css;
         miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, t === myTeam ? 4.4 : 3.4, 0, Math.PI*2); miniCtx.fill();
         if (t === hudLeader) { miniCtx.strokeStyle = '#facc15'; miniCtx.lineWidth = 1.6; miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, (t === myTeam ? 4.4 : 3.4) + 2.2, 0, Math.PI*2); miniCtx.stroke(); }
+        if (ESCONDE && t.revealT > 0) {   // v10.3: localizado, con un aro rojo que late
+          const ph = performance.now() / 160;
+          miniCtx.strokeStyle = `rgba(248,113,113,${(0.8 + 0.2 * Math.sin(ph)).toFixed(2)})`; miniCtx.lineWidth = 2.4;
+          miniCtx.beginPath(); miniCtx.arc(t.x*s, t.z*s, 8 + 2.5 * Math.sin(ph), 0, Math.PI*2); miniCtx.stroke();
+        }
       }
     }
 
@@ -6025,6 +6100,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           size: inGame(t) ? teamSize(t) : 0, maxSize: t.maxSize, recruits: t.recruits, unitsLeft: t.unitsLeft,
           desertersWon: t.desertersWon, desertersLost: t.desertersLost, sizeAt60: t.sizeAt60, sizeAt120: t.sizeAt120, chests: t.chests,
           ...(FUSION ? { fusions: t.fusions || 0, stars: t.units.filter(u => u.star && !u.leaving).length } : {}),   // v10.2
+          ...(ESCONDE ? { reveals: t.revealN || 0, revealSec: Math.round(t.revealSec || 0) } : {}),   // v10.3
           ...(t.deck ? { deck: deckStr(t.deck), comp: pjComp(t), picks: { ...t.pjPicks } } : {})   // v10.0
         })),
         stats: {
@@ -6140,6 +6216,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const t of teams) {
         mix(t.x); mix(t.z); mix(t.gems); mix(t.ulti); mix(t.units.length);
         if (PERSONAJES) { mix(t.offerN || 0); mix(t.offer ? 1 : 0); }
+        if (ESCONDE) { mix(t.hideT); mix(t.revealT); }   // v10.3
         for (const u of t.units) { mix(u.x); mix(u.z); mix(u.hp); mix(u.alive ? 1 : 0); if (PERSONAJES) mix(PJ_IDS.indexOf(u.ch)); if (FUSION) mix(u.star ? 1 : 0); }
       }
       let g = 0x811C9DC5;
@@ -6878,6 +6955,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const aliveTeams = teams.filter(teamAlive);
       for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
       for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; if (t.wallT > 0) t.wallT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
+      if (ESCONDE) for (const t of aliveTeams) hideTick(t, dt);   // v10.3
 
       if (MP) mpApplyInputs(dt);
       else if (!AI_ONLY) {
@@ -7105,7 +7183,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (compact) hudEls.squad.textContent = `${ht.size} UD` + (nextThr !== undefined ? ` · ${ht.size + 1}.ª A ${nextThr}` : '') + (ht.under > 0 ? ` · +${Math.round(DUROS * ht.under * 100)}%` : '');
         const fx = effectsText(ht, compact);
         hudEls.item.style.display = fx.length ? '' : 'none'; hudEls.item.textContent = fx.join(' · ').toUpperCase();
-        hudEls.item.style.color = ht.weaponT > 0 && ITEMS[ht.weapon] ? ITEMS[ht.weapon].color : '';
+        hudEls.item.style.color = ESCONDE && (ht.revealT > 0 || (matchTime() >= ESCONDE_DESDE - ESCONDE_AVISO && ht.hideT >= hideSeg() - ESCONDE_AVISO)) ? '#f87171' : ht.weaponT > 0 && ITEMS[ht.weapon] ? ITEMS[ht.weapon].color : '';   // v10.3
         hudEls.ulti.textContent = ht.ulti >= 100 ? (ABAJO_MINI ? '¡ULTI!' : '¡ULTI LISTA!') : `ULTI ${Math.floor(ht.ulti)}%`;
         hudEls.ulti.classList.toggle('ready', ht.ulti >= 100);
         const dashReady = ht.dashCd <= 0;
