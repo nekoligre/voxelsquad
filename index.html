@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.1.1</title>
+  <title>Voxel Squad 4 Teams - v10.2</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -551,6 +551,17 @@
     body.portada #desc-long { order: 6; margin: 12px 0 0; } body.portada #rule-hint { order: 7; }
     body.portada #opts-row { order: 8; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; }
     body.portada #links { order: 9; }
+    /* v10.2: fusión ★ */
+    .unit-hp.star { width: 54px; height: 7px; overflow: visible; border-color: #facc15; box-shadow: 0 0 5px rgba(250,204,21,0.85); }
+    .unit-hp.star::before { content: '★'; position: absolute; left: -14px; top: -6px; font-size: 13px; line-height: 1; color: #facc15; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
+    #pj-chip .pc.st { box-shadow: 0 0 0 1.5px #facc15; border-radius: 4px; }
+    #pj-chip .pc.st::after { content: '★'; position: absolute; top: -6px; right: -5px; font-size: 10px; line-height: 1; color: #facc15; text-shadow: 0 1px 2px #000; }
+    .pjo-card.fz-on { border-color: #facc15; box-shadow: 0 0 12px rgba(250,204,21,0.6); }
+    .pjo-card .fz { position: absolute; top: -7px; left: -6px; background: #facc15; color: #0f172a; font-size: 11px; font-weight: 900; line-height: 1;
+      padding: 2px 4px; border-radius: 8px; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+    .pjo-card span.fzt { color: #fde047; font-weight: 800; }
+    .ml-tx.gold { color: #fde047; }
+    .pjo-card .fz.dos { background: #1e293b; color: #facc15; border: 1px solid #facc15; font-size: 9px; padding: 2px 4px; }
 </style>
 </head>
 <body>
@@ -562,7 +573,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.1.1</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.2</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -620,7 +631,7 @@
   <!-- v10.0: MI MAZO -->
   <div id="deck-screen" class="overlay" style="display:none;">
     <h1>MI MAZO</h1>
-    <p class="deck-sub">Elige 6 personajes. Los 2 primeros son <b>titulares</b>: empiezas con ellos. Cada vez que ganas plaza salen 3 cartas de tu mazo (las comunes, más a menudo).</p>
+    <p class="deck-sub">Elige 6 personajes. Los 2 primeros son <b>titulares</b>: empiezas con ellos. Cada vez que ganas plaza salen 3 cartas de tu mazo (las comunes, más a menudo). Si juntas 3 iguales, se funden en uno <b>★</b>.</p>
     <div id="deck-body">
       <div id="deck-view"><div id="deck-canvas"></div><h3 id="deck-name"></h3><span id="deck-rar"></span><p id="deck-desc"></p>
         <div id="deck-acts"><button class="mini" id="deck-tog"></button><button class="mini" id="deck-tit">Poner de titular</button></div></div>
@@ -732,7 +743,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.1.1';
+    const GAME_VERSION = '10.2';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -874,6 +885,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // una (5 s, sin pausa; si no, sale sola). Las comunes salen más que las raras y estas más que las épicas. Los colores de
     // equipo ya no dan ventaja. PERSONAJES false = la v9.9.
     const PERSONAJES = T('PERSONAJES', true);
+    // v10.2: FUSIÓN. 3 personajes iguales (sin ★) se funden en uno ★ con más vida y daño, que ocupa 2 plazas: la que queda
+    // libre trae otra carta. Si toca perder una plaza y cae un ★, vuelve sin la estrella. FUSION false = la v10.1.1.
+    const FUSION = PERSONAJES && T('FUSION', true), FUSION_N = 3;
+    const ESTRELLA_VIDA = T('ESTRELLA_VIDA', 1.7), ESTRELLA_DANO = T('ESTRELLA_DANO', 2), ESTRELLA_ESCALA = T('ESTRELLA_ESCALA', 1.3);
+    const FUSION_IA = T('FUSION_IA', 1.4);   // cuánto prefiere la IA la carta que le completa un trío
+    const ESTRELLA_CURA = T('ESTRELLA_CURA', false);   // true: al fundirse, el ★ sale con la vida llena (false: con la misma fracción)
+    // v10.2: equilibrio de ultis con el simulador (EQUILIBRIO_102 false = valores de la v10.1)
+    const B102 = T('EQUILIBRIO_102', true);
+    const MURO_ESCUDO = T('MURO_ESCUDO', B102 ? 0.35 : 0), MURO_ESCUDO_SEG = T('MURO_ESCUDO_SEG', 3);   // el Muro protege a tu escuadrón
+    const ASPIRA_ROBO = T('ASPIRA_ROBO', B102 ? 0.15 : 0.2), ASPIRA_ROBO_MAX = T('ASPIRA_ROBO_MAX', B102 ? 20 : 25);
+    const TORMENTA_RAYOS = T('TORMENTA_RAYOS', B102 ? 7 : 8);
     const OFERTA_SEG = T('OFERTA_SEG', 5), OFERTA_N = T('OFERTA_N', 3), RAREZA_PESO = T('RAREZA_PESO', [3, 2, 1]);
     const PJ_BASE = T('PJ_BASE', { hp: 110, speed: 7.4, dmg: 15, dig: 1.5, range: 6.4, fireRate: 0.48 });
     const PJ_ARMA_ESPECIALISTA = T('PJ_ARMA_ESPECIALISTA', 1.25);   // con arma de cofre, los que no son tiradores pegan un 25 % más
@@ -933,8 +955,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ULTIS_NUEVAS ? { meteor: 'Meteorito', quake: 'Terremoto', wall: 'Muro', storm: 'Tormenta', bubble: 'Burbuja', vacuum: 'Aspiradora' } : {});
     const ULTI_TXT = Object.assign({ breacher: 'Zanja en línea que socava los edificios', assault: '5 minibombas en cruz, casi al instante', tactical: '5 impactos seguidos en línea' },
       ULTIS_NUEVAS ? { meteor: 'Cae del cielo al momento: el golpe más grande, y prende la madera', quake: '3 sacudidas que rompen la base de los edificios y frenan a los rivales',
-        wall: 'Levanta de golpe un muro de hormigón: daña y frena al que pille, corta el paso y para las balas', storm: '8 rayos en 3 s que buscan a los rivales de la zona',
-        bubble: 'Tu escuadrón no recibe daño en 2,5 s (pero tampoco dispara) y recupera un 15 % de vida', vacuum: 'Se traga las gemas de la zona y roba un 20 % a los rivales que pille' } : {});
+        wall: MURO_ESCUDO > 0 ? `Muro de hormigón que daña, frena y para las balas; tu escuadrón recibe un ${Math.round(MURO_ESCUDO * 100)} % menos de daño ${MURO_ESCUDO_SEG} s` : 'Levanta de golpe un muro de hormigón: daña y frena al que pille, corta el paso y para las balas', storm: `${TORMENTA_RAYOS} rayos en 3 s que buscan a los rivales de la zona`,
+        bubble: 'Tu escuadrón no recibe daño en 2,5 s (pero tampoco dispara) y recupera un 15 % de vida', vacuum: `Se traga las gemas de la zona y roba un ${Math.round(ASPIRA_ROBO * 100)} % a los rivales que pille` } : {});
     const ULTI_TAG = { breacher: ['Derribo', 'd'], assault: ['Daño', 'a'], tactical: ['Daño de lejos', 'a'], meteor: ['Daño · derribo', 'd'], quake: ['Derribo · frena', 'd'],
       wall: ['Defensa', 'f'], storm: ['Daño', 'a'], bubble: ['Defensa · cura', 'f'], vacuum: ['Gemas', 'g'] };
     const ULTI_IDS = Object.keys(ULTI_NOMBRE);
@@ -942,11 +964,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const ULTI_BASE = { ultiRadius: 3, ultiDmg: 48 };   // las nuevas escalan con ultiRadius / 3 (la mejora «+Tamaño Ulti» también les vale)
     const ULTI_IA_AZAR = ULTIS_NUEVAS && T('ULTI_IA_AZAR', true);   // la IA lleva su mazo de serie con una ulti al azar de las 9
     const METEORO_SEG = T('METEORO_SEG', 1.25), METEORO_R = T('METEORO_R', 1.6), METEORO_DMG = T('METEORO_DMG', 1.8);
-    const TERREMOTO_R = T('TERREMOTO_R', 2.2), TERREMOTO_DMG = T('TERREMOTO_DMG', 0.42), TERREMOTO_BASE = T('TERREMOTO_BASE', 2.4), TERREMOTO_FRENO = T('TERREMOTO_FRENO', 1.8);
-    const MURO_IA_ATAQUE = T('MURO_IA_ATAQUE', true), MURO_LARGO = T('MURO_LARGO', 11), MURO_ALTO = T('MURO_ALTO', 3), MURO_DMG = T('MURO_DMG', 0.9);
-    const TORMENTA_RAYOS = T('TORMENTA_RAYOS', 8), TORMENTA_SEG = T('TORMENTA_SEG', 3), TORMENTA_R = T('TORMENTA_R', 1.9), TORMENTA_DMG = T('TORMENTA_DMG', 0.45), TORMENTA_BUSCA = T('TORMENTA_BUSCA', 0.55), TORMENTA_GOLPES = T('TORMENTA_GOLPES', 3);
+    const TERREMOTO_R = T('TERREMOTO_R', 2.2), TERREMOTO_DMG = T('TERREMOTO_DMG', B102 ? 0.32 : 0.42), TERREMOTO_BASE = T('TERREMOTO_BASE', 2.4), TERREMOTO_FRENO = T('TERREMOTO_FRENO', B102 ? 1.3 : 1.8);
+    const MURO_IA_ATAQUE = T('MURO_IA_ATAQUE', true), MURO_LARGO = T('MURO_LARGO', B102 ? 13 : 11), MURO_ALTO = T('MURO_ALTO', 3), MURO_DMG = T('MURO_DMG', B102 ? 1.2 : 0.9);
+    const TORMENTA_SEG = T('TORMENTA_SEG', 3), TORMENTA_R = T('TORMENTA_R', 1.9), TORMENTA_DMG = T('TORMENTA_DMG', B102 ? 0.36 : 0.45), TORMENTA_BUSCA = T('TORMENTA_BUSCA', B102 ? 0.45 : 0.55), TORMENTA_GOLPES = T('TORMENTA_GOLPES', 3);
     const BURBUJA_SEG = T('BURBUJA_SEG', 2.5), BURBUJA_CURA = T('BURBUJA_CURA', 0.15), BURBUJA_DISPARA = T('BURBUJA_DISPARA', false);
-    const ASPIRA_R = T('ASPIRA_R', 3.3), ASPIRA_ROBO = T('ASPIRA_ROBO', 0.2), ASPIRA_ROBO_MAX = T('ASPIRA_ROBO_MAX', 25);
+    const ASPIRA_R = T('ASPIRA_R', B102 ? 3 : 3.3);
     const ULTI_AJUSTE = ULTIS_NUEVAS ? { assault: { ultiRadius: T('RACIMO_R', 2.9), ultiDmg: T('RACIMO_DMG', 52) }, breacher: { ultiRadius: T('CARGA_R', 3.5), ultiDmg: T('CARGA_DMG', 52) } } : {};   // el Racimo se quedaba corto (10 % de victorias)
     const ULTI_RECARGA_MAX = 12;   // lo que rompe o recoge una ulti nueva casi no la vuelve a cargar (como mucho +12)
     // Un mazo viaja como texto: 'asalto' (de serie) o 'zas,recluta,brasa,voltio,urraca,chispa|assault' (el tuyo)
@@ -965,7 +987,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const sqOut = v => PERSONAJES && v === 'mio' ? myDeckS : v;
     const sqValid = v => PERSONAJES ? !!parseDeck(v) : !!SQUADS[v];
     const sqName = t => t.deck ? (t.deck.id === 'mio' && t === myTeam ? 'Mi mazo' : t.deck.name) : SQUADS[t.squadKey].name;
-    const uMaxHp = (t, u) => PERSONAJES && u.ch && CHARS[u.ch] ? t.maxHp * CHARS[u.ch].hp : t.maxHp;
+    const uMaxHp = (t, u) => (PERSONAJES && u.ch && CHARS[u.ch] ? t.maxHp * CHARS[u.ch].hp : t.maxHp) * (u.star ? ESTRELLA_VIDA : 1);   // v10.2: ★
     const regenWait = t => PERSONAJES && t.pjN && t.pjN.botica ? Math.max(0.5, REGEN_ESPERA - PJ_BOTICA_REGEN) : REGEN_ESPERA;
     const pjSpeedMul = t => !PERSONAJES ? 1 : (1 + PJ_ZAS * Math.min(2, t.pjN.zas || 0)) * (t.slowT > 0 ? PJ_FRENO : 1);
     const pjDigMul = t => !PERSONAJES ? 1 : 1 + PJ_MAZO_EQUIPO * Math.min(2, t.pjN.mazo || 0);
@@ -984,6 +1006,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     {
       const parts = [];
       if (PERSONAJES) parts.push('Tu escuadrón sale de un mazo de 6 personajes, cada uno con su ataque y su habilidad: empiezas con los 2 titulares y, cada vez que ganas plaza, eliges 1 de 3 cartas del mazo (5 s; si no, sale sola).');
+      if (FUSION) parts.push(`Si juntas 3 personajes iguales se funden en uno ★ (×${String(ESTRELLA_VIDA).replace('.', ',')} de vida y ×${String(ESTRELLA_DANO).replace('.', ',')} de daño) que ocupa 2 plazas: la que queda libre trae otra carta. Si pierdes una plaza y cae un ★, vuelve sin la estrella.`);
       if (EQUIPO_MAX > EQUIPO_INICIAL) {
         const thr = PLAZAS_GEMAS.slice(0, EQUIPO_MAX - EQUIPO_INICIAL);
         parts.push(`Empiezas con ${EQUIPO_INICIAL} unidades y llegas hasta ${EQUIPO_INICIAL + thr.length} según las gemas que lleves encima (${thr.join(', ')}); si bajas de ahí, pierdes la plaza cuando caiga esa unidad.`);
@@ -2565,6 +2588,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       stormBolt(x, z);
     }
     function raiseWall(pu) {   // hormigón donde no haya nadie, ni gemas ni cofres
+      if (MURO_ESCUDO > 0 && pu.team) pu.team.wallT = MURO_ESCUDO_SEG;   // v10.2: y protege a tu escuadrón
       let n = 0;
       for (const [x, z] of pu.cells) {
         let blocked = false;
@@ -3054,7 +3078,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let rate = team.fireRate * A.rate * (W.rate || 1);
       if (u.ch === 'recluta' && !A.chest) rate *= Math.max(0.7, 1 - PJ_RECLUTA * Math.max(0, (team.pjN.recluta || 1) - 1));
       u.atkCd = rate;
-      let dmg = team.dmg * A.dmg * (W.dmg || 1);
+      let dmg = team.dmg * A.dmg * (W.dmg || 1) * (u.star ? ESTRELLA_DANO : 1);   // v10.2: el ★ pega el doble
       if (A.chest) { dmg *= ARMA_NIVEL[(team.weaponLv || 1) - 1] || 1; stats.armaTiros[team.weapon] = (stats.armaTiros[team.weapon] || 0) + 1; }
       if (u.ch === 'vigia' && !A.chest && tgt) {   // el primer disparo a cada blanco, doble
         if (u.lastTgt !== tgt) { dmg *= 2; stats.pjCrit++; if (!SIM) spawnFloatText(tgt.x, 2.4, tgt.z, '¡CRÍTICO!', '#c4b5fd'); }
@@ -3113,7 +3137,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (f < bf - 0.001 && o.hp < mx - 0.5 && DM.hypot(o.x - u.x, o.z - u.z) <= PJ_CURA_RADIO) { bf = f; best = o; }
       }
       if (!best) return false;
-      const h = Math.min(uMaxHp(team, best) - best.hp, PJ_CURA);
+      const h = Math.min(uMaxHp(team, best) - best.hp, PJ_CURA * (u.star ? ESTRELLA_DANO : 1));
       best.hp += h; u.atkCd = PJ_CURA_CADA; stats.pjHeal += h;
       hpFloat(best, h, true);
       if (!SIM) { pjBeam(u.x, u.z, best.x, best.z, 0x4ade80, 0.1, 0.7); spawnSparkle(best.x, 1 + groundAt(best.x, best.z), best.z, 0x86efac, 6); }
@@ -3302,6 +3326,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (PERSONAJES && t.slowT > 0) fx.push('frenado');   // v10.0: rayo de Voltio
       if (t.bubbleT > 0) add('burbuja', t.bubbleT);   // v10.1
+      if (t.wallT > 0) add('muro', t.wallT);   // v10.2
       return fx;
     }
 
@@ -3359,7 +3384,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const CAUSES = ['bala', 'ulti', 'barril', 'aplastado', 'torre', 'metralla', 'embestida', 'evento', 'granada', 'cohete', 'rayo', 'fuego'];
     if (PERSONAJES) CAUSES.push('mazo', 'chispazo');
     // v10.0: lo que hacen los personajes, para el simulador
-    function newStats() { const st = newStats0(); if (PERSONAJES) Object.assign(st, { pjPicks: {}, pjHeal: 0, pjBurn: 0, pjChain: 0, pjChispa: 0, pjCrit: 0 }); if (ULTIS_NUEVAS) Object.assign(st, { ultiKinds: {}, meteors: 0, quakeBroken: 0, wallBlocks: 0, stormStrikes: 0, bubbleBlocked: 0, bubbleHeal: 0, vacuumGems: 0, vacuumStolen: 0 }); return st; }
+    function newStats() { const st = newStats0(); if (PERSONAJES) Object.assign(st, { pjPicks: {}, pjHeal: 0, pjBurn: 0, pjChain: 0, pjChispa: 0, pjCrit: 0 }); if (FUSION) Object.assign(st, { fusions: 0, fusionPj: {}, starDemotes: 0 }); if (ULTIS_NUEVAS) Object.assign(st, { ultiKinds: {}, meteors: 0, quakeBroken: 0, wallBlocks: 0, stormStrikes: 0, bubbleBlocked: 0, bubbleHeal: 0, vacuumGems: 0, vacuumStolen: 0, wallShield: 0 }); return st; }
     function newStats0() {
       const perCause = () => Object.fromEntries(CAUSES.map(c => [c, 0]));
       return { destroyedAt60: null, destroyedAt120: null, killsBy: perCause(), damageBy: perCause(), unsticks: 0, wipes: 0, chestsOpened: 0, chestDrops: 0, chestPSum: 0, chestItems: {}, chestRar: [0, 0, 0], chestKinds: {}, oroDrops: 0, rubbleChests: 0, botines: 0, burned: 0, ignited: 0, armaTiros: {}, recruits: 0, unitsLeft: 0, desertions: 0, bountyGems: 0, sizeGapAcc: 0, sizeAcc: 0, sizeT: 0, order90: null, suddenDeathElims: 0, topples: 0, toppleHits: 0, toppleBreaks: 0, chainHits: 0, chainBreaks: 0, cracks: 0, aiDemoCollapses: 0, barrels: 0, collapses: 0, collapsedBlocks: 0, firstCollapseAt: null, firstKillAt: null, gemsDroppedOnDeath: 0, gemsPicked: 0, gemAgeSum: 0, gemAgeN: 0, wipeGems: 0, wipeLocks: 0, demolitionGems: 0, voxelsAtStart: 0, regenHp: 0 };
@@ -3436,7 +3461,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function scheduleBarrel(x, z, owner) { pendingBlasts.push({ x, z, owner: owner || 'none', t: 0.12 + rng() * 0.1 }); }
     function barrelBlast(b) {
       if (b.pj) {   // v10.0: la dinamita de la Chispa que cae (no hiere a los suyos)
-        explode(b.x, b.z, PJ_CHISPA_RADIO, PJ_CHISPA_DANO, b.owner, false, { maxY: 4, color: 0xfb923c, cause: 'granada', shock: 1.2 });
+        explode(b.x, b.z, PJ_CHISPA_RADIO * (b.star ? 1.25 : 1), PJ_CHISPA_DANO * (b.star ? ESTRELLA_DANO : 1), b.owner, false, { maxY: 4, color: 0xfb923c, cause: 'granada', shock: 1.2 });
         spawnBurst(b.x, b.z, 0xfde047, 10, 0.7); return;
       }
       // Hiere también a quien lo rompió; solo vuela la parte baja (socava lo que tenga encima)
@@ -4284,7 +4309,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const hpFill = document.createElement('div'); hpFill.className = 'unit-hp-fill'; hpFill.style.background = meta.css;
       hpEl.appendChild(hpFill); hpLayer.appendChild(hpEl);
       return { team: team.id, colorHex: meta.hex, mesh, hpEl, hpFill, x: mesh.position.x, z: mesh.position.z, hp: team.maxHp * (PERSONAJES && ch && CHARS[ch] ? CHARS[ch].hp : 1), alive: true, dying: false, deathTimer: 0,
-        hitFlash: 0, atkCd: 0.1 + i*0.15, offX: off[0], offZ: off[1], respawnT: 0, invuln: 0, shrapCd: 0, crushCd: 0, glow: false, leaving: false, shield: 0, merc: false, mercT: 0, ch };
+        hitFlash: 0, atkCd: 0.1 + i*0.15, offX: off[0], offZ: off[1], respawnT: 0, invuln: 0, shrapCd: 0, crushCd: 0, glow: false, leaving: false, shield: 0, merc: false, mercT: 0, ch, star: false };
     }
     function layoutUnits(t) { t.units.forEach((u, i) => { const o = unitOffset(i); u.offX = o[0]; u.offZ = o[1]; }); }
     function removeUnit(t, u) {
@@ -4293,7 +4318,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       layoutUnits(t);
     }
     // Tamaño del escuadrón: las unidades que tiene (vivas o esperando refuerzo), sin contar las que se van
-    const teamSize = t => { let n = 0; for (const u of t.units) if (!u.leaving && !u.merc) n++; return n; };   // el mercenario no cuenta
+    const teamSize = t => { let n = 0; for (const u of t.units) if (!u.leaving && !u.merc) n += u.star ? 2 : 1; return n; };   // el mercenario no cuenta; v10.2: el ★ ocupa 2 plazas
     const respawnTimeFor = t => RESPAWN_TIME + REFUERZO_EXTRA * Math.max(0, teamSize(t) - 3);
     function createTeam(id, spawnX, spawnZ, squadKey) {
       // v10.0: con personajes, squadKey es el mazo; su ulti decide la Ulti (y sus números); el resto, PJ_BASE para todos
@@ -4325,7 +4350,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // v9.7: segundos sin combate (sin disparar a un rival ni recibir daño) y vida recuperada así
         calmT: 0, regenHp: 0,
         // v10.0: mazo, carta en juego (offer: 3 personajes; offerN: cuál va) y lo que hacen los personajes
-        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0
+        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0, fusions: 0, wallT: 0
       };
       for (let i = 0; i < EQUIPO_INICIAL; i++) team.units.push(makeUnit(team, i, deck ? deck.cards[i % deck.cards.length] : null));
       return team;
@@ -4388,10 +4413,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const att = teamsById[attackerTeamId], own = teamsById[u.team];
       if (own) own.calmT = 0; if (att && att !== own) att.calmT = 0;   // v9.7: recibir daño o hacerlo = en combate
       if (own && own.bubbleT > 0 && amount > 0) { stats.bubbleBlocked += amount; if (!SIM && Math.random() < 0.5) spawnSparkle(u.x, 1 + groundAt(u.x, u.z), u.z, 0xa5f3fc, 4); return; }   // v10.1: Burbuja
+      if (own && own.wallT > 0 && amount > 0) { const cut = amount * MURO_ESCUDO; amount -= cut; stats.wallShield += cut; }   // v10.2: escudo del Muro
       // v7.0 «pocos pero duros»: el equipo con menos unidades pega más y aguanta más
       if (att && own && att !== own) amount = amount * (1 + DUROS * att.under) / (1 + DUROS * own.under);
       if (PERSONAJES && own && amount > 0 && own.pjN.muralla) {   // v10.0: la Muralla protege a los que tiene pegados
-        for (const m of own.units) if (m !== u && m.ch === 'muralla' && m.alive && !m.dying && DM.hypot(m.x - u.x, m.z - u.z) < PJ_MURALLA_RADIO) { amount *= 1 - PJ_MURALLA; break; }
+        for (const m of own.units) if (m !== u && m.ch === 'muralla' && m.alive && !m.dying && DM.hypot(m.x - u.x, m.z - u.z) < PJ_MURALLA_RADIO * (m.star ? 1.35 : 1)) { amount *= 1 - PJ_MURALLA; break; }
       }
       // v7.1 escudo del cofre: absorbe el daño antes que la vida
       if (u.shield > 0) {
@@ -4404,7 +4430,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (att && att.id !== u.team) att.dmgDealt += dealt;
       hpFloat(u, amount, false);
       sfx('golpe', u.x, u.z, { k: sfxKind(u.team, att), big: amount >= 30, dash: cause === 'embestida' });
-      u.mesh.scale.set(1.22, 0.82, 1.22);
+      { const ss = u.star ? ESTRELLA_ESCALA : 1; u.mesh.scale.set(1.22 * ss, 0.82 * ss, 1.22 * ss); }
       u.hitFlash = 0.1;
       if (u.hp <= 0) {
         u.hp = 0;
@@ -4415,11 +4441,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           u.respawnT = own ? respawnTimeFor(own) : RESPAWN_TIME;
           u.glow = false; u.mesh.material.emissive.setHex(0x000000);
           unitBreak(u, att, cause);   // v8.8: salta en pedazos y suelta el arma
-          if (PERSONAJES && u.ch === 'chispa' && !u.merc) { pendingBlasts.push({ x: u.x, z: u.z, owner: u.team, t: 0.22, pj: 'chispa' }); stats.pjChispa++; }   // v10.0: la Chispa explota al caer
+          if (PERSONAJES && u.ch === 'chispa' && !u.merc) { pendingBlasts.push({ x: u.x, z: u.z, owner: u.team, t: 0.22, pj: 'chispa', star: !!u.star }); stats.pjChispa++; }   // v10.0: la Chispa explota al caer
           spawnDeathBurst(u.x, u.z, u.colorHex);
           { const k = sfxKind(u.team, att); sfx('baja', u.x, u.z, { k: k === 'doy' ? 'mia' : k }); }
           // Sin plaza (el equipo ha bajado del umbral de gemas): esta unidad ya no vuelve
           if (u.merc) u.leaving = true;   // el mercenario no vuelve
+          else if (own && u.star && ownSize - own.slots === 1) starDemote(own, u);   // v10.2: le falta 1 plaza: vuelve sin ★
           else if (own && ownSize > own.slots) {
             u.leaving = true; own.unitsLeft++; stats.unitsLeft++;
             spawnFloatText(u.x, 2.8, u.z, 'SIN PLAZA', own.css);
@@ -4482,12 +4509,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const i = own.units.indexOf(u);
       const rep = makeUnit(own, i, u.ch);
       rep.alive = false; rep.respawnT = respawnTimeFor(own); rep.mesh.visible = false; rep.hpEl.style.display = 'none';
+      if (u.star) { rep.star = true; u.star = false; }   // v10.2: la ★ se queda en su equipo; el desertor llega sin ella
       own.units[i] = rep;
       own.desertersLost++; att.desertersWon++; att.bonusSlots++; stats.desertions++;
       u.team = att.id; u.colorHex = TEAM_META[att.id].hex; u.mesh.geometry = unitGeoFor(att.id + (PERSONAJES && u.ch ? '|' + u.ch : '')); u.hpFill.style.background = att.css;
       u.hp = Math.max(1, Math.round(uMaxHp(att, u) * DESERTOR_VIDA)); u.invuln = 1.5; u.hitFlash = 0; if (PERSONAJES) { u.burnT = 0; u.lastTgt = null; }
       att.units.push(u); layoutUnits(att);
       att.slots = Math.max(1, Math.min(EQUIPO_MAX, att.gemSlots + att.bonusSlots));
+      checkFusion(att);   // v10.2: el desertor también completa tríos
       spawnBurst(u.x, u.z, u.colorHex, 16, 0.5);
       spawnFloatText(u.x, 2.5, u.z, '¡DESERTOR!', att.css, true);
       if (!AI_ONLY && att === myTeam) { showBanner(`¡Una unidad de ${own.label} se pasa a tu bando!`, 2200); playTone(392, 784, 0.3, 'triangle', 0.08); }
@@ -4502,7 +4531,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const mat = u.mesh.material;
       mat.transparent = false; mat.opacity = 1; mat.emissive.setHex(0x000000); mat.emissiveIntensity = 1; mat.needsUpdate = true;
       u.glow = false;
-      u.mesh.visible = true; u.mesh.rotation.set(0, 0, 0); u.mesh.scale.set(1, 1, 1); u.mesh.position.set(u.x, 0.35, u.z);
+      u.mesh.visible = true; u.mesh.rotation.set(0, 0, 0); u.mesh.scale.setScalar(u.star ? ESTRELLA_ESCALA : 1); u.mesh.position.set(u.x, 0.35, u.z);
       u.hpEl.style.display = 'block';
       spawnBurst(u.x, u.z, u.colorHex, 10, 0.3);
       if (team === myTeam && !quiet) { spawnFloatText(u.x, 1.9, u.z, '¡REFUERZO!', team.css, true); sfx('refuerzo'); }
@@ -4537,7 +4566,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let i = t.units.length - 1; i >= 0 && n > t.slots; i--) {
         const u = t.units[i];
         if (!u.alive && !u.dying && !u.leaving) {
-          removeUnit(t, u); t.unitsLeft++; stats.unitsLeft++; n--;
+          if (u.star && n - t.slots === 1) { starDemote(t, u); n--; continue; }   // v10.2
+          const w = u.star ? 2 : 1;
+          removeUnit(t, u); t.unitsLeft++; stats.unitsLeft++; n -= w;
           if (t === myTeam && !AI_ONLY) showBanner('Pierdes una unidad: te faltan gemas para mantenerla', 2200);
         }
       }
@@ -4569,13 +4600,44 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       t.pjPicks[ch] = (t.pjPicks[ch] || 0) + 1; stats.pjPicks[ch] = (stats.pjPicks[ch] || 0) + 1;
       recruitUnit(t, ch);
       if (t === myTeam && !AI_ONLY) sfx('mejora');
+      checkFusion(t);   // v10.2
+    }
+    // v10.2: 3 iguales sin ★ se funden en uno ★ (se queda el más entero; los otros dos se van y dejan 1 plaza libre)
+    function checkFusion(t) {
+      if (!FUSION || !inGame(t)) return;
+      const g = {};
+      for (const u of t.units) if (!u.leaving && !u.merc && !u.star && u.ch) (g[u.ch] = g[u.ch] || []).push(u);
+      for (const ch in g) {
+        const L = g[ch]; if (L.length < FUSION_N) continue;
+        const live = u => u.alive && !u.dying;
+        L.sort((a, b) => (live(b) ? 1 : 0) - (live(a) ? 1 : 0) || (b.hp / uMaxHp(t, b)) - (a.hp / uMaxHp(t, a)));
+        const keep = L[0];
+        for (const u of L.slice(1, FUSION_N)) {
+          if (!SIM && live(u)) { pjBeam(u.x, u.z, keep.x, keep.z, 0xfacc15, 0.16, 0.7); spawnBurst(u.x, u.z, 0xfacc15, 8, 0.3); }
+          removeUnit(t, u);
+        }
+        keep.star = true; t.fusions++; stats.fusions++; stats.fusionPj[ch] = (stats.fusionPj[ch] || 0) + 1;
+        if (live(keep)) { keep.hp = ESTRELLA_CURA ? uMaxHp(t, keep) : keep.hp * ESTRELLA_VIDA; keep.invuln = Math.max(keep.invuln, 1); }
+        if (!SIM) {
+          groundRing(keep.x, keep.z, 0xfacc15, 0.4, 2.6, 0.6, 0.85); spawnSparkle(keep.x, 1.2 + groundAt(keep.x, keep.z), keep.z, 0xfde047, 14);
+          spawnFloatText(keep.x, 2.6, keep.z, '¡FUSIÓN! ' + CHARS[ch].name.toUpperCase() + ' ★', '#facc15', true);
+        }
+        if (t === myTeam && !AI_ONLY) { showBanner(`¡Fusión! ${CHARS[ch].name} ★: más fuerte, ocupa 2 plazas y llega otra carta`, 2400, 'gold'); sfx('nivel'); }
+        return;
+      }
+    }
+    function starDemote(t, u) {
+      u.star = false; stats.starDemotes++;
+      if (!SIM) spawnFloatText(u.x, 2.8, u.z, 'PIERDE ★', t.css);
+      if (t === myTeam && !AI_ONLY) showBanner(`${CHARS[u.ch] ? CHARS[u.ch].name : 'Tu ★'} pierde la estrella: te faltan gemas para las 2 plazas`, 2200);
     }
     // La IA: lo que le falta (quien cure, quien aguante, quien llegue lejos), algo de rareza y de variedad, y un poco de azar
     function aiPickCard(t) {
-      const has = {}; for (const u of t.units) if (!u.leaving && u.ch) has[u.ch] = (has[u.ch] || 0) + 1;
+      const has = {}, cop = {}; for (const u of t.units) if (!u.leaving && u.ch) { has[u.ch] = (has[u.ch] || 0) + 1; if (!u.star && !u.merc) cop[u.ch] = (cop[u.ch] || 0) + 1; }
       let best = 0, bs = -Infinity;
       t.offer.forEach((k, i) => {
         let sc = [1, 1.35, 1.7][CHARS[k].rar] - 0.45 * (has[k] || 0) + rng() * 0.6;
+        if (FUSION) { const c = cop[k] || 0; if (c === FUSION_N - 1) sc += FUSION_IA + 0.45 * c; else if (c === FUSION_N - 2) sc += 0.3; }   // v10.2
         if (k === 'botica' && !has.botica) sc += 0.8;
         if (k === 'muralla' && !has.muralla) sc += 0.4;
         if (k === 'vigia' && !has.vigia) sc += 0.3;
@@ -4583,7 +4645,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       return best;
     }
-    function pjTally(t) { const n = {}; for (const u of t.units) if (u.alive && !u.dying && u.ch) n[u.ch] = (n[u.ch] || 0) + 1; t.pjN = n; }
+    function pjTally(t) { const n = {}; for (const u of t.units) if (u.alive && !u.dying && u.ch) n[u.ch] = (n[u.ch] || 0) + (u.star ? 2 : 1); t.pjN = n; }   // v10.2: el ★ cuenta por 2
     function recruitUnit(t, ch = null) {
       const u = makeUnit(t, t.units.length, ch);
       t.units.push(u); t.recruits++; stats.recruits++;
@@ -5761,7 +5823,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pjoShown = t.offerN; pjoRow.innerHTML = '';
         t.offer.forEach((k, i) => {
           const C = CHARS[k], c = document.createElement('div'); c.className = 'pjo-card r' + C.rar;
-          c.innerHTML = `<img src="${pjPic(t.id, k)}" alt=""><div><b>${C.name}</b><span>${PJ_CORTO[k] || ''}</span></div><em>${i + 1}</em>`;
+          const cp = FUSION ? t.units.filter(u => !u.leaving && !u.merc && !u.star && u.ch === k).length : 0;   // v10.2: copias que ya tienes
+          const fz = cp === FUSION_N - 1;   // la tercera copia: la carta lo dice en su texto, en dorado
+          c.innerHTML = `<img src="${pjPic(t.id, k)}" alt=""><div><b>${C.name}</b><span${fz ? ' class="fzt"' : ''}>${fz ? '★ Fusión: 3 en 1' : (PJ_CORTO[k] || '')}</span></div><em>${i + 1}</em>`
+            + (fz ? '<u class="fz">★</u>' : cp === FUSION_N - 2 ? '<u class="fz dos">2/3</u>' : '');
+          if (fz) c.classList.add('fz-on');
           const pick = e => { e.preventDefault(); e.stopPropagation(); pjPick(i); };
           c.addEventListener('touchstart', pick, { passive: false }); c.addEventListener('mousedown', pick);
           pjoRow.appendChild(c);
@@ -5774,10 +5840,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Tus personajes en la fila de abajo, con su vida
     function updatePjChip(t) {
       const mem = t.units.filter(u => !u.leaving);
-      const key = t.id + ':' + mem.map(u => (u.merc ? '$' : '') + u.ch).join(',');
+      const key = t.id + ':' + mem.map(u => (u.merc ? '$' : '') + u.ch + (u.star ? '*' : '')).join(',');
       if (key !== pjChipKey) {
         pjChipKey = key;
-        pjChip.innerHTML = mem.map(u => `<span class="pc"><img src="${pjPic(u.merc ? 'merc' : t.id, u.ch)}" alt=""><i></i></span>`).join('');
+        pjChip.innerHTML = mem.map(u => `<span class="pc${u.star ? ' st' : ''}"><img src="${pjPic(u.merc ? 'merc' : t.id, u.ch)}" alt=""><i></i></span>`).join('');
       }
       const els = pjChip.children;
       mem.forEach((u, i) => {
@@ -5958,6 +6024,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           modeTime: Object.fromEntries(Object.entries(t.modeTime).map(([k, v]) => [k, r1(v)])),
           size: inGame(t) ? teamSize(t) : 0, maxSize: t.maxSize, recruits: t.recruits, unitsLeft: t.unitsLeft,
           desertersWon: t.desertersWon, desertersLost: t.desertersLost, sizeAt60: t.sizeAt60, sizeAt120: t.sizeAt120, chests: t.chests,
+          ...(FUSION ? { fusions: t.fusions || 0, stars: t.units.filter(u => u.star && !u.leaving).length } : {}),   // v10.2
           ...(t.deck ? { deck: deckStr(t.deck), comp: pjComp(t), picks: { ...t.pjPicks } } : {})   // v10.0
         })),
         stats: {
@@ -6073,7 +6140,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const t of teams) {
         mix(t.x); mix(t.z); mix(t.gems); mix(t.ulti); mix(t.units.length);
         if (PERSONAJES) { mix(t.offerN || 0); mix(t.offer ? 1 : 0); }
-        for (const u of t.units) { mix(u.x); mix(u.z); mix(u.hp); mix(u.alive ? 1 : 0); if (PERSONAJES) mix(PJ_IDS.indexOf(u.ch)); }
+        for (const u of t.units) { mix(u.x); mix(u.z); mix(u.hp); mix(u.alive ? 1 : 0); if (PERSONAJES) mix(PJ_IDS.indexOf(u.ch)); if (FUSION) mix(u.star ? 1 : 0); }
       }
       let g = 0x811C9DC5;
       for (const arr of [mpG32, mpHp32, mpLy32]) for (let i = 0; i < arr.length; i++) g = Math.imul(g ^ arr[i], 16777619);
@@ -6810,7 +6877,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // Los equipos eliminados ya no se mueven, no recogen gemas, no cargan ni lanzan Ulti.
       const aliveTeams = teams.filter(teamAlive);
       for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
-      for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
+      for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; if (t.wallT > 0) t.wallT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
 
       if (MP) mpApplyInputs(dt);
       else if (!AI_ONLY) {
@@ -6864,7 +6931,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (d > 0.001 && d < UNIT_SEP_RADIUS) { const push = (UNIT_SEP_RADIUS - d) * 5.5; sx += (dx/d)*push; sz += (dz/d)*push; }
           }
           if (DM.hypot(sx, sz) > 0.08) moveEntityWithCollision(u, sx*dt, sz*dt, team.dig*dt*2.2*(PERSONAJES && u.ch === 'mazo' ? PJ_MAZO_CAVA : 1), team.id, DIG_PER_AXIS && !isHuman(team));
-          if (u.hitFlash > 0) { u.hitFlash -= dt; u.mesh.scale.set(1.22, 0.82, 1.22); } else { u.mesh.scale.set(1,1,1); }
+          { const ss = u.star ? ESTRELLA_ESCALA : 1; if (u.hitFlash > 0) { u.hitFlash -= dt; u.mesh.scale.set(1.22 * ss, 0.82 * ss, 1.22 * ss); } else { u.mesh.scale.setScalar(ss); } }
 
           u.atkCd -= dt;
           if (u.atkCd <= 0 && PERSONAJES && u.ch === 'botica' && pjHeal(team, u)) continue;   // v10.0: la Botica cura antes que disparar
@@ -6973,6 +7040,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const glow = u.invuln > 0 && Math.floor(now / 90) % 2 === 0; // parpadeo de invulnerable
           if (glow !== u.glow) { u.glow = glow; u.mesh.material.emissive.setHex(glow ? 0xbfdbfe : 0x000000); }
           const scr = projectToScreen(u.x, (PERSONAJES ? 1.62 : 1.35) + groundAt(u.x, u.z), u.z);
+          if (u.hpEl._st !== u.star) { u.hpEl._st = u.star; u.hpEl.classList.toggle('star', !!u.star); }   // v10.2
           if (scr.visible) {   // v10.1.1: transform y solo si cambia
             const hs = u.hpEl.style; if (hs.display !== 'block') hs.display = 'block';
             const tx = `translate3d(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px,0) translate(-50%,-50%)`;
