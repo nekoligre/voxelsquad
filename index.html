@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.4</title>
+  <title>Voxel Squad 4 Teams - v10.5</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -310,6 +310,61 @@
       font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: #e2e8f0; white-space: nowrap;
       background: rgba(13,17,23,0.84); border: 1px solid rgba(255,255,255,0.14); padding: 4px 9px; border-radius: 8px; opacity: 0; transition: opacity 0.2s; }
     #zoom-tip.show { opacity: 1; }
+
+    /* v10.5: MODO PRUEBAS */
+    #pg-btn { position: absolute; top: calc(112px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+      width: 42px; height: 42px; border-radius: 12px; pointer-events: auto; cursor: pointer; padding: 0; display: none;
+      background: rgba(13,17,23,0.84); border: 1px solid #a3e635; color: #d9f99d; align-items: center; justify-content: center; flex-direction: column; gap: 1px;
+      font: 900 7px system-ui, sans-serif; letter-spacing: 0.06em; }
+    #pg-btn svg { display: block; }
+    body.pg #pg-btn { display: flex; }
+    body.pg.pg-open #pg-btn { background: #a3e635; color: #0d1117; }
+    #pg-panel { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom));
+      width: 300px; display: none; flex-direction: column; pointer-events: auto; z-index: 20; color: #e2e8f0;
+      background: rgba(13,17,23,0.94); border: 1px solid rgba(163,230,53,0.45); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      font: 600 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+    #pg-panel.open { display: flex; }
+    #pg-panel .pg-hd { display: flex; align-items: center; gap: 6px; padding: 7px 8px 5px 10px; }
+    #pg-panel .pg-hd b { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: #a3e635; }
+    #pg-panel .pg-hd i { flex: 1; font-style: normal; font-size: 10px; color: #94a3b8; }
+    #pg-panel .pg-x { margin-left: auto; width: 26px; height: 24px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); color: #e2e8f0; font: 900 13px system-ui; cursor: pointer; }
+    #pg-panel .pg-st { padding: 0 10px 6px; font-size: 10px; line-height: 1.35; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    #pg-panel .pg-tabs { display: flex; gap: 3px; padding: 0 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    #pg-panel .pg-tab { flex: 1; padding: 6px 0; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #cbd5e1; font: 800 10px system-ui; cursor: pointer; }
+    #pg-panel .pg-tab.on { background: #a3e635; border-color: #a3e635; color: #0d1117; }
+    #pg-panel .pg-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 6px 8px 10px; }
+    #pg-panel .pg-g { margin-top: 6px; }
+    #pg-panel .pg-g h4 { font-size: 9.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin: 0 0 4px 1px; }
+    #pg-panel .pg-row { display: grid; gap: 4px; margin-bottom: 4px; }
+    #pg-panel .pg-row.c1 { grid-template-columns: 1fr; } #pg-panel .pg-row.c2 { grid-template-columns: 1fr 1fr; } #pg-panel .pg-row.c3 { grid-template-columns: 1fr 1fr 1fr; }
+    #pg-panel .pg-row.c4 { grid-template-columns: auto 1fr 1fr 1fr; align-items: center; } #pg-panel .pg-row.c5 { grid-template-columns: repeat(5, 1fr); } #pg-panel .pg-row.c6 { grid-template-columns: repeat(6, 1fr); }
+    #pg-panel .pg-b { min-height: 28px; padding: 4px 5px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #f1f5f9;
+      font: 700 10.5px system-ui, sans-serif; line-height: 1.15; cursor: pointer; text-align: center; }
+    #pg-panel .pg-b:hover, #pg-panel .pg-pj:hover { border-color: #a3e635; }
+    #pg-panel .pg-b:active, #pg-panel .pg-pj:active { transform: scale(0.96); }
+    #pg-panel .pg-b.on { background: rgba(163,230,53,0.18); border-color: #a3e635; color: #ecfccb; }
+    #pg-panel .pg-b.warn { border-color: rgba(248,113,113,0.5); color: #fecaca; }
+    #pg-panel .pg-b em { display: block; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em; opacity: 0.85; }
+    #pg-panel .pg-b em.t-d { color: #fbbf24; } #pg-panel .pg-b em.t-a { color: #f87171; } #pg-panel .pg-b em.t-f { color: #38bdf8; } #pg-panel .pg-b em.t-g { color: #4ade80; }
+    #pg-panel .pg-l { font-size: 10px; color: #94a3b8; padding-right: 4px; }
+    #pg-panel .pg-pj { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0 3px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05);
+      color: #e2e8f0; font: 700 8.5px system-ui; cursor: pointer; overflow: hidden; }
+    #pg-panel .pg-pj img { width: 36px; height: 36px; display: block; }
+    #pg-panel .pg-pj span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #pg-panel .pg-tip { margin-top: 8px; font-size: 9.5px; color: #64748b; line-height: 1.35; }
+    @media (pointer: coarse), (max-height: 500px) {
+      #pg-panel { width: 272px; font-size: 10px; }
+      #pg-panel .pg-b { min-height: 30px; font-size: 10px; }
+      #pg-panel .pg-pj img { width: 30px; height: 30px; }
+      #pg-panel .pg-st { font-size: 9.5px; }
+      #pg-panel .pg-hd i { display: none; }
+      html body.pg-open #pj-offer { left: calc(50% - 60px); }   /* entre el joystick y el panel */
+    }
+    body.pg-open #pj-offer { left: calc(50% - 154px); }   /* las cartas, en lo que deja libre el panel */
+    #pg-note { display: none; margin: 10px auto 0; max-width: 520px; font-size: 12px; font-weight: 700; color: #d9f99d; background: rgba(163,230,53,0.1);
+      border: 1px solid rgba(163,230,53,0.4); border-radius: 10px; padding: 7px 12px; }
+    body.pg-url #pg-note { display: block; }
+    body.compact #pg-note, body.portada #pg-note { order: 2; margin: 0 auto 12px; }
     body.watch #zoom-btn, body.watch #zoom-tip { display: none; }
     /* v9.5: flechas de color en el borde hacia los rivales que no se ven */
     #edge-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -581,7 +636,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.4</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.5</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -633,7 +688,8 @@
       <label><input type="checkbox" id="fps-check" /> Mostrar fps</label>
     </div>
     </div>
-    <p id="links" style="font-size:12px; margin:14px 0 0;"><a href="?ver=1" style="color:#facc15">Ver una partida entre IA</a></p>
+    <p id="pg-note">MODO PRUEBAS: elige mazo y juega; el panel de herramientas sale a la derecha (botón verde o tecla º).</p>
+    <p id="links" style="font-size:12px; margin:14px 0 0;"><a href="?ver=1" style="color:#facc15">Ver una partida entre IA</a> · <a href="?pruebas=1" id="pg-link" style="color:#a3e635">Modo pruebas</a></p>
   </div>
 
   <!-- v10.0: MI MAZO -->
@@ -664,7 +720,7 @@
   <div id="pause-screen" class="overlay" style="display:none;">
     <h1>PAUSA</h1>
     <p id="pause-info"></p>
-    <div class="pause-row"><button class="btn" id="resume-btn">Seguir</button><button class="btn sec" id="quit-btn">Salir al menú</button></div>
+    <div class="pause-row"><button class="btn" id="resume-btn">Seguir</button><button class="btn sec" id="quit-btn">Salir al menú</button><button class="btn sec" id="pg-pause-btn" style="border-color:#a3e635;color:#d9f99d">Herramientas de prueba</button></div>
     <div id="pause-opts">
       <label><input type="checkbox" id="sound-check" checked /> Sonido</label>
       <label><input type="checkbox" id="music-check" checked /> Música</label>
@@ -700,6 +756,9 @@
     <button id="pause-btn" aria-label="Pausa">❚❚</button>
     <button id="zoom-btn" aria-label="Zoom de la cámara"><svg viewBox="0 0 20 20" width="17" height="17"><circle cx="8.3" cy="8.3" r="5.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12.4 12.4 L16.8 16.8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span class="zp"><i></i><i></i><i></i></span></button>
     <div id="zoom-tip"></div>
+    <button id="pg-btn" aria-label="Modo pruebas"><svg viewBox="0 0 20 20" width="17" height="17"><path d="M7.5 2.5h5M8.5 2.5v5L3.8 15.6a1.5 1.5 0 0 0 1.3 2.2h9.8a1.5 1.5 0 0 0 1.3-2.2L11.5 7.5v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.6 13h8.8" stroke="currentColor" stroke-width="1.8"/></svg>PRUEBAS</button>
+    <div id="pg-panel"><div class="pg-hd"><b>PRUEBAS</b><i>todo sale delante de tu escuadrón</i><button class="pg-x" data-a="cerrar" aria-label="Cerrar">✕</button></div>
+      <div class="pg-st"></div><div class="pg-tabs"></div><div class="pg-body"></div></div>
     <div id="pc-hint">WASD mover · Shift/E: Embestida · Clic Dcho / Espacio / Q: Ulti · Esc/P: pausa · M: Audio · G: gráficos · F: fps · Rueda/Z: zoom</div>
     <div id="watch-bar"></div>
     <div class="top-bar">
@@ -751,7 +810,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.4';
+    const GAME_VERSION = '10.5';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -3407,6 +3466,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const isHuman = t => !AI_ONLY && (MP ? MP.humans.has(t.id) : t === myTeam);
     let gameActive = false, pausedByUpgrade = false, timeLeft = MATCH_SECONDS, midEventDone = false;
     let userPaused = false;   // v7.2: pausa del jugador (no afecta al espectador ni a la simulación)
+    // v10.5: modo pruebas. Solo se enciende a mano en una partida contra la IA (nunca en la simulación, el espectador ni el multijugador)
+    const PG_URL = !AI_ONLY && QS.get('pruebas') === '1';
+    let PRUEBAS = false;
+    const PG = { reloj: false, vel: 1, fin: false, inmune: false, ultiInf: false, dashInf: false, armaInf: false, ia: 'normal', unGolpe: false, x3: false, lv: 1,
+                 tab: 'eq', open: true, keep: false, squad: null };
     const teamAlive = t => t.units.some(u => u.alive);
     const inGame = t => t.eliminatedAt === null;   // vivo o esperando para reagruparse
     let suddenDeath = false;
@@ -4633,6 +4697,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function damageUnit(u, amount, attackerTeamId, cause = 'bala') {
       if (!u.alive || u.dying || u.invuln > 0) return;
       const att = teamsById[attackerTeamId], own = teamsById[u.team];
+      if (PRUEBAS && myTeam) { if (PG.inmune && u.team === myTeam.id) return; if (PG.unGolpe && u.team !== myTeam.id && amount > 0) { u.hp = Math.min(u.hp, 1); u.shield = 0; } }   // v10.5
       if (own) own.calmT = 0; if (att && att !== own) att.calmT = 0;   // v9.7: recibir daño o hacerlo = en combate
       if (own && own.bubbleT > 0 && amount > 0) { stats.bubbleBlocked += amount; if (!SIM && Math.random() < 0.5) spawnSparkle(u.x, 1 + groundAt(u.x, u.z), u.z, 0xa5f3fc, 4); return; }   // v10.1: Burbuja
       if (own && own.wallT > 0 && amount > 0) { const cut = amount * MURO_ESCUDO; amount -= cut; stats.wallShield += cut; }   // v10.2: escudo del Muro
@@ -5241,8 +5306,331 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }, { passive: true });
     function playerUlti(x, z) { if (MP) MP.pend.u = [mpQ(x), mpQ(z)]; else queueUlti(myTeam, x, z); }
 
+    // ---------- v10.5: MODO PRUEBAS ----------
+    // Un panel para probar cada mecánica en plena partida. Se entra con «Modo pruebas» en la portada (?pruebas=1), desde la pausa
+    // («Herramientas de prueba»), con el botón verde de la izquierda o con la tecla º. Lo que se crea sale delante del escuadrón.
+    const pgEl = document.getElementById('pg-panel'), pgBtn = document.getElementById('pg-btn');
+    const PG_TABS = [['eq', 'Equipo'], ['ul', 'Ulti'], ['ob', 'Objetos'], ['ma', 'Mapa'], ['ri', 'Rivales'], ['pa', 'Partida']];
+    const PG_ARMAS = ['escopeta', 'francotirador', 'lanzagranadas', 'ametralladora', 'lanzallamas', 'bazuca', 'rayo'];
+    const PG_OBJ = ['botiquin', 'escudo', 'refuerzo', 'iman', 'turbo', 'mercenario'];
+    const PG_VEL = [0, 0.25, 0.5, 1, 2, 4], PG_DESDE = 30;   // empieza en el segundo 30: ya vale todo lo que espera a que avance la partida
+    function pgReset() { Object.assign(PG, { reloj: false, vel: 1, fin: false, inmune: false, ultiInf: false, dashInf: false, armaInf: false, ia: 'normal', unGolpe: false, x3: false, lv: 1 }); }
+    function pgStep(dt) {   // dentro de step()
+      if (!PG.reloj) timeLeft += dt;
+      else if (!PG.fin && timeLeft < 1) timeLeft = 1;
+      const t = myTeam; if (!t) return;
+      if (PG.ultiInf) t.ulti = 100;
+      if (PG.dashInf) t.dashCd = 0;
+      if (PG.armaInf && t.weapon && t.weaponT > 0) t.weaponT = Math.max(t.weaponT, ARMA_SEG);
+      if (PG.ia !== 'normal') for (const o of teams) if (o !== t) { o.ulti = Math.min(o.ulti, 90); o.dashCd = Math.max(o.dashCd, 1); }
+    }
+    function pgOnStart(sq) {
+      if (SIM) return;
+      PG.squad = sq;
+      const on = !AI_ONLY && !MP && (PG_URL || PG.keep); PG.keep = false;
+      PRUEBAS = false; pgReset();
+      if (on) pgEnable(true); else pgShow();
+    }
+    function pgEnable(open) {
+      if (SIM || AI_ONLY || MP || !gameActive || !myTeam) return;
+      if (!PRUEBAS) {
+        PRUEBAS = true;
+        if (matchTime() < PG_DESDE) timeLeft = MATCH_SECONDS - PG_DESDE;
+        showBanner('Modo pruebas activado', 2200, 'info');
+      }
+      if (open != null) PG.open = open;
+      pgShow();
+    }
+    function pgDisable() {
+      PRUEBAS = false; pgReset(); pgShow();
+      showBanner('Modo pruebas apagado: la partida sigue normal', 2000, 'info');
+    }
+    function pgToggle() { if (!PRUEBAS) pgEnable(true); else { PG.open = !PG.open; pgShow(); } }
+    function pgShow() {
+      if (SIM) return;
+      document.body.classList.toggle('pg', PRUEBAS);
+      document.body.classList.toggle('pg-open', PRUEBAS && PG.open);
+      pgEl.classList.toggle('open', PRUEBAS && PG.open);
+      if (PRUEBAS && PG.open) pgRender(true);
+    }
+    function pgPauseRow() {
+      const b = document.getElementById('pg-pause-btn'); if (!b) return;
+      b.style.display = MP || AI_ONLY ? 'none' : '';
+      b.textContent = PRUEBAS ? 'Panel de pruebas' : 'Herramientas de prueba';
+    }
+    const pgMsg = (txt, ms = 1800) => showBanner(txt, ms, 'info');
+    const pgLive = u => u.alive && !u.dying;
+    function pgSpot(d) {   // delante del escuadrón (hacia donde iba), dentro del mapa
+      const t = myTeam, l = DM.hypot(t.lastDirX, t.lastDirZ) || 1;
+      return [Math.max(3, Math.min(GRID_X - 4, t.x + t.lastDirX / l * d)), Math.max(3, Math.min(GRID_Z - 4, t.z + t.lastDirZ / l * d))];
+    }
+    const pgFree = d => { const [x, z] = pgSpot(d); return freeSpotNear(x, z); };
+    function pgFit() {   // nadie se queda dentro de lo que se acaba de construir
+      for (const o of teams) {
+        if (teamAlive(o)) resolveCircleVoxelCollisions(o, UNIT_RADIUS);
+        for (const u of o.units) if (u.alive) { resolveCircleVoxelCollisions(u); u.mesh.position.x = u.x; u.mesh.position.z = u.z; }
+      }
+    }
+    function pgMove(t, x, z) {
+      t.x = x; t.z = z; t.px = x; t.pz = z; t.vx = 0; t.vz = 0; t.dashT = 0; t.blockedT = 0;
+      resolveCircleVoxelCollisions(t, UNIT_RADIUS);
+      for (const u of t.units) if (u.alive) { u.x = t.x + u.offX; u.z = t.z + u.offZ; resolveCircleVoxelCollisions(u); u.mesh.position.x = u.x; u.mesh.position.z = u.z; }
+    }
+    function pgRival() {   // el escuadrón rival en pie más cercano
+      let best = null, bd = Infinity;
+      for (const o of teams) if (o !== myTeam && inGame(o) && teamAlive(o)) { const d = DM.hypot(o.x - myTeam.x, o.z - myTeam.z); if (d < bd) { bd = d; best = o; } }
+      return best;
+    }
+    function pgKill(u, attId) {   // una baja de verdad (con desertores, gemas que saltan, la Chispa que explota…), aunque sea inmune
+      if (!pgLive(u)) return;
+      const own = teamsById[u.team], inm = PG.inmune, bub = own ? own.bubbleT : 0;
+      PG.inmune = false; if (own) own.bubbleT = 0; u.invuln = 0; u.shield = 0;
+      damageUnit(u, (u.hp + 1) * 4, attId, 'bala');
+      PG.inmune = inm; if (own && bub > 0) own.bubbleT = bub;
+    }
+    const pgSlots = t => { t.slots = Math.max(1, Math.min(EQUIPO_MAX, t.gemSlots + t.bonusSlots)); };
+    function pgAdd(t, ch, n) {
+      if (!teamAlive(t)) { pgMsg('Tu escuadrón está caído: pulsa «Reaparecer ya»'); return; }
+      for (let i = 0; i < n; i++) {
+        if (teamSize(t) >= EQUIPO_MAX) { if (t === myTeam) pgMsg(`Ya están las ${EQUIPO_MAX} plazas llenas`); break; }
+        if (teamSize(t) >= t.slots) t.bonusSlots++;
+        pgSlots(t); t.offer = null;
+        recruitUnit(t, ch); checkFusion(t);
+      }
+    }
+    function pgSetUlti(k) {
+      const t = myTeam, a = ULTI_AJUSTE[k] || SQUADS[k] || ULTI_BASE;
+      t.squadKey = k; if (t.deck) t.deck = Object.assign({}, t.deck, { ulti: k });
+      t.ultiRadius = a.ultiRadius; t.ultiDmg = a.ultiDmg;
+      pgMsg(`Ulti: ${ULTI_NOMBRE[k]}`);
+    }
+    function pgWeapon(id) {
+      const t = myTeam;
+      if (id === 'normal') { t.weapon = null; t.weaponT = 0; t.weaponLv = 1; pgMsg('Sin arma: el disparo de cada uno'); return; }
+      const prev = gunHeld(t), it = ITEMS[id], col = parseInt(it.color.slice(1), 16);
+      t.weapon = id; t.weaponLv = PG.lv; t.weaponT = ARMA_SEG * RAREZA[PG.lv - 1].dur;
+      chestOpenFx(null, t.x, t.z, col, t, id);
+      if (prev && gunMeshes[id]) gunWait.set(t, { kind: prev.kind, lv: prev.lv, until: performance.now() + 1100 });
+      spawnFloatText(t.x, 2.4, t.z, (it.name + ROMANO[PG.lv - 1]).toUpperCase(), it.color, true);
+      sfx('cofre', t.x, t.z, { k: 'yo', r: PG.lv - 1 });
+    }
+    function pgItem(id) {
+      const t = myTeam, got = applyItem(t, id, 0), it = ITEMS[got], col = parseInt(it.color.slice(1), 16);
+      chestOpenFx(null, t.x, t.z, col, t, null);
+      spawnFloatText(t.x, 2.4, t.z, it.name.toUpperCase(), it.color, true);
+      sfx('cofre', t.x, t.z, { k: 'yo', r: 0 });
+      if (got !== id) pgMsg(`${ITEMS[id].name}: no había nadie a quien traer, así que cura`);
+    }
+    function pgWall(d, burn) {   // muro de madera de 5 × 3, de través
+      const t = myTeam, [cx, cz] = pgSpot(d), l = DM.hypot(t.lastDirX, t.lastDirZ) || 1, px = -t.lastDirZ / l, pz = t.lastDirX / l;
+      const wood = [];   // las columnas de madera, de la del centro hacia fuera (si algo ya ocupa el centro, prende la de al lado)
+      for (const k of [0, -1, 1, -2, 2]) {
+        const x = Math.round(cx + px * k), z = Math.round(cz + pz * k);
+        if (!inBounds(x, 0, z)) continue;
+        for (let y = 0; y < 3; y++) if (!grid[idx(x, y, z)]) setVoxel(x, y, z, 3);
+        if (grid[idx(x, 0, z)] === 3) wood.push([x, z]);
+      }
+      rebuildDirtyChunks(); pgFit();
+      if (burn) {
+        if (!FUEGO) pgMsg('El fuego está apagado en esta versión');
+        else if (!wood.length) pgMsg('Ahí no cabe el muro: muévete un poco');
+        else { const [x, z] = wood[0]; igniteVoxel(x, 0, z, 'none'); igniteVoxel(x, 1, z, 'none'); }
+      }
+    }
+    function pgTower() {   // torre de ladrillo de 2 × 2 × 9 con un barril en la base: vuélalo y se tumba
+      const [cx, cz] = pgSpot(6), gx = Math.max(2, Math.min(GRID_X - 4, Math.round(cx))), gz = Math.max(2, Math.min(GRID_Z - 4, Math.round(cz)));
+      for (let x = gx; x <= gx + 1; x++) for (let z = gz; z <= gz + 1; z++) for (let y = 0; y < Math.min(9, GRID_Y - 1); y++) setVoxel(x, y, z, 1);
+      setVoxel(gx, 0, gz, 6);
+      rebuildDirtyChunks(); pgFit();
+    }
+    function pgHouse() {
+      const [cx, cz] = pgSpot(8), x = Math.max(3, Math.min(GRID_X - 6, Math.round(cx))), z = Math.max(3, Math.min(GRID_Z - 6, Math.round(cz)));
+      buildBuilding(x - 2, z - 2, x + 2, z + 2, 4, 1, false, true);
+      rebuildDirtyChunks(); pgFit();
+    }
+    function pgAct(a, v) {
+      const t = myTeam; if (!t) return;
+      if (a === 'cerrar') { PG.open = false; pgShow(); return; }
+      if (a === 'tab') { PG.tab = v; pgRender(true); return; }
+      if (!gameActive) return;
+      switch (a) {
+        // Equipo
+        case 'pj': pgAdd(t, v, PG.x3 ? 3 : 1); break;
+        case 'x3': PG.x3 = !PG.x3; break;
+        case 'cartas':
+          if (teamSize(t) >= EQUIPO_MAX) { pgMsg(`Ya están las ${EQUIPO_MAX} plazas llenas`); break; }
+          if (!teamAlive(t)) { pgMsg('Tu escuadrón está caído'); break; }
+          if (teamSize(t) >= t.slots) t.bonusSlots++;
+          pgSlots(t); if (!t.offer) { t.offer = pjDeal(t); t.offerT = OFERTA_SEG; t.offerN++; }
+          break;
+        case 'quita': {
+          const L = t.units.filter(u => !u.merc && !u.leaving);
+          if (L.length <= 1) { pgMsg('Solo te queda uno'); break; }
+          const u = L[L.length - 1];
+          if (pgLive(u)) spawnBurst(u.x, u.z, u.colorHex, 10, 0.3);
+          removeUnit(t, u); t.bonusSlots -= u.star ? 2 : 1; pgSlots(t); t.offer = null;
+          break;
+        }
+        case 'cura':
+          if (!teamAlive(t)) { pgAct('revive'); return; }
+          for (const u of t.units) {
+            if (pgLive(u)) { const b = u.hp; u.hp = uMaxHp(t, u); if (u.hp > b) hpFloat(u, u.hp - b, true); }
+            else if (!u.alive && !u.dying && !u.leaving) respawnUnit(t, u);
+          }
+          break;
+        case 'baja': for (const u of t.units) if (pgLive(u)) u.hp = Math.max(1, Math.round(uMaxHp(t, u) * 0.25)); t.calmT = 0; break;
+        case 'mata1': { const L = t.units.filter(pgLive); const r = pgRival(); if (L.length) pgKill(L[L.length - 1], r ? r.id : undefined); break; }
+        case 'arrasa': { const r = pgRival(); for (const u of t.units.filter(pgLive)) pgKill(u, r ? r.id : undefined); break; }
+        case 'revive':
+          if (t.eliminatedAt !== null) { t.eliminatedAt = null; t.outBy = ''; t.outPlace = 0; }
+          if (!teamAlive(t) || t.wipeT > 0) regroupTeam(t);
+          else for (const u of t.units) if (!u.alive && !u.dying && !u.leaving) respawnUnit(t, u);
+          break;
+        case 'inmune': PG.inmune = !PG.inmune; break;
+        case 'localiza':
+          if (!ESCONDE) { pgMsg('Lo de esconderse está apagado'); break; }
+          t.calmT = Math.max(t.calmT, ESCONDE_CALMA); t.hideT = hideSeg(); break;
+        case 'gemas': addGems(t, +v); break;
+        case 'sin': t.gems = 0; t.bonusSlots = Math.min(0, t.bonusSlots); pgMsg('Sin gemas: si sobran unidades, se van al caer'); break;
+        case 'nivel': t.xp = Math.max(t.xp, t.nextXp); addGems(t, 0); break;
+        // Ulti
+        case 'ulti': pgSetUlti(v); break;
+        case 'carga': t.ulti = 100; break;
+        case 'lanza': { if (!teamAlive(t)) break; t.ulti = 100; const [x, z] = pgSpot(6); queueUlti(t, x, z); break; }
+        case 'ultiInf': PG.ultiInf = !PG.ultiInf; break;
+        case 'dashInf': PG.dashInf = !PG.dashInf; break;
+        // Objetos
+        case 'arma': pgWeapon(v); break;
+        case 'lv': PG.lv = +v; if (t.weapon && t.weaponT > 0) t.weaponLv = PG.lv; break;
+        case 'armaInf': PG.armaInf = !PG.armaInf; break;
+        case 'obj': pgItem(v); break;
+        case 'cofre': { const [x, z] = pgFree(4); addChest(x, z, 'edificio', +v); break; }
+        case 'aire': { const [x, z] = pgFree(6); addChest(x, z, 'aire', 0); pgMsg('Cofre del cielo: mira la sombra, cae en unos segundos'); break; }
+        case 'oro': { const [x, z] = pgFree(7); addChest(x, z, 'oro', 2); showBanner('¡Cae un cofre legendario delante de ti!', 2400); sfx('oro', x, z); break; }
+        case 'botin': { const [x, z] = pgFree(4); addChest(x, z, 'botin', 1, 1.0); break; }
+        // Mapa
+        case 'barril': { const [x, z] = pgFree(4); setVoxel(x, 0, z, 6); rebuildDirtyChunks(); pgFit(); break; }
+        case 'barriles':
+          for (let i = 0; i < 4; i++) { const [x, z] = pgSpot(4 + i).map(Math.round); if (inBounds(x, 0, z) && !grid[idx(x, 0, z)]) setVoxel(x, 0, z, 6); }
+          rebuildDirtyChunks(); pgFit(); break;
+        case 'torre': pgTower(); break;
+        case 'caseta': pgHouse(); break;
+        case 'madera': pgWall(5, false); break;
+        case 'fuego': pgWall(5, true); break;
+        case 'boom': { const r = +v, [x, z] = pgSpot(r > 3 ? 7 : 5); explode(x, z, r, r > 3 ? 45 : 25, 'none', false, { color: 0xf97316, cause: 'evento' }); spawnBurst(x, z, 0xfacc15, 12, 0.8); shake = Math.max(shake, r > 3 ? 0.6 : 0.35); sfx('pum', x, z); break; }
+        case 'gemasAqui': { const [x, z] = pgFree(4); spawnGem(x, z, 10); break; }
+        case 'lluvia': { let n = 0; for (let i = 0; i < 6; i++) if (spawnGemDrop()) n++; pgMsg(`${n * 3} gemas repartidas por el mapa`); break; }
+        case 'alijo': explode(CENTER_X, CENTER_Z, 3.2, 20, 'none', false); spawnGem(CENTER_X, CENTER_Z, 5, true); showBanner('¡Alijo dorado en la bóveda central!', 3200); break;
+        case 'tp': {
+          if (!teamAlive(t)) { pgMsg('Tu escuadrón está caído'); break; }
+          if (v === 'centro') { const [x, z] = freeSpotNear(CENTER_X + 4, CENTER_Z + 4); pgMove(t, x, z); }
+          else if (v === 'cofre') {
+            let c = null, bd = Infinity; for (const k of chests) { const d = DM.hypot(k.x - t.x, k.z - t.z); if (d < bd) { bd = d; c = k; } }
+            if (!c) { pgMsg('No hay cofres en el mapa'); break; }
+            const [x, z] = freeSpotNear(c.x + 2.5, c.z); pgMove(t, x, z);
+          } else {
+            const r = pgRival(); if (!r) { pgMsg('No queda ningún rival en pie'); break; }
+            const d = DM.hypot(t.x - r.x, t.z - r.z) || 1, [x, z] = freeSpotNear(r.x + (t.x - r.x) / d * 7, r.z + (t.z - r.z) / d * 7); pgMove(t, x, z);
+          }
+          break;
+        }
+        // Rivales
+        case 'ia': PG.ia = v; break;
+        case 'unGolpe': PG.unGolpe = !PG.unGolpe; break;
+        case 'trae': { const r = pgRival(); if (!r) { pgMsg('No queda ningún rival en pie'); break; } const [x, z] = pgFree(6.5); pgMove(r, x, z); break; }
+        case 'rmata1': {
+          let best = null, bd = Infinity;
+          for (const o of teams) if (o !== t) for (const u of o.units) if (pgLive(u)) { const d = DM.hypot(u.x - t.x, u.z - t.z); if (d < bd) { bd = d; best = u; } }
+          if (best) pgKill(best, t.id); break;
+        }
+        case 'rarrasa': { const r = pgRival(); if (!r) { pgMsg('No queda ningún rival en pie'); break; } for (const u of r.units.filter(pgLive)) pgKill(u, t.id); break; }
+        case 'rmas': { const r = pgRival(); if (r) pgAdd(r, PJ_IDS[Math.floor(Math.random() * PJ_IDS.length)], 1); break; }
+        case 'rlocaliza': { const r = pgRival(); if (!r || !ESCONDE) break; r.calmT = Math.max(r.calmT, ESCONDE_CALMA); r.hideT = hideSeg(); break; }
+        case 'rrevive': {
+          let n = 0; for (const o of teams) if (o !== t && o.eliminatedAt !== null) { o.eliminatedAt = null; o.outBy = ''; o.outPlace = 0; regroupTeam(o); n++; }
+          pgMsg(n ? `Vuelven ${n} escuadrón${n > 1 ? 'es' : ''}` : 'No hay nadie eliminado'); break;
+        }
+        // Partida
+        case 'vel': PG.vel = +v; break;
+        case 'reloj': PG.reloj = !PG.reloj; break;
+        case 'fin': PG.fin = !PG.fin; break;
+        case 'mitad': timeLeft = MATCH_SECONDS * 0.5; midEventDone = false; break;
+        case 'subita':
+          if (SUDDEN_DEATH_AT <= 0) { pgMsg('La muerte súbita está apagada'); break; }
+          if (suddenDeath) { pgMsg('Ya estás en muerte súbita'); break; }
+          timeLeft = Math.min(timeLeft, SUDDEN_DEATH_AT); midEventDone = true; break;
+        case 'nosubita': suddenDeath = false; timeLeft = Math.max(timeLeft, SUDDEN_DEATH_AT + 20); pgMsg('Vuelven los refuerzos'); break;
+        case 'final': timeLeft = Math.min(timeLeft, 10); PG.reloj = true; PG.fin = true; pgMsg('Últimos 10 s: el reloj corre y la partida acaba'); break;
+        case 'terminar': endMatch('Fin de la prueba'); return;
+        case 'reinicia': PG.keep = true; startMatch(PG.squad); return;
+        case 'salir': pgDisable(); return;
+      }
+      pgRender(false);
+    }
+    const pgB = (a, label, o = {}) => `<button class="pg-b${o.on ? ' on' : ''}${o.warn ? ' warn' : ''}" data-a="${a}"${o.v != null ? ` data-v="${o.v}"` : ''}${o.st ? ` style="${o.st}"` : ''}>${label}</button>`;
+    const pgG = (title, inner, cols = 2) => `<div class="pg-g">${title ? `<h4>${title}</h4>` : ''}<div class="pg-row c${cols}">${inner}</div></div>`;
+    function pgTab(k) {
+      const t = myTeam, B = pgB, G = pgG;
+      if (k === 'eq') return G('Añadir personaje', PJ_IDS.map(c => { const p = pjHeadPic(c); return `<button class="pg-pj" data-a="pj" data-v="${c}" title="${CHARS[c].name}">${p ? `<img src="${p}" alt="">` : ''}<span>${CHARS[c].name}</span></button>`; }).join(''), 5)
+        + G('', B('x3', 'De 3 en 3 (fusión ★)', { on: PG.x3 }) + B('cartas', 'Ganar plaza: 3 cartas'))
+        + G('Tu escuadrón', B('quita', 'Quitar el último') + B('cura', 'Curar y reaparecer') + B('baja', 'Bajar al 25 % (focus)') + B('mata1', 'Que maten a uno', { warn: 1 })
+          + B('arrasa', 'Arrasar tu escuadrón', { warn: 1 }) + B('revive', 'Reaparecer ya') + B('inmune', 'Inmune', { on: PG.inmune }) + B('localiza', 'Que te localicen'))
+        + G('Gemas y nivel', B('gemas', '+10 gemas', { v: 10 }) + B('gemas', '+50', { v: 50 }) + B('gemas', '+150', { v: 150 }) + B('sin', 'Sin gemas', { warn: 1 }) + B('nivel', 'Subir de nivel'), 3)
+        + '<p class="pg-tip">Más gemas dan más plazas; cada plaza nueva saca 3 cartas de tu mazo. Tres iguales se funden en uno ★.</p>';
+      if (k === 'ul') return G('Elegir ulti (ahora: ' + (ULTI_NOMBRE[t.squadKey] || t.squadKey) + ')', ULTI_IDS.map(u => B('ulti', `<em class="t-${ULTI_TAG[u] ? ULTI_TAG[u][1] : 'a'}">${ULTI_TAG[u] ? ULTI_TAG[u][0] : ''}</em>${ULTI_NOMBRE[u]}`, { v: u, on: t.squadKey === u })).join(''), 3)
+        + G('Carga', B('carga', 'Cargar al 100 %') + B('lanza', 'Lanzarla delante') + B('ultiInf', 'Ulti sin fin', { on: PG.ultiInf }) + B('dashInf', 'Embestida sin espera', { on: PG.dashInf }))
+        + '<p class="pg-tip">Con la ulti cargada: clic derecho, Espacio o Q en el PC; en el móvil, el joystick derecho (cierra el panel).</p>';
+      if (k === 'ob') return G('Arma', [B('arma', 'Sin arma', { v: 'normal', on: !(t.weapon && t.weaponT > 0) })].concat(PG_ARMAS.map(w => B('arma', ITEMS[w].name, { v: w, on: t.weapon === w && t.weaponT > 0, st: `border-left:3px solid ${ITEMS[w].color}` }))).join(''), 2)
+        + `<div class="pg-row c4"><span class="pg-l">Nivel</span>${[1, 2, 3].map(l => B('lv', ['I', 'II', 'III'][l - 1], { v: l, on: PG.lv === l })).join('')}</div>`
+        + G('', B('armaInf', 'El arma no se acaba', { on: PG.armaInf }), 1)
+        + G('Objetos', PG_OBJ.map(o => B('obj', ITEMS[o].name, { v: o, st: `border-left:3px solid ${ITEMS[o].color}` })).join(''), 3)
+        + G('Cofres', B('cofre', 'Normal', { v: 0 }) + B('cofre', 'Raro', { v: 1 }) + B('cofre', 'Legendario', { v: 2 }) + B('aire', 'Del cielo') + B('oro', 'Legendario que cae') + B('botin', 'Botín'), 3);
+      if (k === 'ma') return G('Construir', B('barril', 'Barril') + B('barriles', '4 barriles en fila') + B('torre', 'Torre con barril (se tumba)') + B('caseta', 'Caseta de ladrillo') + B('madera', 'Muro de madera') + B('fuego', 'Muro de madera ardiendo'))
+        + G('Romper', B('boom', 'Explosión pequeña', { v: 2.5, warn: 1 }) + B('boom', 'Explosión grande', { v: 4.5, warn: 1 }))
+        + G('Gemas', B('gemasAqui', '10 gemas') + B('lluvia', 'Por el mapa') + B('alijo', 'Alijo dorado'), 3)
+        + G('Llévame', B('tp', 'Al centro', { v: 'centro' }) + B('tp', 'Al cofre más cercano', { v: 'cofre' }) + B('tp', 'Junto al rival', { v: 'rival' }), 3)
+        + '<p class="pg-tip">Todo sale hacia donde ibas. Las explosiones dañan a todos (también a ti, si no eres inmune).</p>';
+      if (k === 'ri') return G('Qué hace la IA', B('ia', 'Normal', { v: 'normal', on: PG.ia === 'normal' }) + B('ia', 'No dispara', { v: 'pasiva', on: PG.ia === 'pasiva' }) + B('ia', 'Quieta', { v: 'quieta', on: PG.ia === 'quieta' }), 3)
+        + G('El rival más cercano', B('trae', 'Traerlo delante') + B('rmata1', 'Matar a uno') + B('rarrasa', 'Arrasarlo', { warn: 1 }) + B('rmas', 'Darle una unidad') + B('rlocaliza', 'Localizarlo') + B('unGolpe', 'Caen de un golpe', { on: PG.unGolpe }))
+        + G('Todos', B('rrevive', 'Revivir a los eliminados'), 1)
+        + '<p class="pg-tip">Al matar a uno puede pasarse a tu bando (desertor) si su escuadrón es más grande que el tuyo.</p>';
+      return G('Velocidad', PG_VEL.map(v => B('vel', v === 0 ? 'Pausa' : '×' + String(v).replace('.', ','), { v, on: PG.vel === v })).join(''), 6)
+        + G('Reloj', B('reloj', PG.reloj ? 'Reloj en marcha' : 'Reloj parado', { on: PG.reloj }) + B('fin', 'Fin de partida automático', { on: PG.fin }))
+        + G('Saltar a', B('mitad', 'Mitad: alijo dorado') + B('subita', 'Muerte súbita') + B('nosubita', 'Quitar muerte súbita') + B('final', 'Últimos 10 s'))
+        + G('Partida', B('terminar', 'Terminar ahora', { warn: 1 }) + B('reinicia', 'Empezar de nuevo') + B('salir', 'Apagar el modo pruebas'), 3);
+    }
+    function pgStatus() {
+      const t = myTeam; if (!t || SIM) return;
+      const s = Math.max(0, Math.ceil(timeLeft)), w = t.weapon && t.weaponT > 0 ? ITEMS[t.weapon].name + ROMANO[(t.weaponLv || 1) - 1] : 'sin arma';
+      const vel = PG.vel === 0 ? 'en pausa' : '×' + String(PG.vel).replace('.', ',');
+      const st = !inGame(t) ? 'eliminado' : t.wipeT > 0 ? `arrasado (${Math.ceil(t.wipeT)} s)` : `${t.units.filter(pgLive).length} en pie`;
+      pgEl.querySelector('.pg-st').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${PG.reloj ? '' : ' parado'}${suddenDeath ? ' · muerte súbita' : ''} · ${vel} · `
+        + `${teamSize(t)}/${t.slots} plazas, ${st} · ${t.gems} gemas · NV ${t.level} · ulti ${Math.floor(t.ulti)} % · ${w}`;
+    }
+    function pgRender(top) {
+      if (SIM || !PRUEBAS || !PG.open || !myTeam) return;
+      pgEl.querySelector('.pg-tabs').innerHTML = PG_TABS.map(([k, n]) => `<button class="pg-tab${PG.tab === k ? ' on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('');
+      const body = pgEl.querySelector('.pg-body'), sc = body.scrollTop;
+      body.innerHTML = pgTab(PG.tab); body.scrollTop = top ? 0 : sc;
+      pgStatus();
+    }
+    if (!SIM) {
+      pgEl.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || !pgEl.contains(b)) return; e.stopPropagation(); pgAct(b.dataset.a, b.dataset.v); });
+      pgEl.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+      pgEl.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+      pgBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); pgToggle(); }, { passive: false });
+      pgBtn.addEventListener('click', () => pgToggle());
+      document.getElementById('pg-pause-btn').addEventListener('click', () => { pgEnable(true); resumeGame(); });
+      setInterval(() => { if (PRUEBAS && PG.open && gameActive) pgStatus(); }, 250);
+      if (PG_URL) {
+        document.body.classList.add('pg-url');
+        const l = document.getElementById('pg-link'); l.textContent = 'Salir del modo pruebas'; l.href = location.pathname;
+      }
+    }
+
     window.addEventListener('keydown', e => {
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !AI_ONLY && gameActive) { if (userPaused) resumeGame(); else setPaused(true); return; }
+      if (e.code === 'Backquote' && !e.repeat && !AI_ONLY && !MP && gameActive && !userPaused) { pgToggle(); return; }   // v10.5: tecla º
       if (userPaused) return;
       keys[e.code] = true;
       if ((e.code === 'Space' || e.code === 'KeyQ') && canUlti()) { refreshAim(); playerUlti(aimWorld.x, aimWorld.z); }
@@ -5966,6 +6354,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('event-banner').classList.remove('show');
       hpLayer.style.display = '';
       document.getElementById('hud').style.display = 'block';
+      pgOnStart(squadKey);   // v10.5
       if (WATCH) { const u = new URL(location.href); u.searchParams.set('seed', currentSeed); history.replaceState(null, '', u); }
     }
 
@@ -6182,6 +6571,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         document.getElementById('vibra-check').checked = vibraOn;
       }
       pauseEl.style.display = on ? 'flex' : 'none';
+      if (on) pgPauseRow();   // v10.5
     }
     function resumeGame() {
       if (rotateNeeded()) { updateRotate(); return; }   // en vertical sigue el aviso
@@ -7136,6 +7526,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return;
       }
       timeLeft -= dt;
+      if (PRUEBAS) pgStep(dt);   // v10.5: reloj parado y lo «sin fin»
       if (!midEventDone && timeLeft <= MATCH_SECONDS * 0.5) {
         midEventDone = true;
         explode(CENTER_X, CENTER_Z, 3.2, 20, 'none', false);
@@ -7195,7 +7586,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       for (const t of aliveTeams) if (t.dashT > 0) updateDash(t, dt);
-      for (const ai of aliveTeams) if (!isHuman(ai) && ai.dashT <= 0) aiThink(ai, aliveTeams, dt);
+      for (const ai of aliveTeams) if (!isHuman(ai) && ai.dashT <= 0 && !(PRUEBAS && PG.ia === 'quieta')) aiThink(ai, aliveTeams, dt);
       for (const ai of aliveTeams) if (!isHuman(ai)) ai.modeTime[ai.mode] = (ai.modeTime[ai.mode] || 0) + dt;
 
       // Unidades: refuerzos, formación, combate
@@ -7238,6 +7629,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           u.atkCd -= dt;
           if (u.atkCd <= 0 && PERSONAJES && u.ch === 'botica' && pjHeal(team, u)) continue;   // v10.0: la Botica cura antes que disparar
           if (u.atkCd <= 0 && team.bubbleT > 0 && !BURBUJA_DISPARA) continue;   // v10.1: dentro de la Burbuja no se dispara
+          if (u.atkCd <= 0 && PRUEBAS && PG.ia !== 'normal' && !isHuman(team)) continue;   // v10.5: modo pruebas, rivales que no disparan
           if (u.atkCd <= 0) {
             const RM = PERSONAJES && u.ch ? pjAtk(team, u).range : W.range;   // v10.0: alcance de cada personaje
             let nearest = null, nd = team.range * RM;
@@ -7326,7 +7718,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const outWait = timeLeft > 0 && teams.some(t => MP.humans.has(t.id) && !inGame(t) && matchTime() - t.eliminatedAt < ELIM_PAUSA);
         if (!anyDying && !outWait && (stillAlive.length <= 1 || !humansIn || timeLeft <= 0))
           endMatch(stillAlive.length <= 1 ? 'Último escuadrón en pie' : !humansIn ? 'Han caído todos los jugadores' : 'Tiempo agotado');
-      } else if (!anyDying && !(!blueAlive && timeLeft > 0 && matchTime() - myTeam.eliminatedAt < ELIM_PAUSA) && (stillAlive.length <= 1 || !blueAlive || timeLeft <= 0)) {
+      } else if (!(PRUEBAS && !PG.fin) && !anyDying && !(!blueAlive && timeLeft > 0 && matchTime() - myTeam.eliminatedAt < ELIM_PAUSA) && (stillAlive.length <= 1 || !blueAlive || timeLeft <= 0)) {
         endMatch(!blueAlive ? 'Tu escuadrón cayó' : (stillAlive.length <= 1 ? 'Último escuadrón en pie' : 'Tiempo agotado'));
       }
     }
@@ -7499,6 +7891,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         present(watchPaused ? 0 : dt, now);
       } else if (userPaused) {
         if (now - pausedDrawAt > 200) { pausedDrawAt = now; present(0, now); }
+      } else if (PRUEBAS && PG.vel !== 1) {   // v10.5: cámara lenta, rápida o parada
+        const v = PG.vel;
+        if (v > 1) { for (let i = 0; i < v && gameActive; i++) step(dt); } else if (v > 0) step(dt * v);
+        present(v > 0 ? Math.min(0.1, dt * v) : 0, now);
       } else {
         step(dt);
         present(dt, now);
