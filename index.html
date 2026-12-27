@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.1</title>
+  <title>Voxel Squad 4 Teams - v10.1.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -534,6 +534,23 @@
     body.compact #ulti-pick { gap: 5px; padding: 6px; } body.compact #ulti-pick h2 { font-size: 16px; }
     body.compact #up-grid { grid-template-columns: repeat(3, 238px); gap: 5px; }
     body.compact .up { padding: 4px 8px; } body.compact .up b { font-size: 13px; } body.compact .up span { font-size: 10px; line-height: 1.2; }
+    /* v10.1.1: barras de vida y números colocados con transform (no obligan a recolocar la página) */
+    .unit-hp { left: 0; top: 0; }
+    .unit-hp-fill { transform-origin: 0 50%; transition: transform 0.08s; }
+    .dmg-float { left: 0; top: 0; }
+    /* v10.1.1: portada de PC corta, como la del móvil: reglas plegadas en «Cómo se juega» */
+    body.portada #desc-long, body.portada #rule-hint, body.portada #vox-info, body.portada .keys-movil { display: none; }
+    body.portada #desc-short { display: block; }
+    body.portada #start-screen.rules-open #desc-long, body.portada #start-screen.rules-open #rule-hint, body.portada #start-screen.rules-open #vox-info { display: block; }
+    body.portada #start-screen > h1 { order: 1; } body.portada #desc-short { order: 2; margin-bottom: 18px; }
+    body.portada .squad-cards { order: 3; margin-bottom: 14px; } body.portada #mp-note { order: 3; }
+    body.portada .keys { order: 4; }
+    body.portada #mp-row { display: flex; order: 5; justify-content: center; margin: 12px 0 0; }
+    body.portada #mp-row .mpb { display: none; }
+    body.portada #mp-row #rules-toggle { display: block; margin: 0; }
+    body.portada #desc-long { order: 6; margin: 12px 0 0; } body.portada #rule-hint { order: 7; }
+    body.portada #opts-row { order: 8; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; }
+    body.portada #links { order: 9; }
 </style>
 </head>
 <body>
@@ -545,7 +562,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.1</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.1.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -576,7 +593,7 @@
       </div>
     </div>
     <p id="mp-note"></p>
-    <p id="keys-pc" class="keys">PC: <b>WASD</b> mover · <b>Ratón</b> apuntar · <b>Clic Dcho / Espacio / Q</b> Ulti · <b>Shift / E</b> Embestida · <b>Esc / P</b> pausa · <b>M</b> sonido · <b>G</b> gráficos · <b>F</b> fps<br/>Móvil: stick izquierdo mover · stick derecho apuntar y soltar la Ulti · botón Embestir · <b>❚❚</b> pausa</p>
+    <p id="keys-pc" class="keys">PC: <b>WASD</b> mover · <b>Ratón</b> apuntar · <b>Clic Dcho / Espacio / Q</b> Ulti · <b>Shift / E</b> Embestida · <b>Esc / P</b> pausa · <b>M</b> sonido · <b>G</b> gráficos · <b>F</b> fps<span class="keys-movil"><br/>Móvil: stick izquierdo mover · stick derecho apuntar y soltar la Ulti · botón Embestir · <b>❚❚</b> pausa</span></p>
     <p id="keys-touch" class="keys">Stick izq.: mover · stick der.: apunta y suelta = Ulti · <b>EMBESTIR</b> · disparan solos · <b>❚❚</b> pausa</p>
     <div id="mp-row"><button class="btn mpb" id="mp-create">Crear sala</button><button class="btn sec mpb" id="mp-join-btn">Unirse a una sala</button><button id="rules-toggle" class="mini">Cómo se juega ▾</button></div>
     <p id="rule-hint" style="font-size:12px; color:#94a3b8; margin:8px 0 0;"></p>
@@ -715,7 +732,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.1';
+    const GAME_VERSION = '10.1.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -725,6 +742,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const OVR = (() => { try { return JSON.parse(QS.get('cfg') || '{}') || {}; } catch (e) { return {}; } })();
     const TUNABLES = {};
     const T = (k, def) => { TUNABLES[k] = def; return Object.prototype.hasOwnProperty.call(OVR, k) ? OVR[k] : def; };
+    // v10.1.1: el tamaño de la ventana y del minimapa se guardan y se actualizan al redimensionar
+    let VW = window.innerWidth, VH = window.innerHeight, MMW = 0, MMW_T = 0;
+    const PORTADA_CORTA = T('PORTADA_CORTA', true);   // v10.1.1: portada de PC con las reglas plegadas
 
     // v8.0: seno, coseno e hipotenusa iguales en todos los navegadores. Las de Math pueden variar en el último decimal entre
     // Chrome y Safari y, en multijugador, cada móvil simula la partida entera: aquí solo hay +, -, *, / y raíz, que son exactas
@@ -1085,7 +1105,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const k = 1 - Math.hypot(x - fx, z - fz) / reach;
       if (k <= 0.03) return null;
       let pan = 0;
-      try { const sc = projectToScreen(x, 0.5, z); pan = Math.max(-1, Math.min(1, (sc.x / window.innerWidth) * 2 - 1)) * 0.65; } catch (e) {}
+      try { const sc = projectToScreen(x, 0.5, z); pan = Math.max(-1, Math.min(1, (sc.x / VW) * 2 - 1)) * 0.65; } catch (e) {}
       return { v: Math.pow(k, 1.4), pan };
     }
     function sfxVoice(ctx, pl, vol) {
@@ -1742,6 +1762,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     const ground = new THREE.Mesh(groundGeo, groundMatHigh);
     // Calidad Baja: los mismos bloques con iluminación sencilla (mucho más barata por píxel en móvil)
+    const whiteInstColor = im => { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.instanceMatrix.count * 3).fill(1), 3); return im; };   // v10.1.1
     const voxelMaterialsLow = voxelMaterials.map(m => !m ? null : new THREE.MeshLambertMaterial({ map: m.map, transparent: m.transparent, opacity: m.opacity, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity }));
     const curVoxMat = m => (Q.lambert ? voxelMaterialsLow : voxelMaterials)[m];
     ground.receiveShadow = true;
@@ -1766,7 +1787,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const group = new THREE.Group();
         const mats = [];
         for (let m = 1; m <= MAT_COUNT; m++) {
-          const im = new THREE.InstancedMesh(voxelGeo, voxelMaterials[m], CHUNK_CAP0);
+          const im = whiteInstColor(new THREE.InstancedMesh(voxelGeo, voxelMaterials[m], CHUNK_CAP0));
           // Con 36 chunks merece la pena descartar los que no salen en pantalla (la esfera se recalcula en cada reconstrucción).
           im.castShadow = m !== 4; im.receiveShadow = true; im.frustumCulled = true; im.count = 0;
           group.add(im); mats[m] = im;
@@ -1817,7 +1838,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function growChunkMesh(ch, m, need) {
       const old = ch.mats[m]; let cap = old.instanceMatrix.count;
       while (cap < need) cap *= 2;
-      const im = new THREE.InstancedMesh(voxelGeo, curVoxMat(m), cap);
+      const im = whiteInstColor(new THREE.InstancedMesh(voxelGeo, curVoxMat(m), cap));
       im.castShadow = old.castShadow; im.receiveShadow = old.receiveShadow; im.frustumCulled = true; im.count = 0;
       ch.group.remove(old); old.dispose(); ch.group.add(im); ch.mats[m] = im;
     }
@@ -2240,7 +2261,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     });
     const debrisMeshes = [];
     for (let m = 1; m <= MAT_COUNT; m++) {
-      const im = new THREE.InstancedMesh(debrisGeo, voxelMaterials[m], MAX_DEBRIS);
+      const im = whiteInstColor(new THREE.InstancedMesh(debrisGeo, voxelMaterials[m], MAX_DEBRIS));
       im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
       if (!SIM) scene.add(im);
       debrisMeshes[m] = im;
@@ -2691,10 +2712,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- GEMS ----------
     const gemGeo = new THREE.OctahedronGeometry(0.42, 0);
     const gemMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.3 });
+    const gemGoldMat = voxelMaterials[5].clone();   // v10.1.1: copia propia (compartirlo con los bloques obligaba a cambiar de programa)
     let gems = [];
     function spawnGem(x, z, count = 1, isGoldDrop = false) {
       for (let i = 0; i < count; i++) {
-        const m = new THREE.Mesh(gemGeo, isGoldDrop ? voxelMaterials[5] : gemMat);
+        const m = new THREE.Mesh(gemGeo, isGoldDrop ? gemGoldMat : gemMat);
         m.position.set(x + (rng()-0.5)*1.4, 0.5, z + (rng()-0.5)*1.4);
         m.scale.setScalar(isGoldDrop ? 1.45 : 1); scene.add(m);
         gems.push({ mesh: m, bob: rng()*Math.PI*2, value: isGoldDrop ? 3 : 1, lockTeam: null, lockT: 0, born: matchTime() });
@@ -2708,7 +2730,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let k = 0; k < ones + gold; k++) {
         const v = k < ones ? 1 : 3;
         const a = rng() * Math.PI * 2, r = big ? 1.4 + rng() * 4.2 : 1.3 + rng() * 1.9;
-        const m = new THREE.Mesh(gemGeo, v > 1 ? voxelMaterials[5] : gemMat);
+        const m = new THREE.Mesh(gemGeo, v > 1 ? gemGoldMat : gemMat);
         if (v > 1) m.scale.setScalar(1.45);
         m.position.set(THREE.MathUtils.clamp(x + DM.cos(a) * r, 1, GRID_X - 2), 0.5, THREE.MathUtils.clamp(z + DM.sin(a) * r, 1, GRID_Z - 2));
         scene.add(m);
@@ -2750,7 +2772,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // se ven grises y medio transparentes, y parpadean el último medio segundo. Solo visual: no toca la partida.
     const gemMatLock = new THREE.MeshStandardMaterial({ color: 0xa3a3a3, emissive: 0x404040, emissiveIntensity: 0.35, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.42, depthWrite: false });
     const gemMatLockGold = new THREE.MeshStandardMaterial({ color: 0xc8b46a, emissive: 0x4a4020, emissiveIntensity: 0.35, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.42, depthWrite: false });
-    const gemMatFor = (g, locked) => locked ? (g.value > 1 ? gemMatLockGold : gemMatLock) : (g.value > 1 ? voxelMaterials[5] : gemMat);
+    const gemMatFor = (g, locked) => locked ? (g.value > 1 ? gemMatLockGold : gemMatLock) : (g.value > 1 ? gemGoldMat : gemMat);
     function gemLockLook(now) {
       const me = AI_ONLY ? null : myTeam, blink = Math.floor(now / 110) % 2;
       for (const g of gems) {
@@ -3312,7 +3334,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const projVec = new THREE.Vector3();
     function projectToScreen(x, y, z) {
       const v = projVec.set(x, y, z).project(camera);
-      return { x: (v.x*0.5+0.5)*window.innerWidth, y: (-v.y*0.5+0.5)*window.innerHeight, visible: v.z < 1 };
+      return { x: (v.x*0.5+0.5)*VW, y: (-v.y*0.5+0.5)*VH, visible: v.z < 1 };
     }
     let bannerTimer = null;
     function showBanner(text, ms = 2600, kind = '') {
@@ -3481,7 +3503,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let falling = [];
     const fallMeshes = [];
     for (let m = 1; m <= MAT_COUNT; m++) {
-      const im = new THREE.InstancedMesh(voxelGeo, voxelMaterials[m], MAX_FALLING);
+      const im = whiteInstColor(new THREE.InstancedMesh(voxelGeo, voxelMaterials[m], MAX_FALLING));
       im.count = 0; im.castShadow = m !== 4; im.receiveShadow = true; im.frustumCulled = false;
       scene.add(im); fallMeshes[m] = im;
     }
@@ -4903,13 +4925,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     window.addEventListener('keyup', e => keys[e.code] = false);
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }); // evita teclas "pegadas" al cambiar de ventana
     window.addEventListener('mousemove', e => {
-      mouse.x = (e.clientX/window.innerWidth)*2 - 1; mouse.y = -(e.clientY/window.innerHeight)*2 + 1;
+      mouse.x = (e.clientX/VW)*2 - 1; mouse.y = -(e.clientY/VH)*2 + 1;
     });
     window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') usingMouse = true; });
     window.addEventListener('contextmenu', e => {
       if (!canUlti()) return;
       e.preventDefault();
-      mouse.x = (e.clientX/window.innerWidth)*2 - 1; mouse.y = -(e.clientY/window.innerHeight)*2 + 1;
+      mouse.x = (e.clientX/VW)*2 - 1; mouse.y = -(e.clientY/VH)*2 + 1;
       refreshAim(); playerUlti(aimWorld.x, aimWorld.z);
     });
 
@@ -5116,7 +5138,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function hudGemFly(x, z, value, gold) {
       const h = myTeam && hudEls.teams[myTeam.id];
       if (!h || !gameActive) return false;
-      const tr = h.gems.getBoundingClientRect(); if (!tr.width) return false;
+      const tNow = performance.now();   // v10.1.1: el marcador no se mueve; se mide cada medio segundo
+      if (!h.gemsRect || tNow - h.gemsRectT > 500) { h.gemsRect = h.gems.getBoundingClientRect(); h.gemsRectT = tNow; }
+      const tr = h.gemsRect; if (!tr.width) return false;
       const sc = projectToScreen(x, 1.2 + groundAt(x, z), z);
       if (hudFly.length >= 14) { const o = hudFly.shift(); o.el.remove(); hudGemLag = Math.max(0, hudGemLag - o.value); }
       const el = document.createElement('div'); el.className = 'gem-fly' + (gold ? ' gold' : ''); fxLayer.appendChild(el);
@@ -5362,11 +5386,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const off = gameActive && matchTime() > 8;   // la chuleta de teclas se va a los 8 s
       if (pcHintEl && off !== pcHintOff) { pcHintOff = off; pcHintEl.classList.toggle('fade', off); }
     }
+    function minimapW() {   // v10.1.1: se mide como mucho una vez por segundo
+      const t = performance.now();
+      if (!MMW || t - MMW_T > 1000) { MMW = (document.getElementById('minimap-wrap') || {}).offsetWidth || 132; MMW_T = t; }
+      return MMW;
+    }
     function updateRivalArrows(ft) {
       if (!FLECHAS_RIVALES || SIM) return;
-      const W = window.innerWidth, H = window.innerHeight, touch = document.body.classList.contains('touch');
+      const W = VW, H = VH, touch = document.body.classList.contains('touch');
       const cx = W / 2, cy = H / 2, rx = cx - (touch ? 30 : 34), ryT = cy - (touch ? (HUD_MINI ? 67 : 62) : (HUD_MINI ? 70 : 68)), ryB = H - cy - (touch ? (ABAJO_MINI ? 90 : 112) : (ABAJO_MINI ? 70 : 124));
-      const topSafe = touch ? 52 : 58, botSafe = ABAJO_MINI ? (touch ? 50 : 48) : touch ? 84 : 96, mm = (document.getElementById('minimap-wrap') || {}).offsetWidth || 132;
+      const topSafe = touch ? 52 : 58, botSafe = ABAJO_MINI ? (touch ? 50 : 48) : touch ? 84 : 96, mm = minimapW();
       for (const t of teams) {
         const a = rivalArrows[t.id]; if (!a) continue;
         let show = false;
@@ -5822,7 +5851,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (on) setPaused(true);
     }
     // Versión corta de la pantalla de inicio: táctil o ventana baja
-    function updateCompact() { document.body.classList.toggle('compact', document.body.classList.contains('touch') || window.innerHeight < 560); }
+    function updateCompact() {
+      document.body.classList.toggle('compact', document.body.classList.contains('touch') || window.innerHeight < 560);
+      document.body.classList.toggle('portada', PORTADA_CORTA && !document.body.classList.contains('compact'));   // v10.1.1
+    }
     if (!SIM) {
       updateCompact(); updateRotate();
       window.addEventListener('resize', () => { updateCompact(); updateRotate(); });
@@ -5837,7 +5869,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('music-check').addEventListener('change', e => { musicOn = e.target.checked; try { localStorage.setItem('vxsq_musica', musicOn ? '1' : '0'); } catch (er) {} });
       document.getElementById('vibra-check').addEventListener('change', e => { vibraOn = e.target.checked; try { localStorage.setItem('vxsq_vibra', vibraOn ? '1' : '0'); } catch (er) {} if (!vibraOn) stopVibe(); });
       const rt = document.getElementById('rules-toggle'), st = document.getElementById('start-screen');
-      rt.addEventListener('click', () => { const open = st.classList.toggle('rules-open'); rt.textContent = open ? 'Ocultar las reglas ▴' : 'Cómo se juega ▾'; });
+      rt.addEventListener('click', () => {
+        const open = st.classList.toggle('rules-open'); rt.textContent = open ? 'Ocultar las reglas ▴' : 'Cómo se juega ▾';
+        if (open) setTimeout(() => { const d = document.getElementById('desc-long'); if (d) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30);   // v10.1.1
+      });
     }
 
     // ---------- PANTALLA DE INICIO: mapa y edificios .vox ----------
@@ -6238,7 +6273,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (MP) MP.humans = new Set(o.humans);
       rleDec(S.grid, grid); rleDec(S.lying, lyingAt); rleDec(S.hp, mpHp32);
       gems = o.gems.map(([x, z, bob, value, lockTeam, lockT]) => {
-        const gold = value === 3, m = new THREE.Mesh(gemGeo, gold ? voxelMaterials[5] : gemMat);
+        const gold = value === 3, m = new THREE.Mesh(gemGeo, gold ? gemGoldMat : gemMat);
         m.position.set(x, 0.5, z); m.scale.setScalar(gold ? 1.45 : 1); scene.add(m);
         return { mesh: m, bob, value, lockTeam, lockT };
       });
@@ -6938,8 +6973,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const glow = u.invuln > 0 && Math.floor(now / 90) % 2 === 0; // parpadeo de invulnerable
           if (glow !== u.glow) { u.glow = glow; u.mesh.material.emissive.setHex(glow ? 0xbfdbfe : 0x000000); }
           const scr = projectToScreen(u.x, (PERSONAJES ? 1.62 : 1.35) + groundAt(u.x, u.z), u.z);
-          if (scr.visible) { u.hpEl.style.display = 'block'; u.hpEl.style.left = scr.x+'px'; u.hpEl.style.top = scr.y+'px'; u.hpFill.style.width = `${Math.max(0,(u.hp/uMaxHp(team, u))*100)}%`; }
-          else u.hpEl.style.display = 'none';
+          if (scr.visible) {   // v10.1.1: transform y solo si cambia
+            const hs = u.hpEl.style; if (hs.display !== 'block') hs.display = 'block';
+            const tx = `translate3d(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px,0) translate(-50%,-50%)`;
+            if (u.hpEl._t !== tx) { u.hpEl._t = tx; hs.transform = tx; }
+            const fw = Math.max(0, Math.min(1, u.hp / uMaxHp(team, u))).toFixed(3);
+            if (u.hpFill._f !== fw) { u.hpFill._f = fw; u.hpFill.style.transform = `scaleX(${fw})`; }
+          }
+          else if (u.hpEl.style.display !== 'none') u.hpEl.style.display = 'none';
           if (PERSONAJES && (u.burnT > 0 || team.slowT > 0) && Math.random() < (u.burnT > 0 ? 0.35 : 0.1) * Q.sparks) {   // v10.0: ardiendo o frenado por el rayo
             const fire = u.burnT > 0, gy = groundAt(u.x, u.z);
             pushSpark({ x: u.x + (Math.random() - 0.5) * 0.5, y: 0.5 + gy + Math.random() * 0.7, z: u.z + (Math.random() - 0.5) * 0.5, rx: 0, ry: 0, vx: 0, vy: fire ? 1.4 : 0.5, vz: 0, grav: fire ? -1 : 0,
@@ -6952,7 +6993,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         for (let i = floatTexts.length - 1; i >= 0; i--) {
           const f = floatTexts[i]; f.life -= dt; f.y += dt*1.6;
           const scr = projectToScreen(f.x, f.y, f.z);
-          f.el.style.left = scr.x+'px'; f.el.style.top = scr.y+'px'; f.el.style.opacity = Math.max(0, f.life/f.maxLife);
+          f.el.style.transform = `translate3d(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px,0) translate(-50%,-50%)`; f.el.style.opacity = Math.max(0, f.life/f.maxLife).toFixed(2);
           if (f.life <= 0) { f.el.remove(); floatTexts.splice(i, 1); }
         }
 
@@ -7208,6 +7249,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     window.addEventListener('resize', () => {
+      VW = window.innerWidth; VH = window.innerHeight; MMW = 0;
       camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
       if (renderer) renderer.setSize(window.innerWidth, window.innerHeight);
     });
