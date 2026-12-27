@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.3</title>
+  <title>Voxel Squad 4 Teams - v10.4</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -553,6 +553,13 @@
     body.portada #links { order: 9; }
     /* v10.2: fusión ★ */
     .unit-hp.star { width: 54px; height: 7px; overflow: visible; border-color: #facc15; box-shadow: 0 0 5px rgba(250,204,21,0.85); }
+    /* v10.4: icono del personaje junto a la barra de vida */
+    .unit-hp.ic { overflow: visible; }
+    .unit-hp.ic .unit-hp-fill { border-radius: 3px; }
+    .unit-hp .pj-ic { position: absolute; left: -19px; top: 50%; width: 17px; height: 17px; margin-top: -8.5px; border-radius: 50%; box-sizing: border-box;
+      background: rgba(15,23,42,0.92) center / 118% no-repeat; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.75); }
+    .unit-hp.ic.star::before { left: auto; right: -14px; }
+    @media (pointer: coarse), (max-height: 500px) { .unit-hp .pj-ic { left: -15px; width: 13px; height: 13px; margin-top: -6.5px; border-width: 1px; } }
     .unit-hp.star::before { content: '★'; position: absolute; left: -14px; top: -6px; font-size: 13px; line-height: 1; color: #facc15; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
     #pj-chip .pc.st { box-shadow: 0 0 0 1.5px #facc15; border-radius: 4px; }
     #pj-chip .pc.st::after { content: '★'; position: absolute; top: -6px; right: -5px; font-size: 10px; line-height: 1; color: #facc15; text-shadow: 0 1px 2px #000; }
@@ -574,7 +581,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.3</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.4</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -744,7 +751,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.3';
+    const GAME_VERSION = '10.4';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -900,7 +907,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const FUSION = PERSONAJES && T('FUSION', true), FUSION_N = 3;
     const ESTRELLA_VIDA = T('ESTRELLA_VIDA', 1.7), ESTRELLA_DANO = T('ESTRELLA_DANO', 2), ESTRELLA_ESCALA = T('ESTRELLA_ESCALA', 1.3);
     const FUSION_IA = T('FUSION_IA', 1.4);   // cuánto prefiere la IA la carta que le completa un trío
-    const ESTRELLA_CURA = T('ESTRELLA_CURA', false);   // true: al fundirse, el ★ sale con la vida llena (false: con la misma fracción)
+    const ESTRELLA_CURA = T('ESTRELLA_CURA', false);
+    // v10.4: MODELOS QUE SE DISTINGUEN. Cada personaje con su color (el del equipo va en hombros, peto, barra de vida y un aro a los
+    // pies), cabeza grande con lo que lo distingue arriba y delante, tamaño según su papel, detalles que brillan, contorno oscuro,
+    // icono junto a la barra (tu equipo; todos con la cámara cerca) y su forma de andar. Solo se ve: la partida es la misma.
+    // MODELOS_104 false = la v10.3.
+    const MODELOS = PERSONAJES && T('MODELOS_104', true);
+    const PJ_AURA = MODELOS && T('PJ_AURA', true), PJ_BRILLOS = MODELOS && T('PJ_BRILLOS', true), PJ_CONTORNO = MODELOS && T('PJ_CONTORNO', true);
+    const PJ_ICONOS = MODELOS && T('PJ_ICONOS', true), PJ_ICONO_ZOOM = T('PJ_ICONO_ZOOM', 0.7), PJ_ANDARES = MODELOS && T('PJ_ANDARES', true);
+    const PJ_BORDE = T('PJ_BORDE', 0.045), PJ_TALLA = MODELOS ? T('PJ_TALLA', { mazo: 1.15, muralla: 1.15, zas: 0.86 }) : {};
+    const pjTalla = ch => (ch && PJ_TALLA[ch]) || 1;   // true: al fundirse, el ★ sale con la vida llena (false: con la misma fracción)
     // v10.2: equilibrio de ultis con el simulador (EQUILIBRIO_102 false = valores de la v10.1)
     const B102 = T('EQUILIBRIO_102', true);
     const MURO_ESCUDO = T('MURO_ESCUDO', B102 ? 0.35 : 0), MURO_ESCUDO_SEG = T('MURO_ESCUDO_SEG', 3);   // el Muro protege a tu escuadrón
@@ -1027,6 +1043,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (DESERTORES) parts.push(`Si matas a una unidad de un equipo con ${DESERTOR_DIF > 1 ? DESERTOR_DIF + ' o más unidades más' : 'más unidades'} que tú, se pasa a tu bando.`);
       if (T('COFRES', true)) parts.push('Cofres: en edificios, entre los escombros de los derrumbes, en el botín de un equipo eliminado y cayendo del cielo (mira el minimapa). Azul = raro (dura más y el arma sale a nivel II); cada minuto cae uno dorado legendario (arma a nivel III, vida y escudo). 7 armas: si repites arma, sube de nivel.');
       if (WIPE_RESPAWN_TIME > 0) parts.push(`Si caen todas tus unidades te reagrupas en ${WIPE_RESPAWN_TIME} s.`);
+      if (MODELOS && PJ_AURA) parts.push('Cada personaje tiene su color; el de su equipo lo lleva en los hombros, el peto, la barra de vida y el aro de los pies.');
       if (ESCONDE) parts.push(`Esconderse no sale gratis: si pasas unos ${ESCONDE_CALMA + ESCONDE_SEG} s sin pelear ni coger gemas (menos en la muerte súbita), te localizan: aro rojo en el minimapa y los rivales que te superan van a por ti.`);
       if (SUDDEN_DEATH_AT > 0) parts.push(`En el último ${Math.floor(SUDDEN_DEATH_AT / 60)}:${String(SUDDEN_DEATH_AT % 60).padStart(2, '0')} (muerte súbita) no hay refuerzos: quien cae, queda fuera.`);
       document.getElementById('rule-hint').textContent = parts.join(' ');
@@ -3901,8 +3918,131 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         m.put(-1, 1, 5, 9, -2, -2, 'O'); m.put(-1, 1, 6, 6, -2, -2, 'K'); m.put(-1, 1, 8, 8, -2, -2, 'K'); m.put(0, 0, 10, 10, -2, -2, 'A'); S.voltio = m; }   // bobina
       return S;
     })();
+
+    // v10.4: los cuerpos nuevos. Cabeza grande (7×5×4) sobre un cuerpo corto: lo que distingue a cada uno va arriba y delante, que
+    // es lo que ve la cámara. Letras: T/D/L = equipo; a b c d e = colores del personaje; s = piel; 1 2 3 = brillan (fijo, llama que
+    // titila, pulso). Las demás, las de siempre (B botas, K negro, Y hebilla, E ojos, W blanco, M metal, N madera, C cristal, V visor).
+    const PJ_SHAPES_104 = (() => {
+      const S = {};
+      const mk = () => { const m = new Map();
+        m.put = (x0, x1, y0, y1, z0, z1, c) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) m.set(x + ',' + y + ',' + z, c); };
+        m.dot = (x, y, z, c) => m.set(x + ',' + y + ',' + z, c);
+        m.cut = (x, y, z) => m.delete(x + ',' + y + ',' + z);
+        m.corners = (y, x0, x1, z0, z1) => { for (const x of [x0, x1]) for (const z of [z0, z1]) m.cut(x, y, z); };
+        return m; };
+      // botas (y0), piernas (1-2), cinturón (3), cuerpo (4-6) con el peto del equipo delante, hombreras (6), brazos al frente (5), cabeza (7-11)
+      const base = (m, o = {}) => {
+        const hw = o.hw ?? 2, hh = o.hh ?? 3, legs = o.legs || [[-2, -1], [1, 2]];
+        for (const [x0, x1] of legs) { m.put(x0, x1, 0, 0, -1, 1, 'B'); m.put(x0, x1, 1, 2, -1, 0, o.leg || 'b'); }
+        m.put(-hw, hw, 3, 3, -1, 1, o.belt || 'K'); if (!o.belt) m.dot(0, 3, 1, 'Y');
+        m.put(-hw, hw, 4, 6, -1, 1, o.torso || 'a');
+        if (o.peto !== false) m.put(-hw + 1, hw - 1, 4, 6, 1, 1, 'T');
+        const ax = hw + 1;
+        for (const x of [-ax, ax]) { m.put(x, x, 6, 6, -1, 1, o.sh || 'T'); m.put(x, x, 5, 5, 0, 1, o.arm || 'a'); m.dot(x, 5, 2, o.hand || 's'); }
+        m.put(-hh, hh, 7, 11, -2, 1, 's');
+        if (o.eyes !== false) { m.put(-1, -1, 8, 9, 1, 1, 'E'); m.put(1, 1, 8, 9, 1, 1, 'E'); }
+      };
+      { const m = mk(); base(m);                                                                                // Recluta: casco redondo
+        m.put(-3, 3, 11, 11, -2, 2, 'c'); m.cut(-3, 11, 2); m.cut(3, 11, 2);
+        for (const x of [-3, 3]) m.put(x, x, 9, 10, -2, 1, 'c'); m.put(-3, 3, 9, 10, -2, -2, 'c');
+        m.put(-2, 2, 12, 12, -2, 1, 'c'); m.corners(12, -2, 2, -2, 1); m.put(-1, 1, 13, 13, -1, 0, 'c');
+        m.put(-2, 2, 11, 11, 2, 2, 'b');
+        m.put(-1, 1, 4, 6, -2, -2, 'b'); S.recluta = m; }
+      { const m = mk(); base(m, { hw: 1, hh: 2, legs: [[-1, -1], [1, 1]], peto: false });                      // Zas: flaco, pelo de punta y bufanda al viento
+        m.dot(0, 4, 1, 'W'); m.dot(0, 5, 1, 'W');
+        m.put(-1, 1, 6, 6, -1, 1, 'T'); m.dot(0, 6, -2, 'T'); m.dot(0, 7, -3, 'T'); m.dot(1, 7, -4, 'T'); m.dot(1, 8, -5, 'T'); m.dot(0, 7, -4, 'D');
+        m.put(-2, 2, 11, 11, -2, 1, 'd'); m.put(-2, 2, 8, 10, -2, -2, 'd'); for (const x of [-2, 2]) m.put(x, x, 10, 10, -1, 1, 'd'); m.put(-2, 0, 10, 10, 1, 1, 'd');
+        for (const x of [-2, 0, 2]) { m.dot(x, 12, -1 + (x === 0 ? 1 : 0), 'd'); m.dot(x, 13, -2 + (x === 0 ? 1 : 0), 'd'); m.dot(x, 14, -3 + (x === 0 ? 1 : 0), 'c'); }
+        m.dot(0, 15, -3, 'c'); m.dot(-1, 12, -2, 'd'); m.dot(1, 12, -2, 'd'); m.dot(-1, 13, -3, 'c'); m.dot(1, 13, -3, 'c');
+        S.zas = m; }
+      { const m = mk(); base(m, { peto: false, arm: 'b' });                                                       // Urraca: rayas, antifaz, sombrero de ala ancha y saco
+        m.put(-2, 2, 5, 5, -1, 1, 'b'); m.put(-1, 1, 6, 6, 1, 1, 'T');
+        m.put(-3, 3, 8, 9, 1, 1, 'b'); for (const x of [-3, 3]) m.put(x, x, 8, 9, -1, 0, 'b'); m.put(-1, -1, 8, 9, 1, 1, 'W'); m.put(1, 1, 8, 9, 1, 1, 'W');
+        m.put(-3, 3, 11, 11, -2, 1, 'b'); m.put(-3, 3, 8, 10, -2, -2, 'b');
+        m.put(-4, 4, 12, 12, -3, 2, 'b'); m.corners(12, -4, 4, -3, 2);
+        m.put(-2, 2, 13, 14, -2, 1, 'b'); m.put(-2, 2, 13, 13, -2, 1, 'c'); m.dot(0, 13, 2, '3'); m.dot(0, 14, 2, '3');
+        m.put(-2, 2, 3, 8, -4, -3, 'd'); m.corners(8, -2, 2, -4, -4); m.corners(3, -2, 2, -4, -4); m.put(-1, 1, 9, 9, -3, -3, 'e'); m.dot(0, 10, -3, 'e'); m.dot(1, 9, -4, '3');
+        S.urraca = m; }
+      { const m = mk(); base(m, { hw: 3, legs: [[-3, -1], [1, 3]], arm: 's' });                                  // Mazo: ancho, barba y casco de obra
+        m.put(-3, 3, 7, 8, 1, 1, 'e'); m.put(-2, 2, 7, 7, 2, 2, 'e'); for (const x of [-3, 3]) m.put(x, x, 7, 9, -1, 0, 'e');
+        m.put(-2, -1, 10, 10, 1, 1, 'e'); m.put(1, 2, 10, 10, 1, 1, 'e');
+        m.put(-4, 4, 11, 11, -3, 2, 'd'); m.corners(11, -4, 4, -3, 2);
+        m.put(-3, 3, 12, 12, -2, 1, 'd'); m.corners(12, -3, 3, -2, 1); m.put(-2, 2, 13, 13, -2, 1, 'd'); m.put(0, 0, 14, 14, -2, 1, 'd');
+        S.mazo = m; }
+      { const m = mk(); base(m);                                                                                // Vigía: capucha en punta, lente que brilla y capa
+        m.put(-3, 3, 7, 11, -2, 1, 'a'); m.put(-2, 2, 7, 9, 1, 1, 's'); m.dot(-1, 8, 1, 'E'); m.dot(1, 8, 1, 'K'); m.dot(1, 8, 2, '1'); m.dot(2, 8, 2, 'K');
+        m.put(-2, 2, 12, 12, -2, 0, 'a'); m.put(-1, 1, 13, 13, -2, -1, 'a'); m.dot(0, 14, -2, 'a'); m.dot(0, 14, -3, 'a'); m.dot(0, 15, -3, 'b');
+        m.put(-2, 2, 2, 8, -2, -2, 'a'); m.put(-2, 2, 2, 5, -3, -3, 'b');
+        for (const [x, y, z] of [[-4, 10, 0], [4, 9, -1], [-3, 12, -1], [3, 12, 0], [2, 13, -1], [-2, 13, -2], [-1, 14, -2], [1, 12, 1], [-4, 6, -1], [4, 7, 0], [-3, 9, 1], [0, 13, 0]]) m.dot(x, y, z, 'c');
+        S.vigia = m; }
+      { const m = mk(); base(m, { eyes: false });                                                               // Muralla: yelmo con ojos que brillan, penacho y escudo de torre
+        for (const x of [-3, 3]) m.put(x, x, 5, 6, -1, 1, 'T');
+        m.put(-3, 3, 7, 11, -2, 1, 'a'); m.put(-2, 2, 8, 8, 1, 1, 'V'); m.dot(-1, 8, 1, '1'); m.dot(1, 8, 1, '1'); m.put(-3, 3, 10, 10, 1, 1, 'c');
+        m.put(-2, 2, 12, 12, -2, 1, 'c');
+        m.put(0, 0, 13, 13, -2, 1, 'T'); m.put(0, 0, 14, 14, -3, 0, 'T'); m.dot(0, 13, -3, 'T'); m.dot(0, 12, -4, 'D'); m.dot(0, 15, -2, 'L');
+        m.put(-3, 3, 1, 11, 3, 3, 'b'); m.put(-2, 2, 2, 10, 3, 3, 'a'); m.put(0, 0, 3, 9, 3, 3, 'T'); m.put(-2, 2, 7, 7, 3, 3, 'T');
+        S.muralla = m; }
+      { const m = mk(); base(m);                                                                                // Chispa: casco-bomba con la mecha encendida y cartuchos
+        for (const x of [-2, 2]) { m.put(x, x, 3, 5, 1, 1, 'd'); m.dot(x, 6, 1, 'W'); }
+        m.put(-3, 3, 10, 11, -2, 1, 'b'); m.corners(11, -3, 3, -2, 1); m.put(-3, 3, 8, 9, -2, -2, 'b'); for (const x of [-3, 3]) m.put(x, x, 8, 9, -1, 0, 'b');
+        m.put(-2, 2, 12, 12, -2, 1, 'b'); m.corners(12, -2, 2, -2, 1); m.put(-1, 1, 13, 13, -1, 0, 'b');
+        m.put(-2, -1, 10, 10, 1, 1, 'C'); m.put(1, 2, 10, 10, 1, 1, 'C'); m.dot(-1, 12, 0, 'c'); m.dot(-2, 11, 0, 'c'); m.dot(-2, 12, -1, 'c');
+        m.put(-1, 1, 13, 13, -1, 0, 'M'); m.dot(0, 14, -1, 'N'); m.dot(1, 15, -1, 'N'); m.dot(1, 16, -1, '2'); m.dot(2, 16, -1, '2'); m.dot(1, 17, -1, '2'); m.dot(2, 15, -1, '2');
+        S.chispa = m; }
+      { const m = mk(); base(m, { belt: 'T', peto: false, leg: 'c' });                                            // Botica: bata blanca, gafas y gorro con la cruz que brilla
+        m.put(-2, 2, 2, 2, -1, 1, 'a');
+        m.put(0, 0, 4, 6, 1, 1, '1'); m.put(-1, 1, 5, 5, 1, 1, '1');
+        m.dot(-1, 9, 1, 'C'); m.dot(1, 9, 1, 'C'); m.dot(0, 9, 1, 'K'); m.dot(-1, 8, 1, 'E'); m.dot(1, 8, 1, 'E');
+        m.put(-3, 3, 8, 11, -2, -2, 'd'); m.put(-3, 3, 11, 11, -2, 1, 'd'); for (const x of [-3, 3]) m.put(x, x, 9, 10, -1, 0, 'd'); m.put(-1, 1, 9, 10, -3, -3, 'd');
+        m.put(-2, 2, 12, 13, -2, 1, 'a'); m.put(0, 0, 13, 13, -2, 1, '1'); m.put(-2, 2, 13, 13, -1, -1, '1'); m.put(-2, 2, 12, 12, 2, 2, 'a');
+        S.botica = m; }
+      { const m = mk(); base(m, { eyes: false });                                                               // Brasa: traje ignífugo, capucha con gafas que arden y dos bombonas
+        m.put(-3, 3, 7, 12, -2, 1, 'a'); m.corners(12, -3, 3, -2, 1); m.put(-2, 2, 13, 13, -1, 0, 'a');
+        m.put(-2, 2, 8, 9, 1, 1, 'c'); m.put(-2, -1, 8, 9, 1, 1, '2'); m.put(1, 2, 8, 9, 1, 1, '2');
+        m.put(-1, 1, 7, 7, 2, 2, 'M'); m.dot(0, 6, 2, 'M');
+        for (const x0 of [-2, 1]) { m.put(x0, x0 + 1, 3, 14, -4, -3, 'd'); m.put(x0, x0 + 1, 15, 15, -4, -3, 'M'); m.dot(x0, 15, -3, 'K'); }
+        m.put(-2, 2, 9, 9, -3, -3, 'K');
+        S.brasa = m; }
+      { const m = mk(); base(m);                                                                                // Voltio: casco con antena (la bola late), gafas y bobina a la espalda
+        m.put(-3, 3, 10, 11, -2, 1, 'b'); for (const x of [-3, 3]) m.put(x, x, 8, 9, -2, 0, 'b'); m.put(-3, 3, 8, 9, -2, -2, 'b'); m.put(-2, 2, 12, 12, -1, 0, 'b');
+        m.put(-2, 2, 9, 9, 1, 1, 'K'); m.dot(-1, 9, 1, 'c'); m.dot(1, 9, 1, 'c');
+        m.dot(-4, 10, 0, 'M'); m.dot(4, 10, 0, 'M');
+        m.put(0, 0, 13, 16, -1, -1, 'M'); m.put(-1, 1, 17, 17, -1, -1, '3'); m.put(0, 0, 17, 17, -2, 0, '3'); m.dot(0, 18, -1, '3');
+        m.put(-1, 1, 4, 9, -3, -3, 'e'); m.put(-1, 1, 5, 5, -3, -3, '3'); m.put(-1, 1, 7, 7, -3, -3, '3'); m.put(-1, 1, 9, 9, -3, -3, '3'); m.dot(0, 10, -3, 'M');
+        m.put(0, 0, 4, 6, 1, 1, '3'); m.dot(-1, 6, 1, '3'); m.dot(1, 4, 1, '3');
+        S.voltio = m; }
+      return S;
+    })();
+    // v10.4: el color de cada personaje (a = principal, b = oscuro, c = claro, d y e = lo suyo, s = piel, 1 2 3 = lo que brilla)
+    const PJ_COL = {
+      recluta: { a: 0x5f7030, b: 0x3a4520, c: 0x84974a, s: 0xe0ac7e },
+      zas:     { a: 0x7c3aed, b: 0x4c1d95, c: 0xfbcfe8, d: 0xec4899, s: 0xf1c59b },
+      urraca:  { a: 0xf1f5f9, b: 0x18181b, c: 0x71717a, d: 0xc9a26b, e: 0x8a6a3f, s: 0xc68a5a, 3: 0x4ade80 },
+      mazo:    { a: 0x7c4a2a, b: 0x4a2c17, c: 0xa16a3a, d: 0xfacc15, e: 0xc2410c, s: 0xf1c59b },
+      vigia:   { a: 0x2c4a30, b: 0x1a2e1d, c: 0x6b8f3e, s: 0x9a6b4a, 1: 0x67e8f9 },
+      muralla: { a: 0xb4c0cf, b: 0x64748b, c: 0xdbe3ec, s: 0xf1c59b, 1: 0x7dd3fc },
+      chispa:  { a: 0x6b625a, b: 0x1c1917, c: 0xa8a29e, d: 0xdc2626, s: 0xe0ac7e, 2: 0xfbbf24 },
+      botica:  { a: 0xf8fafc, b: 0xcbd5e1, c: 0x94a3b8, d: 0x3b2314, s: 0x8d5a3b, 1: 0x4ade80 },
+      brasa:   { a: 0xd1bc8a, b: 0x8a7a55, c: 0x292524, d: 0xb91c1c, s: 0xf1c59b, 2: 0xfb923c },
+      voltio:  { a: 0x0e7490, b: 0x164e63, c: 0x67e8f9, e: 0xb45309, s: 0xc68a5a, 3: 0xa5f3fc }
+    };
+    const PJ_GLOW = { 1: 1, 2: 2, 3: 3 };
+    // v10.4: forma de andar: f = ritmo, b = bote, s = balanceo, l = inclinación hacia delante, p = forma del bote, i = gesto parado
+    const PJ_ANDAR_STD = { f: 1, b: 0.08, s: 0.12, l: 0.06 };
+    const PJ_ANDAR = {
+      recluta: PJ_ANDAR_STD,
+      zas:     { f: 1.35, b: 0.17, s: 0.05, l: 0.3, p: 0.6, i: 'bota' },
+      urraca:  { f: 1.2, b: 0.05, s: 0.1, l: 0.22, i: 'mira' },
+      mazo:    { f: 0.72, b: 0.05, s: 0.22, l: 0.05, i: 'mece' },
+      vigia:   { f: 0.9, b: 0.035, s: 0.05, l: 0.14, i: 'mira' },
+      muralla: { f: 0.66, b: 0.03, s: 0.09, l: -0.05 },
+      chispa:  { f: 1.15, b: 0.11, s: 0.16, l: 0.1, i: 'nervio' },
+      botica:  { f: 1, b: 0.1, s: 0.07, l: 0.03 },
+      brasa:   { f: 0.85, b: 0.06, s: 0.15, l: 0.12 },
+      voltio:  { f: 1.1, b: 0.07, s: 0.1, l: 0.07, i: 'zumba' }
+    };
     const pjVoxCache = {};
-    const pjVoxOf = ch => !ch || !PJ_SHAPES[ch] ? UNIT_VOX : (pjVoxCache[ch] || (pjVoxCache[ch] = [...PJ_SHAPES[ch]].map(([k, c]) => { const [x, y, z] = k.split(',').map(Number); return [x * UV, UNIT_FOOT + (y + 0.5) * UV, z * UV, c, x, y, z]; })));
+    const pjVoxOf = ch => !ch || !PJ_SHAPES[ch] ? UNIT_VOX : (pjVoxCache[ch] || (pjVoxCache[ch] = [...(MODELOS ? PJ_SHAPES_104 : PJ_SHAPES)[ch]].map(([k, c]) => { const [x, y, z] = k.split(',').map(Number), vs = UV * pjTalla(ch); return [x * vs, UNIT_FOOT + (y + 0.5) * vs, z * vs, c, x, y, z]; })));   // v10.4: el cuerpo nuevo, a su tamaño
     const unitPals = {};
     function unitPalFor(key) {
       if (unitPals[key]) return unitPals[key];
@@ -3912,34 +4052,77 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (key === 'merc') { pal.D = new THREE.Color(0xb45309); pal.P = new THREE.Color(0x92400e); }
       return unitPals[key] = pal;
     }
+    // v10.4: paleta de 'equipo|personaje': los colores del personaje encima de los del equipo; el mercenario, dorado
+    const unitPalsPj = {};
+    function unitPalPj(key) {
+      if (unitPalsPj[key]) return unitPalsPj[key];
+      const [tk, ch] = key.split('|'), base = unitPalFor(tk), C = MODELOS && ch && PJ_COL[ch];
+      if (!C) return unitPalsPj[key] = base;
+      const pal = Object.assign({}, base);
+      for (const k in C) pal[k] = new THREE.Color(C[k]);
+      if (!pal.s) pal.s = base.S.clone();
+      if (tk === 'merc') { pal.a = new THREE.Color(0xfacc15); pal.b = new THREE.Color(0xb45309); }
+      return unitPalsPj[key] = pal;
+    }
     const voxJit = (x, y, z) => 0.93 + 0.12 * ((((x + 7) * 73856093 ^ (y + 3) * 19349663 ^ (z + 5) * 83492791) >>> 0) % 1000) / 1000;   // cada vóxel, un pelín distinto
     // Caras: normal y dos ejes de la cara con u × v = normal (así quedan del derecho)
     const VOX_FACES = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
                        [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
-    function unitVoxGeo(shape, pal) {
-      const pos = [], nor = [], col = [], h = UV / 2, c = new THREE.Color();
+    function unitVoxGeo(shape, pal, vs = UV, glow = null, edge = 0) {   // v10.4: vs = tamaño del vóxel; glow = letras que brillan; edge = contorno
+      const pos = [], nor = [], col = [], gl = [], h = vs / 2, he = h + edge, c = new THREE.Color();
       for (const [key, ch] of shape) {
-        const [x, y, z] = key.split(',').map(Number), cx = x * UV, cy = UNIT_FOOT + (y + 0.5) * UV, cz = z * UV;
+        const [x, y, z] = key.split(',').map(Number), cx = x * vs, cy = UNIT_FOOT + (y + 0.5) * vs, cz = z * vs;
         c.copy(pal[ch]).multiplyScalar(voxJit(x, y, z));
+        const g = glow && glow[ch] || 0;
         for (const [n, u, v] of VOX_FACES) {
           if (shape.has((x + n[0]) + ',' + (y + n[1]) + ',' + (z + n[2]))) continue;
           const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + (n[0] + a * u[0] + b * v[0]) * h, cy + (n[1] + a * u[1] + b * v[1]) * h, cz + (n[2] + a * u[2] + b * v[2]) * h]);
-          for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...q[k]); nor.push(...n); col.push(c.r, c.g, c.b); }
+          for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...q[k]); nor.push(...n); col.push(c.r, c.g, c.b); gl.push(g); }
+          if (edge > 0 && n[1] !== -1) {   // contorno: la misma cara, un pelín hacia fuera, más grande y del revés: solo asoma por los bordes (las de abajo no: taparían los ojos bajo las alas)
+            const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + (n[0] + a * u[0] + b * v[0]) * he, cy + (n[1] + a * u[1] + b * v[1]) * he, cz + (n[2] + a * u[2] + b * v[2]) * he]);
+            for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(...e[k]); nor.push(-n[0], -n[1], -n[2]); col.push(0, 0, 0); gl.push(-1); }
+          }
         }
       }
       const G = new THREE.BufferGeometry();
       G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      G.setAttribute('aGlow', new THREE.Float32BufferAttribute(gl, 1));
       G.computeBoundingSphere();
       return G;
     }
     const unitGeos = {};
-    const unitGeoFor = key => unitGeos[key] || (unitGeos[key] = unitVoxGeo((PERSONAJES && PJ_SHAPES[key.split('|')[1]]) || UNIT_SHAPE, unitPalFor(key.split('|')[0])));   // v10.0: 'equipo|personaje'
+    const unitGeoFor = key => unitGeos[key] || (unitGeos[key] = MODELOS && PJ_SHAPES_104[key.split('|')[1]]
+      ? unitVoxGeo(PJ_SHAPES_104[key.split('|')[1]], unitPalPj(key), UV * pjTalla(key.split('|')[1]), PJ_BRILLOS ? PJ_GLOW : null, PJ_CONTORNO ? PJ_BORDE : 0)   // v10.4
+      : unitVoxGeo((PERSONAJES && PJ_SHAPES[key.split('|')[1]]) || UNIT_SHAPE, unitPalFor(key.split('|')[0])));   // v10.0: 'equipo|personaje'
     const geoKey = u => (u.merc ? 'merc' : u.team) + (PERSONAJES && u.ch ? '|' + u.ch : '');
-    const unitMatFor = merc => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: merc ? 0.3 : 0.55, metalness: merc ? 0.45 : 0.08 });
+    // v10.4: lo que brilla (aGlow 1 fijo, 2 llama, 3 pulso) no depende de la luz; el contorno (aGlow -1) es de un color fijo: oscuro o dorado en el ★
+    const GLOW_T = { value: 0 }, PJ_BORDE_COL = 0x0a0f1a, PJ_BORDE_ESTRELLA = 0xfacc15;
+    function pjGlowPatch(sh, m) {
+      sh.uniforms.uOut = m.userData.uOut; sh.uniforms.uPh = m.userData.uPh; sh.uniforms.uT = GLOW_T;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;\nuniform vec3 uOut;\nuniform float uPh;\nuniform float uT;')
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+          if (vGlow < -0.5) gl_FragColor.rgb = uOut;
+          else if (vGlow > 0.5) {
+            float k = vGlow < 1.5 ? 1.15 : vGlow < 2.5 ? 0.8 + 0.55 * fract(sin(floor(uT * 13.0 + uPh * 3.0) * 12.9898) * 43758.5453) : 0.75 + 0.6 * (0.5 + 0.5 * sin(uT * 5.0 + uPh));
+            gl_FragColor.rgb = max(gl_FragColor.rgb, vColor * k);
+          }`);
+    }
+    const unitMatFor = merc => {
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: merc ? 0.3 : 0.55, metalness: merc ? 0.45 : 0.08 });
+      if (MODELOS) { m.userData.uOut = { value: new THREE.Color(PJ_BORDE_COL) }; m.userData.uPh = { value: Math.random() * 6.283 }; m.onBeforeCompile = sh => pjGlowPatch(sh, m); m.customProgramCacheKey = () => 'pj104'; }
+      return m;
+    };
     const blobMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.62, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }), 48);
     blobMesh.count = 0; blobMesh.frustumCulled = false; blobMesh.renderOrder = 1;
     if (!SIM) scene.add(blobMesh);
     const blobDummy = new THREE.Object3D(); blobDummy.rotation.x = -Math.PI / 2;
+    // v10.4: aro del color del equipo a los pies de cada unidad
+    const ringMesh = PJ_AURA ? new THREE.InstancedMesh(new THREE.RingGeometry(0.42, 0.62, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), 64) : null;
+    if (ringMesh) { ringMesh.count = 0; ringMesh.frustumCulled = false; ringMesh.renderOrder = 2; ringMesh.setColorAt(0, new THREE.Color(0xffffff)); if (!SIM) scene.add(ringMesh); }
+    const ringCol = new THREE.Color();
+    const pjK = u => pjTalla(u.ch) * (u.star ? ESTRELLA_ESCALA : 1);   // v10.4: lo grande que se ve
     // Marca dorada que flota sobre el equipo que va en cabeza
     const crownMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.5 }));
     crownMesh.scale.set(1, 1.5, 1); crownMesh.visible = false;
@@ -3954,6 +4137,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Piezas de cada arma: [ancho, alto, largo, x, y, z, color]; z hacia delante; 'a' = color del arma (sin luz: siempre vivo).
     // hold: dónde la lleva respecto al centro de la unidad (a la derecha; la bazuca, al hombro); tip: la boca, desde hold.
     const GUN_SCALE = PERSONAJES ? 1.58 : 1.35, GUN_MAX = 96, GUN_LV = [1, 1.1, 1.22];
+    const GUN_DY = MODELOS ? -0.17 : 0;   // v10.4: las manos van más bajas (cuerpo corto, cabeza grande)
     const GUN_PARTS = {
       normal: { hold: [0.32, -0.02, 0.2], tip: 0.52, parts: [
         [0.12, 0.14, 0.5, 0, 0, 0.1, 0x374151], [0.09, 0.18, 0.1, 0, -0.12, -0.04, 0x1f2937], [0.06, 0.06, 0.16, 0, 0.02, 0.43, 0x111827],
@@ -4050,10 +4234,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Al disparar: apunta al blanco de golpe, guarda dónde está la boca y echa el fogonazo
     function gunShot(u, team, tx, tz) {
       if (SIM || !u.mesh) return;
-      const A = gunAimOf(u), H = gunHeldU(team, u, gunHeld(team)), kind = H.kind, G = GUN_PARTS[kind], s = GUN_SCALE * GUN_LV[H.lv - 1];
+      const tl = MODELOS ? pjTalla(u.ch) : 1, A = gunAimOf(u), H = gunHeldU(team, u, gunHeld(team)), kind = H.kind, G = GUN_PARTS[kind], s = GUN_SCALE * GUN_LV[H.lv - 1] * (MODELOS ? tl : 1);
       A.to = A.yaw = Math.atan2(tx - u.x, tz - u.z); A.shot = performance.now();
       const cy = Math.cos(A.yaw), sy = Math.sin(A.yaw), P = u.mesh.position, hx = G.hold[0] * s, hz = (G.hold[2] + G.tip) * s;
-      A.tip = { x: P.x + hx * cy + hz * sy, y: P.y + G.hold[1] * s, z: P.z - hx * sy + hz * cy };
+      A.tip = { x: P.x + hx * cy + hz * sy, y: P.y + G.hold[1] * s + GUN_DY * tl, z: P.z - hx * sy + hz * cy };
       const col = kind === 'normal' ? 0xfde68a : gunAccent(team, kind);
       for (let k = 0; k < 2; k++) pushSpark({ x: A.tip.x, y: A.tip.y, z: A.tip.z, rx: 0, ry: 0, vx: sy * (1 + k * 2), vy: 0.3, vz: cy * (1 + k * 2), grav: 0, life: 0.07, maxLife: 0.07, color: k ? 0xffffff : col });
     }
@@ -4074,7 +4258,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         for (const u of t.units) {
           if (!u.mesh || !u.mesh.visible || !u.alive || u.dying) continue;
           const H = gunHeldU(t, u, H0), kind = H.kind, G = GUN_PARTS[kind], lv = H.lv, M = gunMeshes[kind];   // v10.0: por unidad
-          const acc = gunAccent(t, kind), s0 = GUN_SCALE * GUN_LV[lv - 1];
+          const acc = gunAccent(t, kind), tl = MODELOS ? pjTalla(u.ch) : 1, s0 = GUN_SCALE * GUN_LV[lv - 1] * tl;   // v10.4: a su tamaño
           const A = gunAimOf(u);
           // hacia dónde: al blanco si acaba de disparar; si no, hacia donde anda
           const mvx = u.x - A.lx, mvz = u.z - A.lz; A.lx = u.x; A.lz = u.z;
@@ -4084,14 +4268,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           let d = want - A.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); A.yaw += d * Math.min(1, dt * 12);
           // v8.8: el cuerpo mira a donde apunta y, si anda, va a saltitos balanceándose
           const sp = dt > 0 ? Math.sqrt(mvx * mvx + mvz * mvz) / dt : 0, walk = sp > 0.6 ? 1 : 0;
-          A.ph = (A.ph || 0) + dt * (9 + Math.min(sp, 6) * 1.5) * walk;
+          const MV = PJ_ANDARES && u.ch ? (PJ_ANDAR[u.ch] || PJ_ANDAR_STD) : null;   // v10.4: cada uno anda a su manera
+          A.ph = (A.ph || 0) + dt * (9 + Math.min(sp, 6) * 1.5) * walk * (MV ? MV.f : 1);
           A.w = (A.w || 0) + (walk - (A.w || 0)) * Math.min(1, dt * 10);
-          u.mesh.rotation.set(0, A.yaw, Math.sin(A.ph) * 0.13 * A.w);
-          u.mesh.position.y = 0.35 + groundAt(u.x, u.z) + Math.abs(Math.sin(A.ph)) * 0.08 * A.w;
+          if (MV) {
+            const s1 = Math.sin(A.ph), idle = 1 - A.w, tt = now * 0.001 + (A.seed || (A.seed = 1 + Math.random() * 100));
+            let dy = Math.pow(Math.abs(s1), MV.p || 1) * MV.b * A.w + idle * 0.014 * Math.sin(tt * 2.4), roll = s1 * MV.s * A.w, yo = 0;
+            if (MV.i === 'mira') yo = idle * 0.4 * Math.sin(tt * 0.8) * Math.max(0, Math.sin(tt * 0.31));                 // mira a los lados
+            else if (MV.i === 'zumba') roll += idle * (Math.sin(tt * 0.9) > 0.6 ? 0.035 * Math.sin(tt * 53) : 0);       // chisporrotea
+            else if (MV.i === 'bota') dy += idle * 0.06 * Math.max(0, Math.sin(tt * 6.5));                             // no para quieto
+            else if (MV.i === 'mece') roll += idle * 0.05 * Math.sin(tt * 1.5);                                         // se balancea
+            else if (MV.i === 'nervio') yo = idle * (Math.sin(tt * 1.7) > 0.85 ? 0.25 * Math.sin(tt * 21) : 0);         // mira nervioso
+            if (u.mesh.rotation.order !== 'YXZ') u.mesh.rotation.order = 'YXZ';
+            u.mesh.rotation.set(MV.l * A.w, A.yaw + yo, roll);
+            u.mesh.position.y = 0.35 + groundAt(u.x, u.z) + dy + 0.85 * (u.mesh.scale.y - 1);   // con los pies en el suelo, también el ★
+          } else {
+            u.mesh.rotation.set(0, A.yaw, Math.sin(A.ph) * 0.13 * A.w);
+            u.mesh.position.y = 0.35 + groundAt(u.x, u.z) + Math.abs(Math.sin(A.ph)) * 0.08 * A.w;
+          }
           if (n[kind] >= GUN_MAX) continue;
           const kick = Math.max(0, 1 - (now - A.shot) / 120);
           const P = u.mesh.position, cy = Math.cos(A.yaw), sy = Math.sin(A.yaw);
-          const hx = G.hold[0] * s0, hy = G.hold[1] * s0, hz = G.hold[2] * s0 - kick * 0.12;
+          const hx = G.hold[0] * s0, hy = G.hold[1] * s0 + GUN_DY * tl, hz = G.hold[2] * s0 - kick * 0.12;
           gunDummy.position.set(P.x + hx * cy + hz * sy, P.y + hy, P.z - hx * sy + hz * cy);
           const sw = (now - A.shot) / 280;   // v10.0: el Mazo da martillazos (arriba, abajo y vuelta)
           gunDummy.rotation.set(kind !== 'mazo' ? -kick * 0.28 : sw >= 1 || sw < 0 ? -0.9 : sw < 0.3 ? -0.9 + 1.6 * sw / 0.3 : 0.7 - 1.6 * (sw - 0.3) / 0.7, A.yaw, 0);
@@ -4151,7 +4349,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       u.mesh.visible = false;
       let ax = 0, az = 0;
       if (att && att.id !== u.team) { const dx = u.x - att.x, dz = u.z - att.z, d = Math.hypot(dx, dz); if (d > 0.01) { ax = dx / d; az = dz / d; } }
-      const pow = PIEZA_FUERTE.has(cause) ? 1.6 : 1, pal = unitPalFor(u.merc ? 'merc' : u.team), keep = Math.min(1, (BAJA_FUERTE ? 1 : 0.6) * Q.sparks);
+      const pow = PIEZA_FUERTE.has(cause) ? 1.6 : 1, pal = MODELOS ? unitPalPj(geoKey(u)) : unitPalFor(u.merc ? 'merc' : u.team), keep = Math.min(1, (BAJA_FUERTE ? 1 : 0.6) * Q.sparks);
       const kv = BAJA_FUERTE ? 2.1 : 1, ku = BAJA_FUERTE ? 1.45 : 1, kw = BAJA_FUERTE ? 32 : 18;
       for (const [lx, ly, lz, ch] of pjVoxOf(PERSONAJES ? u.ch : null)) {
         if (pieces.length >= PIEZA_MAX) break;
@@ -4168,7 +4366,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (BAJA_FUERTE) bajaBoom(u, px, py, pz, pow, att);
       if (!own) return;
       // el arma sale despedida y cae
-      const H = gunHeldU(own, u, gunHeld(own)), G = GUN_PARTS[H.kind], s = GUN_SCALE * GUN_LV[H.lv - 1];
+      const H = gunHeldU(own, u, gunHeld(own)), G = GUN_PARTS[H.kind], s = GUN_SCALE * GUN_LV[H.lv - 1] * (MODELOS ? pjTalla(u.ch) : 1);
       const hx = G.hold[0] * s, hz = G.hold[2] * s;
       if (gunDrops.length >= GUN_DROP_MAX) gunDrops.shift();
       gunDrops.push({ kind: H.kind, s, acc: gunAccent(own, H.kind), rest: G.halfW * s,
@@ -4304,6 +4502,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         blobDummy.position.set(u.x, -0.47 + groundAt(u.x, u.z), u.z); blobDummy.updateMatrix(); blobMesh.setMatrixAt(n++, blobDummy.matrix);
       }
       blobMesh.count = n; blobMesh.instanceMatrix.needsUpdate = true;
+      if (!ringMesh) return;
+      let r = 0;
+      if (gameActive) for (const t of teams) for (const u of t.units) {
+        if (!u.alive || u.dying || r >= 64 || (u.mesh && !u.mesh.visible)) continue;
+        const k = pjK(u);
+        blobDummy.position.set(u.x, -0.46 + groundAt(u.x, u.z), u.z); blobDummy.scale.set(k, k, 1); blobDummy.updateMatrix(); ringMesh.setMatrixAt(r, blobDummy.matrix);
+        ringMesh.setColorAt(r++, ringCol.setHex(u.colorHex));
+      }
+      blobDummy.scale.set(1, 1, 1);
+      ringMesh.count = r; ringMesh.instanceMatrix.needsUpdate = true; if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
     }
     // v7.0: puestos de la formación (los 3 primeros, los de siempre)
     const UNIT_OFFSETS = [[0, 0], [-1.35, -0.95], [1.35, -0.95], [-1.35, 0.95], [1.35, 0.95], [0, 1.9], [0, -1.9]];
@@ -5786,8 +5994,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (pjRGun) { pjRGrp.remove(pjRGun); pjRGun = null; }
       const kind = CHARS[ch].gun, G = GUN_PARTS[kind];
       if (G && gunMeshes[kind]) {
-        const sg = GUN_SCALE; pjRGun = gunModel(kind, gunAccent({ id: key }, kind));
-        pjRGun.scale.setScalar(sg); pjRGun.position.set(G.hold[0] * sg, G.hold[1] * sg, G.hold[2] * sg); pjRGrp.add(pjRGun);
+        const tl = MODELOS ? pjTalla(ch) : 1, sg = GUN_SCALE * tl; pjRGun = gunModel(kind, gunAccent({ id: key }, kind));   // v10.4: a su tamaño y en sus manos
+        pjRGun.scale.setScalar(sg); pjRGun.position.set(G.hold[0] * sg, G.hold[1] * sg + GUN_DY * tl, G.hold[2] * sg); pjRGrp.add(pjRGun);
       }
       pjRGrp.rotation.y = yaw;
       if (!geo.boundingBox) geo.computeBoundingBox();
@@ -5798,6 +6006,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const dir = new THREE.Vector3(0.16, 0.3, 1).normalize();
       pjRCam.position.set(dir.x * dist, cy + dir.y * dist, dir.z * dist); pjRCam.lookAt(0, cy, 0);
       pjR.setSize(w, h, false); pjR.render(pjRScene, pjRCam);
+    }
+    // v10.4: la cabeza (con el gorro, el casco…) para el icono junto a la barra de vida
+    function pjHeadPic(ch) {
+      const k = 'cabeza|' + ch; if (pjPics[k] !== undefined) return pjPics[k];
+      if (SIM || !CHARS[ch]) return '';
+      try {
+        pjPose('blue', ch, 0.3, 64, 64);
+        if (pjRGun) pjRGun.visible = false;
+        const vs = UV * pjTalla(ch), cy = UNIT_FOOT + 10.8 * vs, dir = new THREE.Vector3(0.22, 0.55, 1).normalize(), dist = 6.6 * vs / Math.tan(THREE.MathUtils.degToRad(14));
+        pjRCam.aspect = 1; pjRCam.updateProjectionMatrix();
+        pjRCam.position.set(dir.x * dist, cy + dir.y * dist, dir.z * dist); pjRCam.lookAt(0, cy, 0);
+        pjR.render(pjRScene, pjRCam);
+        pjPics[k] = pjR.domElement.toDataURL('image/png');
+        if (pjRGun) pjRGun.visible = true;
+      } catch (e) { pjPics[k] = ''; }
+      return pjPics[k];
     }
     function pjPic(key, ch) {
       const k = key + '|' + ch; if (pjPics[k] !== undefined) return pjPics[k];
@@ -7107,8 +7331,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
+    // v10.4: icono del personaje junto a la barra: en tu equipo siempre; en los demás, con la cámara cerca
+    function pjIconTick(u, team) {
+      const want = u.ch && CHARS[u.ch] && (team === myTeam || camZoom <= PJ_ICONO_ZOOM) ? u.ch + '|' + u.colorHex : '';
+      if (u.hpEl._ic === want) return;
+      u.hpEl._ic = want;
+      let ic = u.hpEl._icEl;
+      if (!want) { if (ic) ic.style.display = 'none'; u.hpEl.classList.remove('ic'); return; }
+      if (!ic) { ic = u.hpEl._icEl = document.createElement('i'); ic.className = 'pj-ic'; u.hpEl.appendChild(ic); }
+      const pic = pjHeadPic(u.ch);
+      ic.style.display = ''; ic.style.backgroundImage = pic ? `url(${pic})` : ''; ic.style.borderColor = '#' + u.colorHex.toString(16).padStart(6, '0');
+      u.hpEl.classList.add('ic');
+    }
     function present(dt, now) {
       if (SIM) return;
+      if (MODELOS) GLOW_T.value = now * 0.001;
       const ft = focusTeam();
       if (!gameActive) crownMesh.visible = false;
       if (gameActive) {
@@ -7117,8 +7354,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           u.mesh.position.set(u.x, 0.35 + groundAt(u.x, u.z), u.z);
           const glow = u.invuln > 0 && Math.floor(now / 90) % 2 === 0; // parpadeo de invulnerable
           if (glow !== u.glow) { u.glow = glow; u.mesh.material.emissive.setHex(glow ? 0xbfdbfe : 0x000000); }
-          const scr = projectToScreen(u.x, (PERSONAJES ? 1.62 : 1.35) + groundAt(u.x, u.z), u.z);
-          if (u.hpEl._st !== u.star) { u.hpEl._st = u.star; u.hpEl.classList.toggle('star', !!u.star); }   // v10.2
+          const scr = projectToScreen(u.x, (MODELOS ? -0.5 + 2.12 * pjK(u) : PERSONAJES ? 1.62 : 1.35) + groundAt(u.x, u.z), u.z);   // v10.4: a su altura
+          if (u.hpEl._st !== u.star) { u.hpEl._st = u.star; u.hpEl.classList.toggle('star', !!u.star); if (MODELOS && u.mesh.material.userData.uOut) u.mesh.material.userData.uOut.value.setHex(u.star ? PJ_BORDE_ESTRELLA : PJ_BORDE_COL); }   // v10.2; v10.4: contorno dorado
+          if (PJ_ICONOS) pjIconTick(u, team);
           if (scr.visible) {   // v10.1.1: transform y solo si cambia
             const hs = u.hpEl.style; if (hs.display !== 'block') hs.display = 'block';
             const tx = `translate3d(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px,0) translate(-50%,-50%)`;
