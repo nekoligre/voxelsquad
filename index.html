@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.8</title>
+  <title>Voxel Squad 4 Teams - v10.9</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -485,6 +485,54 @@
     #msg-line .ml-tx.heal { color: #4ade80; }
     #msg-line .ml-tx.focus { color: #fecaca; }
     #msg-line .ml-tx.info { color: #e2e8f0; }
+    /* v10.9: contador de bajas y rachas, arriba a la izquierda, junto a la pausa */
+    #bajas { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(62px + env(safe-area-inset-left)); z-index: 6; pointer-events: none; display: none; color: #f8fafc; font-weight: 900; }
+    #bajas.on { display: block; }
+    body.watch #bajas { display: none; }
+    .bj-top { display: inline-flex; align-items: center; gap: 8px; height: 42px; box-sizing: border-box; padding: 0 12px 0 9px; border-radius: 12px; background: rgba(13,17,23,0.8); border: 1px solid rgba(255,255,255,0.14); }
+    .bj-ic { position: relative; width: 25px; height: 25px; flex: none; }
+    .bj-ic svg, .bj-ic img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+    .bj-ic svg { fill: #e2e8f0; }
+    .bj-ic img { left: -18%; top: -18%; width: 136%; height: 136%; opacity: 0; }
+    .bj-ic.cara::after { content: '\2715'; position: absolute; right: -5px; bottom: -6px; font-size: 14px; line-height: 1; color: #f87171; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+    .bj-n { display: block; min-width: 17px; text-align: center; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .bj-r { display: none; align-items: center; gap: 5px; font-size: 13px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--c); transform-origin: 0 50%; }
+    .bj-r.on { display: inline-flex; }
+    .bj-r svg { width: 12px; height: 14px; flex: none; }
+    .bj-msgs { margin-top: 8px; }
+    .bj-msgs, .bj-f { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .bj-l { box-sizing: border-box; padding: 5px 34px 6px 10px; border-left: 3px solid var(--c); border-radius: 3px 0 0 3px; transform-origin: 0 50%;
+      background: linear-gradient(90deg, rgba(8,11,18,0.88), rgba(8,11,18,0.74) 72%, rgba(8,11,18,0)); }
+    .bj-m { display: none; transform-origin: 0 0; }   /* crece hacia abajo: no pisa la línea de avisos */
+    .bj-f { overflow: hidden; }   /* los avisos salen del borde, no por encima de la lupa */
+    .bj-t { font-size: 23px; line-height: 1.08; text-transform: uppercase; white-space: nowrap; color: var(--c); text-shadow: 0 2px 0 rgba(0,0,0,0.6); }
+    .bj-t b { margin-left: 0.32em; font-size: 1.2em; line-height: 0.9; color: #fff; }
+    .bj-k { font-size: 11px; line-height: 1.25; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: #cbd5e1; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+    .bj-s { font-size: 13px; line-height: 1.3; font-weight: 800; white-space: nowrap; color: #e2e8f0; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+    .bj-s:empty { display: none; }
+    .bj-bar { width: 150px; height: 3px; margin-top: 4px; border-radius: 9px; background: rgba(255,255,255,0.16); overflow: hidden; }
+    .bj-bar i { display: block; height: 100%; background: var(--c); transform-origin: 0 50%; }
+    @media (max-width: 1149px) {   /* el móvil: a la altura del marcador, y los mensajes por debajo de la línea de avisos */
+      #bajas { top: calc(8px + env(safe-area-inset-top)); }
+      .bj-top { height: 25px; gap: 5px; padding: 0 9px 0 6px; border-radius: 9px; }
+      .bj-ic { width: 17px; height: 17px; }
+      .bj-ic.cara::after { font-size: 10px; right: -4px; bottom: -4px; }
+      .bj-n { font-size: 19px; min-width: 12px; }
+      .bj-r { font-size: 11px; gap: 3px; letter-spacing: 0.02em; }
+      .bj-r svg { width: 9px; height: 10px; }
+      .bj-msgs { margin-top: 27px; }
+      .bj-msgs, .bj-f { gap: 4px; }
+      .bj-l { padding: 3px 26px 4px 8px; }
+      .bj-t { font-size: 17px; }
+      .bj-k { letter-spacing: 0.08em; }
+      .bj-s { font-size: 12px; }
+      .bj-bar { width: 118px; margin-top: 3px; }
+      .bj-l.imp ~ .bj-l.imp .bj-k, .bj-l.imp ~ .bj-l.imp .bj-t + .bj-s { display: none; }   /* dos equipos seguidos: del primero queda el nombre */
+      #bajas.pila .bj-r { position: absolute; left: 0; top: 52px; padding: 3px 8px 3px 6px; border-radius: 99px; background: rgba(13,17,23,0.8); }   /* no cabe al lado del marcador */
+      #bajas.pila .bj-msgs { margin-top: 49px; }
+      #bajas.lado .bj-msgs { margin-left: 130px; }
+      #bajas.lado.pila .bj-r { left: 130px; }   /* multijugador: el panel de mejoras ocupa esa esquina */
+    }
     body:not(.touch) #vibra-label { display: none; }
     /* v9.9: HUD de abajo pequeño y minimalista */
     #lvl-chip { display: none; }
@@ -684,7 +732,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.8</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.9</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -839,6 +887,11 @@
     <div id="elim-msg"><div class="em-t"></div><div class="em-s"></div></div>
     <div id="focus-pill"></div>
     <div id="msg-line"><span class="ml-st"></span><span class="ml-tx"></span></div>
+    <div id="bajas" aria-hidden="true">
+      <div class="bj-top"><div class="bj-ic"><svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M2 0h6v1h1v1h1v4h-1v1h-1v3h-1v-2h-1v2h-2v-2h-1v2h-1v-3h-1v-1h-1v-4h1v-1h1zM1 3v2h2v-2zM7 3v2h2v-2zM4 5v1h2v-1z"/></svg><img alt=""></div><b class="bj-n">0</b>
+        <div class="bj-r"><svg viewBox="0 0 7 8" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h1v2h1v1h1v1h1v3h-1v1h-5v-1h-1v-3h1v-1h1v-2h1z"/><path fill="#fff7d6" d="M3 4h1v1h1v2h-1v1h-1v-1h-1v-2h1z"/></svg><span></span></div></div>
+      <div class="bj-msgs"><div class="bj-l bj-m"><div class="bj-t"><span></span><b></b></div><div class="bj-bar"><i></i></div><div class="bj-s"></div><div class="bj-s"></div></div><div class="bj-f"></div></div>
+    </div>
 
     <div id="minimap-wrap"><canvas id="minimap" width="132" height="132"></canvas></div>
 
@@ -875,7 +928,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.8';
+    const GAME_VERSION = '10.9';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -942,6 +995,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // v10.7: pelea legible. ULTI_CARGA multiplica todo lo que carga la ulti; ULTI_FUERZA, su daño a las unidades;
     // SEPARA, cuánto se abre la formación por cada unidad a partir de la 5.ª
     const ULTI_CARGA = T('ULTI_CARGA', 0.45), ULTI_FUERZA = T('ULTI_FUERZA', 1.7), SEPARA = T('SEPARA', 0.11), LEGIBLE = T('LEGIBLE', true);
+    const RACHAS = T('RACHAS', true) && !SIM;   // v10.9: contador de bajas y rachas (solo avisos)
     const CIU = T('CIUDAD_VIVA', true) && !SIM;   // v10.8: la ciudad nueva (solo dibujo)
     // Techos que se ocultan alrededor del jugador (rectángulo, más largo hacia la cámara cuanto más alto el vóxel)
     const ROOF_HALF_W = 5, ROOF_BACK = 4, ROOF_FRONT = 1, ROOF_FRONT_PER_Y = 1.2;
@@ -1412,9 +1466,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return true;
       },
       arrasado(ctx, t, x, z, a) {   // escuadrón arrasado (se reagrupa)
-        const o = sfxVoice(ctx, { v: 1, pan: 0 }, a.k === 'yo' ? 1 : 0.5);
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, a.k === 'otro' ? 0.5 : 1);
+        if (a.k === 'mia') { [72, 76, 79].forEach((n, i) => { sfxTone(ctx, o, t + i * 0.08, 'triangle', NOTE(n), NOTE(n), i === 2 ? 0.5 : 0.2, 0.07, 0.006); sfxTone(ctx, o, t + i * 0.08, 'square', NOTE(n), NOTE(n), 0.1, 0.016); }); sfxTone(ctx, o, t, 'sine', 110, 42, 0.45, 0.18); return true; }   // v10.9
         if (a.k === 'yo') { [64, 60, 57].forEach((n, i) => sfxTone(ctx, o, t + i * 0.14, 'triangle', NOTE(n), NOTE(n), 0.24, 0.07, 0.008)); sfxTone(ctx, o, t, 'sine', 120, 45, 0.5, 0.18); }
         else [[220, 0.05], [330, 0.03], [470, 0.02]].forEach(([f, p]) => sfxTone(ctx, o, t, 'sine', f, f, 0.9, p, 0.006));
+        return true;
+      },
+      racha(ctx, t, x, z, a) {   // v10.9: bajas encadenadas, una nota más alta cada vez
+        const n = [76, 79, 81, 84, 86, 88, 91][Math.min(6, a.n - 2)], o = sfxVoice(ctx, { v: 1, pan: 0 }, 1), u = t + 0.07;
+        sfxTone(ctx, o, u, 'triangle', NOTE(n), NOTE(n), 0.2, 0.06, 0.004); sfxTone(ctx, o, u, 'square', NOTE(n), NOTE(n), 0.08, 0.012);
+        if (a.n >= 5) sfxTone(ctx, o, u + 0.08, 'triangle', NOTE(n + 7), NOTE(n + 7), 0.3, 0.045, 0.004);
+        return true;
+      },
+      rango(ctx, t, x, z, a) {   // v10.9: subes de rango, un arpegio más largo cuanto más alto
+        const o = sfxVoice(ctx, { v: 1, pan: 0 }, 1), L = [67, 72, 76, 79, 84, 88].slice(0, 3 + a.r);
+        L.forEach((n, i) => { const f = i === L.length - 1, u = t + 0.08 + i * 0.07; sfxTone(ctx, o, u, 'triangle', NOTE(n), NOTE(n), f ? 0.5 : 0.16, 0.06, 0.005); sfxTone(ctx, o, u, 'square', NOTE(n), NOTE(n), f ? 0.2 : 0.08, 0.014); });
         return true;
       },
       reagrupado(ctx, t) {
@@ -6067,7 +6133,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
         }
         shake = Math.max(shake, 0.25);
-        if (att && att.id !== u.team) { att.ulti = Math.min(100, att.ulti + 18 * ULTI_CARGA); att.kills++; }
+        if (att && att.id !== u.team) { att.ulti = Math.min(100, att.ulti + 18 * ULTI_CARGA); att.kills++; if (RACHAS) raBaja(att, u); }
         if (stats.killsBy[cause] !== undefined) stats.killsBy[cause]++;
         if (stats.firstKillAt === null) stats.firstKillAt = +matchTime().toFixed(2);
         if (own) own.deaths++;
@@ -6103,14 +6169,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (WIPE_RESPAWN_TIME > 0 && !suddenDeath) {
             own.wipeT = WIPE_RESPAWN_TIME; own.wipes++; stats.wipes++;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause;   // v8.2: para el aviso grande
-            sfx('arrasado', own.x, own.z, { k: own === sfxMe() ? 'yo' : 'otro' });
+            if (RACHAS) raCae(own, att, false);   // v10.9
+            sfx('arrasado', own.x, own.z, { k: own === sfxMe() ? 'yo' : RACHAS && att && att === sfxMe() ? 'mia' : 'otro' });
           } else {
             own.eliminatedAt = MATCH_SECONDS - timeLeft;
             own.outBy = (att && att !== own ? att.id : '') + '|' + cause; own.outPlace = teams.filter(inGame).length + 1;
             if (suddenDeath) stats.suddenDeathElims++;
             if (ESCONDE && own.revealT > 0) stats.revealElims++;   // v10.3
             if (COFRES && COFRE_BOTIN && teams.filter(inGame).length > 1) { const [bx, bz] = freeSpotNear(own.x, own.z); addChest(bx, bz, 'botin', 1, 1.0); stats.botines++; }   // v8.6
-            if (own !== myTeam || AI_ONLY) showBanner(`${own.label} queda eliminado`, 2200);
+            if (RACHAS) raCae(own, att, true);   // v10.9
+            if (!RACHAS && own !== myTeam || AI_ONLY) showBanner(`${own.label} queda eliminado`, 2200);
             sfx('equipo', own.x, own.z, { k: own === sfxMe() ? 'yo' : att && att === sfxMe() ? 'mia' : 'otro' });
           }
         }
@@ -7504,7 +7572,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const pcHintEl = document.getElementById('pc-hint');
     let msgBanner = null, msgElim = null, msgKey = '', msgPopAt = 0, pcHintOff = false;
     function hudMsg(text, ms = 2600, kind = '') { const at = performance.now(); msgBanner = { text, until: at + ms, kind, at }; }
-    function hudMsgReset() { msgBanner = null; msgElim = null; msgKey = ''; focusStatus = ''; }
+    function hudMsgReset() { msgBanner = null; msgElim = null; msgKey = ''; focusStatus = ''; bjReset(); }
     function updateMsgLine(now) {
       if (!HUD_MINI) return;
       let st = '', sk = '';
@@ -7523,7 +7591,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         msgLine.classList.toggle('alert', sk === 'elim' || sk === 'focus' || (!st && tk === 'focus'));
       }
       if ((msgBanner && msgBanner.at !== msgPopAt) || msgPopNow) { if (msgBanner) msgPopAt = msgBanner.at; msgPopNow = false; msgLine.classList.remove('pop'); void msgLine.offsetWidth; msgLine.classList.add('pop'); }
-      const off = gameActive && matchTime() > 8;   // la chuleta de teclas se va a los 8 s
+      const off = gameActive && (matchTime() > 8 || bjAntes());   // la chuleta de teclas se va a los 8 s (v10.9: o si ya hay algo que contar)
       if (pcHintEl && off !== pcHintOff) { pcHintOff = off; pcHintEl.classList.toggle('fade', off); }
     }
     function minimapW() {   // v10.1.1: se mide como mucho una vez por segundo
@@ -7551,7 +7619,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             let dx, dy;
             if (front) { dx = sx - cx; dy = sy - cy; }
             else { dx = tx - ft.x; dy = tz - ft.z; }   // detrás de la cámara: basta el rumbo en el suelo
-            const k = 1 / Math.hypot(dx / rx, dy / (dy < 0 ? ryT : ryB));
+            let k = 1 / Math.hypot(dx / rx, dy / (dy < 0 ? ryT : ryB));
+            if (RACHAS && isFinite(k)) { const q = bjEsquiva(cx, cy, dx, dy, k) / k; a.q = a.on ? a.q + (q - a.q) * 0.3 : q; k *= a.q; }   // v10.9
             if (isFinite(k) && k > 0) {   // siempre en la elipse, hacia donde está (detrás de la cámara: el rumbo en el suelo)
               show = true;
               const d = Math.hypot(tx - ft.x, tz - ft.z), far = Math.min(1, Math.max(0, (d - 18) / 42));
@@ -7598,6 +7667,135 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       rangeFillMat.opacity = hot ? 0.11 + 0.05 * pulse : 0.045;
     }
 
+    // ---------- v10.9: CONTADOR DE BAJAS Y RACHAS (arriba a la izquierda) ----------
+    // RA mira la partida desde fuera: bajas encadenadas, racha sin caer y quién tumbó a quién. No es estado de la partida (ni huella,
+    // ni foto del multijugador, ni rng). Las fotos de la repetición sí la guardan, para poder volver atrás.
+    const RACHA_SEG = T('RACHA_SEG', 4);   // segundos entre una baja y la siguiente para seguir encadenando
+    const BJ_COL = ['#fde68a', '#facc15', '#fb923c', '#ff6b4a', '#d99bff'];
+    const RANGOS = [[5, 'En racha', 1], [8, 'Asesino', 2], [12, 'Imparable', 3], [20, 'Leyenda', 4]];   // bajas sin que caiga el escuadrón
+    const cadenaTxt = n => n >= 8 ? ['Exterminio', 4] : n >= 5 ? ['Masacre', 3] : n === 4 ? ['Cuádruple baja', 2] : n === 3 ? ['Triple baja', 1] : ['Doble baja', 0];
+    const rangoDe = s => { let r = -1; while (r + 1 < RANGOS.length && s >= RANGOS[r + 1][0]) r++; return r; };
+    const BJ_CAUSA = { bala: 'a tiros', ulti: 'con su Ulti', embestida: 'de una embestida', torre: 'con una torre', aplastado: 'con un derrumbe', metralla: 'con metralla', evento: 'con una explosión',
+      cohete: 'con un cohete', granada: 'con una granada', mazo: 'a mazazos', rayo: 'con el rayo', chispazo: 'de un chispazo', fuego: 'con fuego', barril: 'con un barril' };
+    const BJ_SOLO = { torre: 'Te ha caído una torre encima', aplastado: 'Te ha aplastado un derrumbe', metralla: 'Te ha dado la metralla', barril: 'Te ha pillado un barril', fuego: 'Te ha pillado el fuego' };
+    let raT = 0, RA = {}, raEv = [];
+    function raNueva() { raT = 0; RA = {}; raEv = []; for (const t of teams) RA[t.id] = { c: 0, at: -99, s: 0, q: 0, by: '', perdida: 0, cara: '' }; }
+    function raBaja(att, u) {   // un soldado de att tumba a u
+      const a = RA[att.id]; if (!a) return;
+      a.c = raT - a.at <= RACHA_SEG ? a.c + 1 : 1; a.at = raT; a.s++; a.cara = u.ch || '';
+      if (!repSkip && att !== myTeam && (a.s === RANGOS[2][0] || a.s === RANGOS[3][0])) raEv.push({ k: 'rival', att, r: rangoDe(a.s) });
+    }
+    function raCae(own, att, fuera) {   // cae un escuadrón entero (fuera: ya no vuelve)
+      const o = RA[own.id], a = att && att !== own ? RA[att.id] : null; if (!o) return;
+      const racha = o.perdida = o.s, venganza = !!a && a.by === own.id;
+      o.s = o.c = o.q = 0; o.by = a ? att.id : '';
+      if (a) { a.q++; if (venganza) a.by = ''; }
+      if (!repSkip && own !== myTeam) raEv.push({ k: 'cae', own, att: a ? att : null, fuera, racha, venganza, q: a ? a.q : 0 });
+    }
+    const BJ = !RACHAS ? null : (() => {
+      const el = document.getElementById('bajas'), $ = q => el.querySelector(q), s = el.querySelectorAll('.bj-m .bj-s');
+      return { el, top: $('.bj-top'), ic: $('.bj-ic'), svg: $('.bj-ic svg'), img: $('.bj-ic img'), n: $('.bj-n'), r: $('.bj-r'), rt: $('.bj-r span'), m: $('.bj-m'), mt: $('.bj-m .bj-t span'), mx: $('.bj-m .bj-t b'),
+        bar: $('.bj-bar'), bari: $('.bj-bar i'), s1: s[0], s2: s[1], f: $('.bj-f'), barra: document.querySelector('.top-bar'), mejora: document.getElementById('upgrade-modal'),
+        on: false, id: '', k: 0, rk: -1, mk: '', sinc: true, tPop: 9, tCara: 9, tRk: 9, tM: 9, lv: 0, cabe: 0, tCaja: 0, caja: null, cartas: [] };
+    })();
+    const bjAntes = () => RACHAS && !!myTeam && (myTeam.kills > 0 || myTeam.wipeT > 0 || !inGame(myTeam));   // ya hay algo que enseñar
+    function bjReset() { if (!BJ) return; raEv.length = 0; BJ.sinc = true; for (const c of BJ.cartas) c.el.remove(); BJ.cartas = []; }
+    // trozos de texto: 'texto' o ['texto', color]
+    function bjTx(cls, ...p) { const e = document.createElement('div'); e.className = cls; for (const x of p) if (typeof x === 'string') e.append(x); else { const s = document.createElement('span'); s.textContent = x[0]; s.style.color = x[1]; e.append(s); } return e; }
+    function bjCarta(css, vida, imp, ...nodos) {   // las nuevas arriba y las importantes primero; si no caben, se va la más vieja
+      const el = document.createElement('div'); el.className = imp ? 'bj-l imp' : 'bj-l'; el.style.setProperty('--c', css); el.style.opacity = 0; el.append(...nodos.filter(Boolean));
+      const j = imp ? 0 : BJ.cartas.filter(c => c.imp).length; BJ.f.insertBefore(el, BJ.f.children[j] || null); BJ.cartas.splice(j, 0, { el, t: 0, vida, imp }); BJ.tCaja = 0;
+      bjPoda();
+    }
+    function bjPoda() {   // en el móvil, una sola mientras haya bajas encadenadas o «eliminado»: que la columna no llegue a la pelea
+      const max = VH >= 500 ? 3 : BJ.mk ? 1 : 2;
+      while (BJ.cartas.length > max) { let i = BJ.cartas.length - 1; while (i > 0 && BJ.cartas[i].imp) i--; if (i === 0) i = BJ.cartas.length - 1; BJ.cartas.splice(i, 1)[0].el.remove(); }
+    }
+    // Las flechas de los rivales no se meten debajo de los mensajes: se acercan al centro por su misma dirección. k = distancia; dx, dy = rumbo desde el centro
+    function bjEsquiva(cx, cy, dx, dy, k) {
+      const c = BJ && BJ.on && BJ.caja, x = cx + dx * k, y = cy + dy * k;
+      if (!c || dx >= 0 || x < c[0] - 15 || x > c[2] || y < c[1] - 15 || y > c[3]) return k;
+      return Math.max(0, Math.min(k, Math.max((c[2] - cx) / dx, dy < 0 ? (c[3] - cy) / dy : 0)));
+    }
+    function bjAviso(e) {
+      if (e.k === 'rival') { bjCarta(e.att.css, 3, false, bjTx('bj-s', [e.att.label, e.att.css], e.r === 3 ? ' ya es leyenda' : ' está imparable')); return; }
+      const { own, att } = e;
+      if (att !== myTeam) { bjCarta(own.css, 3, false, bjTx('bj-s', ...(att ? [[att.label, att.css], ' elimina a ', [own.label, own.css]] : [[own.label, own.css], ' ha caído']), e.fuera ? ' · fuera' : '')); return; }
+      const mas = [e.fuera && 'Fuera de la partida', e.racha >= RANGOS[1][0] && `Cortas su racha de ${e.racha}`, e.venganza && '¡Venganza!', e.q > 1 && `${e.q} equipos seguidos`].filter(Boolean).slice(0, VW < 1150 ? 1 : 2).join(' · ');   // en el móvil, solo lo más importante
+      bjCarta(own.css, 3.8, true, bjTx('bj-k', 'Has eliminado a'), bjTx('bj-t', own.label), mas && bjTx('bj-s', mas));
+    }
+    function bjFrame(dt) {   // cada fotograma; con dt (no con reloj) para que se pare en la pausa y vaya al ritmo de la repetición
+      if (!BJ) return;
+      if (pausedByUpgrade) dt = 0;
+      const who = (REP && watchFocus !== 'auto' && teamsById[watchFocus]) || myTeam, a = who && RA[who.id], tactil = document.body.classList.contains('touch');
+      const on = gameActive && !!a && (tactil || matchTime() > 8.7 || who.kills > 0 || bjAntes());   // en PC, cuando se va la chuleta de teclas
+      if (on !== BJ.on) { BJ.on = on; BJ.el.classList.toggle('on', on); }
+      if (!a || !gameActive) { raEv.length = 0; return; }
+      const mudo = BJ.sinc || BJ.id !== who.id, mio = !mudo && who === sfxMe(); BJ.sinc = false; BJ.id = who.id;
+      // el número: salta, y la calavera enseña un momento a quién has tumbado
+      if (who.kills !== BJ.k || mudo) {
+        if (!mudo && who.kills > BJ.k) { BJ.tPop = 0; const pic = pjPics['cabeza|' + a.cara]; if (pic) { if (BJ.pic !== pic) BJ.img.src = BJ.pic = pic; BJ.tCara = 0; } }
+        if (String(who.kills).length !== String(BJ.k).length) BJ.cabe = 0;
+        BJ.k = who.kills; BJ.n.textContent = who.kills;
+      }
+      if (BJ.tPop < 0.3) {
+        BJ.tPop += dt; const k = Math.max(0, 1 - BJ.tPop / 0.3);
+        BJ.n.style.transform = `scale(${(1 + 0.65 * k * k).toFixed(3)})`; BJ.n.style.color = k > 0.25 ? '#fde047' : '';
+        BJ.ic.style.transform = `rotate(${(Math.sin(k * 9) * 16 * k).toFixed(1)}deg) scale(${(1 + 0.3 * k).toFixed(3)})`;
+      }
+      if (BJ.tCara < 0.9) {
+        BJ.tCara += dt; const o = Math.max(0, Math.min(1, (0.9 - BJ.tCara) / 0.18));
+        BJ.img.style.opacity = o.toFixed(2); BJ.svg.style.opacity = (1 - o).toFixed(2); BJ.ic.classList.toggle('cara', o > 0.5);
+      }
+      // el rango: bajas sin que caiga tu escuadrón
+      const r = rangoDe(a.s); let sube = false;
+      if (r !== BJ.rk || mudo) {
+        sube = !mudo && r > BJ.rk; BJ.rk = r; BJ.cabe = 0;
+        BJ.r.classList.toggle('on', r >= 0);
+        if (r >= 0) { BJ.rt.textContent = RANGOS[r][1]; BJ.r.style.setProperty('--c', BJ_COL[RANGOS[r][2]]); }
+        if (sube) { BJ.tRk = 0; const c = BJ_COL[RANGOS[r][2]]; bjCarta(c, 2.8, false, bjTx('bj-s', [RANGOS[r][1].toUpperCase(), c], ` · ${RANGOS[r][0]} sin caer`)); if (mio) sfx('rango', null, null, { r }); }
+      }
+      if (BJ.tRk < 0.4) { BJ.tRk += dt; const k = Math.max(0, 1 - BJ.tRk / 0.4); BJ.r.style.transform = `scale(${(1 + 0.5 * k * k).toFixed(3)})`; }
+      // lo del momento: bajas encadenadas o «eliminado»
+      const pasa = raT - a.at, cae = who.wipeT > 0, fuera = !inGame(who);
+      const mk = cae ? 'cae' : fuera ? (matchTime() - who.eliminatedAt < 7 ? 'fuera' : '') : a.c >= 2 && pasa < RACHA_SEG + 0.25 ? 'c' + a.c : '';
+      if (mk !== BJ.mk) {
+        BJ.mk = mk; BJ.m.style.display = mk ? 'block' : 'none'; BJ.tCaja = 0; bjPoda();
+        if (mk === 'cae' || mk === 'fuera') {
+          const [id, causa] = (who.outBy || '|').split('|'), t = teamsById[id];
+          BJ.lv = 0; BJ.m.style.setProperty('--c', '#f87171'); BJ.mt.textContent = 'Eliminado'; BJ.mx.textContent = '';
+          BJ.s1.textContent = t ? `por ${t.label}${BJ_CAUSA[causa] ? ', ' + BJ_CAUSA[causa] : ''}` : BJ_SOLO[causa] || '';
+          BJ.s2.textContent = fuera ? `Puesto ${who.outPlace || teams.length}.º` : a.perdida >= RANGOS[0][0] ? `Pierdes una racha de ${a.perdida}` : '';
+        } else if (mk) {
+          const [tx, lv] = cadenaTxt(a.c); BJ.lv = lv; BJ.m.style.setProperty('--c', BJ_COL[lv]); BJ.mt.textContent = tx; BJ.mx.textContent = '×' + a.c; BJ.s1.textContent = BJ.s2.textContent = '';
+          if (mio && !sube) sfx('racha', null, null, { n: a.c });
+        }
+        BJ.bar.style.display = mk === 'fuera' ? 'none' : ''; BJ.tM = mudo ? 9 : 0; if (mudo) BJ.m.style.transform = '';
+      }
+      if (mk) {
+        BJ.bari.style.transform = `scaleX(${Math.max(0, cae ? who.wipeT / WIPE_RESPAWN_TIME : 1 - pasa / RACHA_SEG).toFixed(3)})`;
+        BJ.m.style.opacity = cae || fuera ? '' : Math.min(1, (RACHA_SEG + 0.25 - pasa) / 0.25).toFixed(2);
+        if (BJ.tM < 0.4) { BJ.tM += dt; const k = Math.max(0, 1 - BJ.tM / 0.22), v = BJ.lv >= 3 ? Math.sin(BJ.tM * 75) * 4 * Math.max(0, 1 - BJ.tM / 0.4) : 0; BJ.m.style.transform = `translateX(${v.toFixed(1)}px) scale(${(1 + 0.32 * k * k).toFixed(3)})`; }
+      }
+      // avisos que entran por la izquierda
+      for (const e of raEv) bjAviso(e);
+      raEv.length = 0;
+      for (let i = BJ.cartas.length - 1; i >= 0; i--) {
+        const c = BJ.cartas[i]; c.t += dt;
+        if (c.t >= c.vida) { c.el.remove(); BJ.cartas.splice(i, 1); BJ.tCaja = 0; continue; }
+        const e = 1 - Math.min(1, c.t / 0.2), o = Math.min(1 - e, (c.vida - c.t) / 0.3);
+        if (o < 1 || !c.fijo) { c.el.style.opacity = Math.max(0, o).toFixed(2); c.el.style.transform = `translateX(${(-34 * e * e).toFixed(1)}px)`; c.fijo = o >= 1; }
+      }
+      // ¿cabe el rango antes del marcador? Se mira al cambiar y cada 3 s
+      BJ.cabe -= dt;
+      if (BJ.cabe <= 0 && on) {
+        BJ.cabe = 3; BJ.el.classList.remove('pila');
+        if (r >= 0) BJ.el.classList.toggle('pila', BJ.top.getBoundingClientRect().right > BJ.barra.getBoundingClientRect().left - 5);
+      }
+      if ((BJ.tCaja -= dt) <= 0) { BJ.tCaja = 0.5; const c = BJ.cartas.length || mk ? BJ.f.parentNode.getBoundingClientRect() : null; BJ.caja = c && [c.left, c.top, c.right - 4, c.bottom + 14]; }
+      const lado = !!MP && tactil && BJ.mejora.style.display !== 'none' && !REP; if (lado !== BJ.lado) { BJ.lado = lado; BJ.el.classList.toggle('lado', lado); }
+    }
+
     // ---------- v8.2: AVISO CUANDO CAE TU ESCUADRÓN ----------
     const hudEl = document.getElementById('hud'), elimEl = document.getElementById('elim-msg'), elimT = elimEl.querySelector('.em-t'), elimS = elimEl.querySelector('.em-s');
     let elimKey = '';
@@ -7619,17 +7817,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (f && f !== me) {   // v9.3: a quién ves; pasado un momento el cartel se hace pequeño y arriba para no tapar
             const first = teams.filter(inGame).every(o => o.gems <= f.gems), tip = watchTip();
             sub += `\nViendo a ${f.label}${first ? ', que va 1.º' : ''}${tip ? ' · ' + tip.toLowerCase() : ''}`;
-            if (WIPE_RESPAWN_TIME - me.wipeT > 1.6) { mini = true; t = `VUELVES EN ${Math.max(1, Math.ceil(me.wipeT))} S · VIENDO A ${f.label.toUpperCase()}${first ? ' (1.º)' : ''}${tip ? ' · ' + tip : ''}`; }
+            if (RACHAS && HUD_MINI || WIPE_RESPAWN_TIME - me.wipeT > 1.6) { mini = true; t = `VUELVES EN ${Math.max(1, Math.ceil(me.wipeT))} S · VIENDO A ${f.label.toUpperCase()}${first ? ' (1.º)' : ''}${tip ? ' · ' + tip : ''}`; }
           }
+          if (RACHAS && HUD_MINI && !mini) { mini = true; t = `VUELVES EN ${Math.max(1, Math.ceil(me.wipeT))} S`; }   // v10.9
         }
         else if (!inGame(me)) {
           const place = me.outPlace || teams.length; out = true;
           t = '¡TE HAN ELIMINADO!'; sub = `${outByText(me)} · Puesto ${place}º${MP ? '\nSigues viendo la partida' : ''}`;
-          if (MP && matchTime() - me.eliminatedAt > 4) {
+          if (MP && (RACHAS && HUD_MINI || matchTime() - me.eliminatedAt > 4)) {
             const f = focusTeam(); mini = true;
             const tip = f && f !== me ? watchTip() : '';   // v9.4
             t = `ELIMINADO · PUESTO ${place}º${f && f !== me ? ' · VIENDO A ' + f.label.toUpperCase() : ''}${tip ? ' · ' + tip : ''}`;
           }
+          else if (RACHAS && HUD_MINI) { mini = true; t = `PUESTO ${place}º`; }   // v10.9
         }
       }
       if (HUD_MINI) msgElim = t ? (mini ? t : t + ' · ' + sub.split('\n')[0]) : null;   // v9.8: a la línea de avisos
@@ -7756,6 +7956,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       teams = [myTeam, createTeam('red', F, S, sq('red')), createTeam('amber', S, F, sq('amber')), createTeam('emerald', F, F, sq('emerald'))];
       for (const t of teams) { teamsById[t.id] = t; t.upgPend = 0; t.upgT = 0; t.upgDone = 0; }
       if (MP) myTeam = teamsById[MP.myId];
+      if (RACHAS) raNueva();   // v10.9
       if (COFRES) placeBuildingChests();
 
       for (const k in keys) keys[k] = false;
@@ -8944,7 +9145,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (upgCountdown <= 0) applyUpgradeChoice(0);
         return;
       }
-      timeLeft -= dt;
+      timeLeft -= dt; if (RACHAS) raT += dt;
       if (PRUEBAS) pgStep(dt);   // v10.5: reloj parado y lo «sin fin»
       if (!midEventDone && timeLeft <= MATCH_SECONDS * 0.5) {
         midEventDone = true;
@@ -9253,7 +9454,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       updateUltiPreview(); if (PERSONAJES) updateOffer();   // v10.0: cartas
       if (ULTIS_NUEVAS) updateUltiFx();   // v10.1
-      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock(); updateRivalArrows(ft); updateRegenFx(dt); updateFocus(dt, ft); updateMsgLine(now);
+      updateRangeRing(now); updateElimMsg(); updatePickFx(dt, now); sfxClock(); updateRivalArrows(ft); updateRegenFx(dt); updateFocus(dt, ft); updateMsgLine(now); bjFrame(dt);
       renderFalling();
 
       // Particles & debris
@@ -9535,13 +9736,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function repFoto() {
       const R = REP;
       if (pausedByUpgrade || !gameActive || R.t < REP_FOTO_SEG * (R.fotos.length + 1)) return;
-      R.fotos.push({ k: R.k, t: R.t, cur: JSON.stringify(R.cur), S: JSON.stringify(mpSnapshot()), gu: groundUsed, g: [gH.slice(), gNor.slice(), gCol.slice()],
+      R.fotos.push({ k: R.k, t: R.t, cur: JSON.stringify(R.cur), S: JSON.stringify(mpSnapshot()), gu: groundUsed, g: [gH.slice(), gNor.slice(), gCol.slice()], ra: JSON.stringify([raT, RA]),
         rs: [restX, restZ, restY, restS, restR, restOn, restCell, restMesh.instanceColor.array].map(a => a.slice()), rn: [restCursor, restTop, restLive], rf: restFree.slice() });
     }
     function repVuelve(f) {
       const R = REP;
       mpRestore(JSON.parse(f.S));
-      Object.assign(R, { k: f.k, t: f.t, acc: 0, end: false, cur: JSON.parse(f.cur) }); upgradeQueue = []; pjChoice = null;
+      Object.assign(R, { k: f.k, t: f.t, acc: 0, end: false, cur: JSON.parse(f.cur) }); upgradeQueue = []; pjChoice = null; [raT, RA] = JSON.parse(f.ra);
       groundUsed = true; resetGround();   // también quita los escombros
       if (f.gu) {
         gH.set(f.g[0]); gNor.set(f.g[1]); gCol.set(f.g[2]); for (let v = 0; v < GN * GN; v++) gPos[v * 3 + 1] = -0.5 + gH[v];
