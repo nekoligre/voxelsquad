@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.6</title>
+  <title>Voxel Squad 4 Teams - v10.7</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -665,7 +665,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.6</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.7</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -854,7 +854,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.6';
+    const GAME_VERSION = '10.7';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -918,6 +918,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const GEM_DROP_EVERY = T('GEM_DROP_EVERY', 10);   // lluvia de gemas: cada cuántos segundos cae un grupo de 3
     const GEM_PICK_RADIUS = T('GEM_PICK_RADIUS', 2.2);
     const ULTI_START = T('ULTI_START', 40), ULTI_PER_SECOND = T('ULTI_PER_SECOND', 5.4), ULTI_MAX_HITS = T('ULTI_MAX_HITS', 2);
+    // v10.7: pelea legible. ULTI_CARGA multiplica todo lo que carga la ulti; ULTI_FUERZA, su daño a las unidades;
+    // SEPARA, cuánto se abre la formación por cada unidad a partir de la 5.ª
+    const ULTI_CARGA = T('ULTI_CARGA', 0.45), ULTI_FUERZA = T('ULTI_FUERZA', 1.7), SEPARA = T('SEPARA', 0.11), LEGIBLE = T('LEGIBLE', true);
     // Techos que se ocultan alrededor del jugador (rectángulo, más largo hacia la cámara cuanto más alto el vóxel)
     const ROOF_HALF_W = 5, ROOF_BACK = 4, ROOF_FRONT = 1, ROOF_FRONT_PER_Y = 1.2;
 
@@ -1022,7 +1025,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const pjTalla = ch => (ch && PJ_TALLA[ch]) || 1;   // true: al fundirse, el ★ sale con la vida llena (false: con la misma fracción)
     // v10.2: equilibrio de ultis con el simulador (EQUILIBRIO_102 false = valores de la v10.1)
     const B102 = T('EQUILIBRIO_102', true);
-    const MURO_ESCUDO = T('MURO_ESCUDO', B102 ? 0.35 : 0), MURO_ESCUDO_SEG = T('MURO_ESCUDO_SEG', 3);   // el Muro protege a tu escuadrón
+    const MURO_ESCUDO = T('MURO_ESCUDO', B102 ? 0.35 : 0), MURO_ESCUDO_SEG = T('MURO_ESCUDO_SEG', 5);   // el Muro protege a tu escuadrón
     const ASPIRA_ROBO = T('ASPIRA_ROBO', B102 ? 0.15 : 0.2), ASPIRA_ROBO_MAX = T('ASPIRA_ROBO_MAX', B102 ? 20 : 25);
     const TORMENTA_RAYOS = T('TORMENTA_RAYOS', B102 ? 7 : 8);
     const OFERTA_SEG = T('OFERTA_SEG', 5), OFERTA_N = T('OFERTA_N', 3), RAREZA_PESO = T('RAREZA_PESO', [3, 2, 1]);
@@ -1099,7 +1102,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const BURBUJA_SEG = T('BURBUJA_SEG', 2.5), BURBUJA_CURA = T('BURBUJA_CURA', 0.15), BURBUJA_DISPARA = T('BURBUJA_DISPARA', false);
     const ASPIRA_R = T('ASPIRA_R', B102 ? 3 : 3.3);
     const ULTI_AJUSTE = ULTIS_NUEVAS ? { assault: { ultiRadius: T('RACIMO_R', 2.9), ultiDmg: T('RACIMO_DMG', 52) }, breacher: { ultiRadius: T('CARGA_R', 3.5), ultiDmg: T('CARGA_DMG', 52) } } : {};   // el Racimo se quedaba corto (10 % de victorias)
-    const ULTI_RECARGA_MAX = 12;   // lo que rompe o recoge una ulti nueva casi no la vuelve a cargar (como mucho +12)
+    const ULTI_RECARGA_MAX = 12 * ULTI_CARGA;   // lo que rompe o recoge una ulti nueva casi no la vuelve a cargar (como mucho +12)
     // Un mazo viaja como texto: 'asalto' (de serie) o 'zas,recluta,brasa,voltio,urraca,chispa|assault' (el tuyo)
     function parseDeck(v) {
       if (typeof v !== 'string') return null;
@@ -1803,6 +1806,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const MAX_CRACKS_PER_CHUNK = 700;
 
     const GROUND_PAD = 16;
+    // v10.7: lo que tapa al escuadrón que sigue la cámara se ve en trama. Cada píxel mira dónde toca el suelo el rayo que viene de la
+    // cámara: si es donde está el escuadrón, ese bloque está delante y se dibuja solo 1 de cada 4 píxeles. Nada se reconstruye.
+    const occU = { uOccC: { value: new THREE.Vector3(0, 0, -1) }, uOccCam: { value: new THREE.Vector3() } };
+    function occPatch(sh) {
+      Object.assign(sh.uniforms, occU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOcc;').replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 occP = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+        occP = instanceMatrix * occP;
+        #endif
+        vOcc = (modelMatrix * occP).xyz;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOcc; uniform vec3 uOccC; uniform vec3 uOccCam;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (uOccC.z > 0.0 && vOcc.y > 0.75 && vOcc.y < uOccCam.y) {
+          vec2 occG = uOccCam.xz + (vOcc.xz - uOccCam.xz) * ((uOccCam.y - 0.7) / (uOccCam.y - vOcc.y));
+          float occK = 1.0 - smoothstep(uOccC.z - 1.2, uOccC.z, distance(occG, uOccC.xy));
+          if (occK > 0.0) {
+            vec2 b = floor(mod(gl_FragCoord.xy, 4.0));
+            vec2 lo = mod(b, 2.0), hi = floor(b / 2.0);
+            float th = (4.0 * mod(2.0 * lo.x + 3.0 * lo.y, 4.0) + mod(2.0 * hi.x + 3.0 * hi.y, 4.0) + 0.5) / 16.0;
+            if (th < occK * 0.75) discard;
+          }
+        }`);
+    }
+    if (LEGIBLE && !SIM) for (const m of [...voxelMaterials, ...crackMats]) if (m) m.onBeforeCompile = occPatch;
+    function updateOcc(ft, dt) {
+      const C = occU.uOccC.value; let x = 0, z = 0, n = 0;
+      if (LEGIBLE && gameActive && ft) for (const u of ft.units) if (u.alive && !u.dying) { x += u.x; z += u.z; n++; }
+      if (!n) { C.z = -1; return; }
+      x /= n; z /= n; let r = 0; for (const u of ft.units) if (u.alive && !u.dying) r = Math.max(r, Math.hypot(u.x - x, u.z - z));
+      r = Math.min(6, r) + 2; const far = C.z < 0 || Math.hypot(C.x - x, C.y - z) > 6, k = far ? 1 : Math.min(1, dt * 10);
+      C.set(C.x + (x - C.x) * k, C.y + (z - C.y) * k, far ? r : C.z + (r - C.z) * k); occU.uOccCam.value.copy(camera.position);
+    }
     const groundTex = makeTex('#26303d', '#1b222c', 0.06);
     groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set((GRID_X + GROUND_PAD) / 4, (GRID_Z + GROUND_PAD) / 4);
     const groundMatHigh = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1, vertexColors: true }), groundMatLow = new THREE.MeshLambertMaterial({ map: groundTex, vertexColors: true });
@@ -1918,6 +1953,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Calidad Baja: los mismos bloques con iluminación sencilla (mucho más barata por píxel en móvil)
     const whiteInstColor = im => { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.instanceMatrix.count * 3).fill(1), 3); return im; };   // v10.1.1
     const voxelMaterialsLow = voxelMaterials.map(m => !m ? null : new THREE.MeshLambertMaterial({ map: m.map, transparent: m.transparent, opacity: m.opacity, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity }));
+    if (LEGIBLE && !SIM) for (const m of voxelMaterialsLow) if (m) m.onBeforeCompile = occPatch;   // v10.7
     const curVoxMat = m => (Q.lambert ? voxelMaterialsLow : voxelMaterials)[m];
     ground.receiveShadow = true;
     scene.add(ground);
@@ -2557,6 +2593,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function pushSpark(p) { if (fxParticles.length >= SPARK_MAX) fxParticles.shift(); fxParticles.push(p); }
     function spawnBurst(x, z, colorHex, n = 12, y = 0.55) {
       if (SIM) return;
+      if (LEGIBLE) n *= 0.5;   // v10.7
       n = Math.max(2, Math.round(n * Q.sparks));
       for (let i = 0; i < n; i++) {
         const ang = (Math.PI*2*i)/n + Math.random()*0.3, spd = 2.5 + Math.random()*4.5;
@@ -2628,10 +2665,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (k === 'storm') return [{ x: tx, z: tz, r: R * TORMENTA_R }];
       return [{ x: tx, z: tz, r: R * ASPIRA_R }];   // aspiradora
     }
+    // v10.7: zona en el suelo con el borde marcado y el centro casi transparente (alfa por vértice, un solo dibujo)
+    function zoneGeo(r, seg) {
+      if (!LEGIBLE) return new THREE.RingGeometry(0.2, r, seg);
+      const e = Math.min(0.3, r * 0.25), rr = [0.05, r - e, r - e, r], al = [0.16, 0.3, 1, 1], pos = [], col = [], ix = [];
+      for (let k = 0; k < 4; k++) for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pos.push(Math.cos(a) * rr[k], Math.sin(a) * rr[k], 0); col.push(1, 1, 1, al[k]); }
+      for (const k of [0, 2]) for (let i = 0; i < seg; i++) { const a = k * (seg + 1) + i, b = a + seg + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); return g;
+    }
+    const zoneMat = (color, op) => new THREE.MeshBasicMaterial(LEGIBLE ? { color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, vertexColors: true, depthWrite: false } : { color, transparent: true, opacity: op, side: THREE.DoubleSide });
     function pushUlti(team, o, ring, hits, cap) {
       const e = Object.assign({ team, timer: o.delay, maxTimer: o.delay, ring: null, hits, cap, noRing: !ring }, o); delete e.delay;
       if (ring && !SIM) {
-        e.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, e.r, 40), new THREE.MeshBasicMaterial({ color: TEAM_META[team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        e.ring = new THREE.Mesh(zoneGeo(e.r, 40), zoneMat(TEAM_META[team.id].hex, 0.45));
         e.ring.rotation.x = -Math.PI / 2; e.ring.position.set(e.x, 0.15, e.z); scene.add(e.ring);
       }
       if (!SIM) e.mesh = e.kind === 'meteor' ? meteorMesh() : e.kind === 'stormArea' ? stormCloud(e.r) : null;
@@ -2822,8 +2868,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (ULTI_NUEVA[team.squadKey]) ultiNueva(team, tx, tz, hits);   // v10.1
       else for (const b of ultiPattern(team, tx, tz)) {
         const ring = SIM ? null : new THREE.Mesh(
-          new THREE.RingGeometry(0.2, b.r, 32),
-          new THREE.MeshBasicMaterial({ color: TEAM_META[team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+          zoneGeo(b.r, 32), zoneMat(TEAM_META[team.id].hex, 0.45)
         );
         if (ring) { ring.rotation.x = -Math.PI/2; ring.position.set(b.x, 0.15, b.z); scene.add(ring); }
         pendingUltis.push({ team, x: b.x, z: b.z, r: b.r, dmg: b.dmg, maxY: b.maxY, timer: b.delay, maxTimer: b.delay, ring, hits });
@@ -3139,7 +3184,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const mch = PERSONAJES ? PJ_IDS[Math.floor(rng() * PJ_IDS.length)] : null;   // v10.0: un personaje al azar, en dorado
         const u = makeUnit(t, t.units.length, mch); u.merc = true; u.mercT = MERCENARIO_SEG * R.dur;
         u.colorHex = 0xfacc15; u.mesh.geometry = unitGeoFor('merc' + (mch ? '|' + mch : '')); u.mesh.material.metalness = 0.45; u.mesh.material.roughness = 0.3; u.hpFill.style.background = '#facc15';
-        t.units.push(u); resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
+        t.units.push(u); if (SEPARA) layoutUnits(t); resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
         return id;
       }
       return id;
@@ -3326,7 +3371,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         for (let y = 0; y < 2 && broken < W.pierce; y++) if (grid[idx(gx, y, gz)]) { destroyVoxel(gx, y, gz, team.id, ux, uz, true); queueCollapseCheck(gx, gz, team.id); broken++; }
         if (broken >= W.pierce) { end = s; break; }
       }
-      if (broken) { rebuildDirtyChunks(); team.ulti = Math.min(100, team.ulti + broken * 1.5); }
+      if (broken) { rebuildDirtyChunks(); team.ulti = Math.min(100, team.ulti + broken * 1.5 * ULTI_CARGA); }
       for (const o of teams) if (o.id !== team.id) for (const e of [...o.units]) {
         if (!e.alive) continue;
         const rx = e.x - u.x, rz = e.z - u.z, s = rx * ux + rz * uz;
@@ -3463,8 +3508,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return fx;
     }
 
+    const FT_RUIDO = new Set(['¡TORRE!', '¡DERRUMBE!', 'ESCUDO', '¡CRÍTICO!', '¡DOBLE!', 'SIN PLAZA']);   // sobran si ya hay un cartel grande
     function spawnFloatText(x, y, z, text, color = '#fef08a', big = false) {
       if (SIM || repSkip) return;
+      if (LEGIBLE) {   // v10.7: como mucho 3 carteles grandes y 5 pequeños a la vez, sin repetirse ni pisarse; los tuyos tienen preferencia
+        const mine = !!myTeam && color === myTeam.css, live = floatTexts.filter(f => f.txt);
+        if (live.some(f => f.txt === text && f.maxLife - f.life < 0.9 && Math.hypot(f.x - x, f.z - z) < 7)) return;
+        if (FT_RUIDO.has(text) && live.some(f => f.big)) return;
+        const same = live.filter(f => f.big === big);
+        if (same.length >= (big ? 3 : 5)) {
+          const old = same.find(f => !f.mine);
+          if (!old || (!mine && !big)) return;
+          old.el.remove(); floatTexts.splice(floatTexts.indexOf(old), 1);
+        }
+        for (let k = 0; k < 4 && floatTexts.some(f => f.txt && Math.abs(f.x - x) < 5 && Math.abs((f.y - y) - (f.z - z) * 0.7) < 1); k++) y += 1;
+        const e = document.createElement('div'); e.className = big ? 'dmg-float big' : 'dmg-float'; e.textContent = text; e.style.color = color;
+        const lf = big ? 1.2 : 0.65; hpLayer.appendChild(e); floatTexts.push({ el: e, x, y, z, life: lf, maxLife: lf, txt: text, big, mine }); return;
+      }
       const el = document.createElement('div'); el.className = big ? 'dmg-float big' : 'dmg-float'; el.textContent = text; el.style.color = color;
       const life = big ? 1.4 : 0.65;
       hpLayer.appendChild(el); floatTexts.push({ el, x, y, z, life, maxLife: life });
@@ -3476,9 +3536,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (SIM || repSkip || !(amt >= 0.5)) return;
       const mine = !AI_ONLY && !!myTeam && u.team === myTeam.id;
       if (heal) sfx('curar', u.x, u.z, { k: mine ? 'yo' : 'otro' });
-      let slot = hpFloatOf.get(u); if (!slot) hpFloatOf.set(u, slot = {});
+      const who = LEGIBLE ? teamsById[u.team] || u : u;   // v10.7: una cifra por escuadrón, que va sumando
+      let slot = hpFloatOf.get(who); if (!slot) hpFloatOf.set(who, slot = {});
       const key = heal ? 'h' : 'd', prev = slot[key];
-      if (prev && prev.maxLife - prev.life < 0.3 && floatTexts.includes(prev)) {
+      if (prev && prev.maxLife - prev.life < (LEGIBLE ? 0.5 : 0.3) && floatTexts.includes(prev)) {
         prev.sum += amt; prev.el.textContent = (heal ? '+' : '-') + Math.round(prev.sum); return;
       }
       const el = document.createElement('div');
@@ -3573,7 +3634,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       if (broken > 0 || (CRACKS && weakened)) { rebuildDirtyChunks(); queueCollapseCheck(cx, cz, ownerTeamId); }
-      const owner = teamsById[ownerTeamId]; if (owner) owner.ulti = Math.min(100, owner.ulti + broken * 1.1);
+      const owner = teamsById[ownerTeamId]; if (owner) owner.ulti = Math.min(100, owner.ulti + broken * 1.1 * ULTI_CARGA);
 
       for (const team of teams) {
         if (team.id === ownerTeamId && !opts.hurtsOwner) continue;
@@ -3587,8 +3648,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (!SIM) {
         groundHit(cx, cz, 0.55 + radius * 0.75, 0.1 + radius * 0.1, CRATER_MAX, 0.45, radius * 1.45 + 0.6, true);
-        const ringGeo = new THREE.RingGeometry(0.2, radius, 24);
-        const ringMat = new THREE.MeshBasicMaterial({ color: opts.color ?? (isUlti ? 0xfacc15 : 0xf97316), transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+        const ringGeo = zoneGeo(radius, 28), ringMat = zoneMat(opts.color ?? (isUlti ? 0xfacc15 : 0xf97316), 0.78);
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.rotation.x = -Math.PI/2; ring.position.set(cx, 0.12, cz); scene.add(ring);
         setTimeout(() => { scene.remove(ring); ringGeo.dispose(); ringMat.dispose(); }, 240);
@@ -4460,8 +4520,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       u.mesh.visible = false;
       let ax = 0, az = 0;
       if (att && att.id !== u.team) { const dx = u.x - att.x, dz = u.z - att.z, d = Math.hypot(dx, dz); if (d > 0.01) { ax = dx / d; az = dz / d; } }
-      const pow = PIEZA_FUERTE.has(cause) ? 1.6 : 1, pal = MODELOS ? unitPalPj(geoKey(u)) : unitPalFor(u.merc ? 'merc' : u.team), keep = Math.min(1, (BAJA_FUERTE ? 1 : 0.6) * Q.sparks);
-      const kv = BAJA_FUERTE ? 2.1 : 1, ku = BAJA_FUERTE ? 1.45 : 1, kw = BAJA_FUERTE ? 32 : 18;
+      const pow = PIEZA_FUERTE.has(cause) ? 1.6 : 1, pal = MODELOS ? unitPalPj(geoKey(u)) : unitPalFor(u.merc ? 'merc' : u.team), keep = Math.min(1, (BAJA_FUERTE ? 1 : 0.6) * Q.sparks) * (LEGIBLE ? 0.5 : 1);
+      const kv = (BAJA_FUERTE ? 2.1 : 1) * (LEGIBLE ? 0.7 : 1), ku = (BAJA_FUERTE ? 1.45 : 1) * (LEGIBLE ? 0.8 : 1), kw = BAJA_FUERTE ? 32 : 18;
       for (const [lx, ly, lz, ch] of pjVoxOf(PERSONAJES ? u.ch : null)) {
         if (pieces.length >= PIEZA_MAX) break;
         if (Math.random() > keep) continue;
@@ -4472,7 +4532,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           vx: rx / rl * sp + ax * push + (Math.random() - 0.5) * kv, vy: ry / rl * sp * 0.6 + (2.2 + Math.random() * 2.8) * pow * ku, vz: rz / rl * sp + az * push + (Math.random() - 0.5) * kv,
           rx: 0, ry: yaw, rz: 0, wx: (Math.random() - 0.5) * kw, wy: (Math.random() - 0.5) * kw, wz: (Math.random() - 0.5) * kw,
           s: UV * (big ? (BAJA_FUERTE ? 2.1 : 1.6) : (BAJA_FUERTE ? 0.95 : 0.8) + Math.random() * 0.35), c: pal[ch].clone().multiplyScalar(0.92 + Math.random() * 0.12),
-          t: 0, life: PIEZA_SEG + Math.random() * 1.2, rest: false, hot: BAJA_FUERTE ? 0.16 + Math.random() * 0.14 : 0 });
+          t: 0, life: (LEGIBLE ? 1.6 : PIEZA_SEG) + Math.random() * (LEGIBLE ? 0.8 : 1.2), rest: false, hot: BAJA_FUERTE ? 0.16 + Math.random() * 0.14 : 0 });
       }
       if (BAJA_FUERTE) bajaBoom(u, px, py, pz, pow, att);
       if (!own) return;
@@ -4643,7 +4703,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return { team: team.id, colorHex: meta.hex, mesh, hpEl, hpFill, x: mesh.position.x, z: mesh.position.z, hp: team.maxHp * (PERSONAJES && ch && CHARS[ch] ? CHARS[ch].hp : 1), alive: true, dying: false, deathTimer: 0,
         hitFlash: 0, atkCd: 0.1 + i*0.15, offX: off[0], offZ: off[1], respawnT: 0, invuln: 0, shrapCd: 0, crushCd: 0, glow: false, leaving: false, shield: 0, merc: false, mercT: 0, ch, star: false };
     }
-    function layoutUnits(t) { t.units.forEach((u, i) => { const o = unitOffset(i); u.offX = o[0]; u.offZ = o[1]; }); }
+    const sepK = n => 1 + SEPARA * Math.max(0, n - 4);   // v10.7
+    function layoutUnits(t) { const k = sepK(t.units.length); t.units.forEach((u, i) => { const o = unitOffset(i); u.offX = o[0] * k; u.offZ = o[1] * k; }); }
     function removeUnit(t, u) {
       const i = t.units.indexOf(u); if (i >= 0) t.units.splice(i, 1);
       scene.remove(u.mesh); u.mesh.material.dispose(); u.hpEl.remove();
@@ -4727,7 +4788,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     function addGems(team, n) {
-      team.gems += n; team.xp += n * 10; team.ulti = Math.min(100, team.ulti + n * 4.5);
+      team.gems += n; team.xp += n * 10; team.ulti = Math.min(100, team.ulti + n * 4.5 * ULTI_CARGA);
       if (ESCONDE && n > 0) team.hideT = Math.max(0, team.hideT - n * ESCONDE_GEMA);   // v10.3: coger gemas también es jugar
       if (team === myTeam && !SIM) {
         const nowMs = performance.now();
@@ -4745,6 +4806,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const canDesert = (own, att, ownSize, attSize) => DESERTORES && !!own && !!att && att !== own && inGame(att) && teamAlive(att) &&
       ownSize - attSize >= DESERTOR_DIF && attSize < EQUIPO_MAX;
     function damageUnit(u, amount, attackerTeamId, cause = 'bala') {
+      if (cause === 'ulti' && ULTI_FUERZA !== 1) amount *= ULTI_FUERZA;   // v10.7
       if (!u.alive || u.dying || u.invuln > 0) return;
       const att = teamsById[attackerTeamId], own = teamsById[u.team];
       if (PRUEBAS && myTeam) { if (PG.inmune && u.team === myTeam.id) return; if (PG.unGolpe && u.team !== myTeam.id && amount > 0) { u.hp = Math.min(u.hp, 1); u.shield = 0; } }   // v10.5
@@ -4792,7 +4854,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
         }
         shake = Math.max(shake, 0.25);
-        if (att && att.id !== u.team) { att.ulti = Math.min(100, att.ulti + 18); att.kills++; }
+        if (att && att.id !== u.team) { att.ulti = Math.min(100, att.ulti + 18 * ULTI_CARGA); att.kills++; }
         if (stats.killsBy[cause] !== undefined) stats.killsBy[cause]++;
         if (stats.firstKillAt === null) stats.firstKillAt = +matchTime().toFixed(2);
         if (own) own.deaths++;
@@ -4853,7 +4915,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       own.desertersLost++; att.desertersWon++; att.bonusSlots++; stats.desertions++;
       u.team = att.id; u.colorHex = TEAM_META[att.id].hex; u.mesh.geometry = unitGeoFor(att.id + (PERSONAJES && u.ch ? '|' + u.ch : '')); u.hpFill.style.background = att.css;
       u.hp = Math.max(1, Math.round(uMaxHp(att, u) * DESERTOR_VIDA)); u.invuln = 1.5; u.hitFlash = 0; if (PERSONAJES) { u.burnT = 0; u.lastTgt = null; }
-      att.units.push(u); layoutUnits(att);
+      att.units.push(u); layoutUnits(att); if (SEPARA) layoutUnits(own);
       att.slots = Math.max(1, Math.min(EQUIPO_MAX, att.gemSlots + att.bonusSlots));
       checkFusion(att);   // v10.2: el desertor también completa tríos
       spawnBurst(u.x, u.z, u.colorHex, 16, 0.5);
@@ -4987,7 +5049,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function pjTally(t) { const n = {}; for (const u of t.units) if (u.alive && !u.dying && u.ch) n[u.ch] = (n[u.ch] || 0) + (u.star ? 2 : 1); t.pjN = n; }   // v10.2: el ★ cuenta por 2
     function recruitUnit(t, ch = null) {
       const u = makeUnit(t, t.units.length, ch);
-      t.units.push(u); t.recruits++; stats.recruits++;
+      t.units.push(u); if (SEPARA) layoutUnits(t); t.recruits++; stats.recruits++;
       if (!teamAlive(t)) { u.alive = false; u.respawnT = 0; u.mesh.visible = false; u.hpEl.style.display = 'none'; return; } // arrasado: llega al reagruparse
       resolveCircleVoxelCollisions(u); u.mesh.position.set(u.x, 0.35, u.z); u.invuln = 1.2;
       spawnBurst(u.x, u.z, u.colorHex, 10, 0.3);
@@ -5025,7 +5087,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (gridHp[i] <= 0) {
             destroyVoxel(gx, y, gz, teamId);
             broke = true;
-            const owner = teamsById[teamId]; if (owner) owner.ulti = Math.min(100, owner.ulti + 3.0);
+            const owner = teamsById[teamId]; if (owner) owner.ulti = Math.min(100, owner.ulti + 3.0 * ULTI_CARGA);
           } else if (CRACKS && y === 0) {
             const full = MAT_HP[m] || 1;
             if ((before >= full * 0.5 && gridHp[i] < full * 0.5) || (before >= full * 0.25 && gridHp[i] < full * 0.25)) weakened = true;
@@ -7110,8 +7172,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pu.ring = null; pu.mesh = null; if (SIM) continue;
         if (pu.kind === 'meteor') pu.mesh = meteorMesh(); else if (pu.kind === 'stormArea') pu.mesh = stormCloud(pu.r);   // v10.1
         if (pu.noRing) continue;
-        pu.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, pu.r, 32),
-          new THREE.MeshBasicMaterial({ color: TEAM_META[pu.team.id].hex, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        pu.ring = new THREE.Mesh(zoneGeo(pu.r, 32), zoneMat(TEAM_META[pu.team.id].hex, 0.45));
         pu.ring.rotation.x = -Math.PI / 2; pu.ring.position.set(pu.x, 0.15, pu.z); scene.add(pu.ring);
       }
       chests.forEach(chestVisual);
@@ -7629,7 +7690,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       // Los equipos eliminados ya no se mueven, no recogen gemas, no cargan ni lanzan Ulti.
       const aliveTeams = teams.filter(teamAlive);
-      for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
+      for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND * ULTI_CARGA); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
       for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; if (t.wallT > 0) t.wallT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
       if (ESCONDE) for (const t of aliveTeams) hideTick(t, dt);   // v10.3
 
@@ -7900,7 +7961,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       // Particles & debris
       renderSparks(dt);
-      if (!gameActive || pausedByUpgrade) updateDebris(dt, false); // en partida los mueve step()
+      if (!gameActive || (pausedByUpgrade && !REC && !REP)) updateDebris(dt, false);   // v10.7: al grabar, quietos en la pausa de la mejora
+      // en partida los mueve step()
       renderDebris();
       renderRest();
       flushGround();
@@ -7931,6 +7993,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       camera.position.y += (24*cz - camera.position.y)*dt*4 + (Math.random()-0.5)*sh;
       camera.lookAt(camTx, 0, camTz);
       placeSun(camTx, camTz);
+      updateOcc(ft, dt);   // v10.7
       if (chunkFlushNow) { flushChunks(Q.budgetMs); chunkFlushNow = chunks.some(c => c.dirty); }
       if (Q.shadows && Q.shadowEvery > 1 && (++shadowFrame % Q.shadowEvery) === 0) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
@@ -7967,7 +8030,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- v10.6: REPETICIONES ----------
     // No se graba vídeo: se guardan la semilla, el mapa, los mazos y los mandos de cada paso (~50-150 KB) y al verla se vuelve a
     // simular la partida. Por eso solo vale con el mismo motor: REP_MOTOR se cambia cuando una versión nueva altera la partida.
-    const REP_MOTOR = '10.6', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
+    const REP_MOTOR = '10.7', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
     const repEl = id => document.getElementById(id);
     const repClock = t => { const v = Math.max(0, Math.floor(t + 1e-6)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
 
