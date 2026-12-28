@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.9.1</title>
+  <title>Voxel Squad 4 Teams - v10.10</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -676,6 +676,8 @@
     body.portada #links { order: 9; }
     /* v10.2: fusión ★ */
     .unit-hp.star { width: 54px; height: 7px; overflow: visible; border-color: #facc15; box-shadow: 0 0 5px rgba(250,204,21,0.85); }
+    /* v10.10: respiro tras caer un compañero */
+    .unit-hp.respiro { border-color: #e0f2fe; box-shadow: 0 0 0 1px rgba(224,242,254,0.9), 0 0 8px 1px rgba(125,211,252,0.95); }
     /* v10.4: icono del personaje junto a la barra de vida */
     .unit-hp.ic { overflow: visible; }
     .unit-hp.ic .unit-hp-fill { border-radius: 3px; }
@@ -733,7 +735,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.9.1</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.10</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -929,7 +931,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.9.1';
+    const GAME_VERSION = '10.10';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -996,6 +998,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // v10.7: pelea legible. ULTI_CARGA multiplica todo lo que carga la ulti; ULTI_FUERZA, su daño a las unidades;
     // SEPARA, cuánto se abre la formación por cada unidad a partir de la 5.ª
     const ULTI_CARGA = T('ULTI_CARGA', 0.45), ULTI_FUERZA = T('ULTI_FUERZA', 1.7), SEPARA = T('SEPARA', 0.11), LEGIBLE = T('LEGIBLE', true);
+    // v10.10: combates más largos, para que un encuentro no se resuelva de golpe. COMBATE_LARGO false = la v10.9.1.
+    const LARGO = T('COMBATE_LARGO', true);
+    const AGUANTE = T('AGUANTE', LARGO ? 0.7 : 1);   // parte del daño que llega de verdad a un soldado (menos el de las ultis)
+    const RESPIRO = T('RESPIRO', LARGO ? 0.6 : 0), RESPIRO_SEG = T('RESPIRO_SEG', 1.5);   // al caer uno, el resto del escuadrón recibe un 60 % menos durante 1,5 s: no caen en cadena
+    const ULTI_TOPE = T('ULTI_TOPE', LARGO ? 0.5 : 0), ULTI_TOPE_SEG = T('ULTI_TOPE_SEG', 3);   // las ultis pegan entero y no las frena el respiro (sirven para rematar), pero no le quitan a un soldado más de esa parte de su vida máxima en 3 s
+    const VIDA_NIVEL = T('VIDA_NIVEL', LARGO ? 5 : 0);   // vida máxima que gana cada soldado por nivel: las mejoras suben el daño y casi nunca la vida
     const RACHAS = T('RACHAS', true) && !SIM;   // v10.9: contador de bajas y rachas (solo avisos)
     const CIU = T('CIUDAD_VIVA', true) && !SIM;   // v10.8: la ciudad nueva (solo dibujo)
     // Techos que se ocultan alrededor del jugador (rectángulo, más largo hacia la cámara cuanto más alto el vóxel)
@@ -1224,6 +1232,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (DUROS > 0) parts.push(`Por cada unidad de menos que el equipo más grande pegas y aguantas un ${Math.round(DUROS * 100)} % más.`);
       if (RECOMPENSA > 0) parts.push(`Cazar a un equipo más grande da ${RECOMPENSA} gemas más por unidad de diferencia.`);
       if (REGEN) parts.push(`Si pasas ${REGEN_ESPERA} s sin disparar a nadie ni recibir daño, tus unidades recuperan vida poco a poco.`);
+      if (RESPIRO > 0) parts.push(`Cuando cae una de tus unidades, las demás reciben un ${Math.round(RESPIRO * 100)} % menos de daño durante ${RESPIRO_SEG.toLocaleString('es-ES')} s (les brilla la barra de vida), salvo el de las ultis.`);   // v10.10
+      if (ULTI_TOPE > 0) parts.push(`Una ulti no le quita a una unidad más del ${Math.round(ULTI_TOPE * 100)} % de su vida máxima.`);
+      if (VIDA_NIVEL > 0) parts.push(`Cada nivel da a tus unidades ${VIDA_NIVEL} de vida máxima, además de la mejora.`);
       if (DESERTORES) parts.push(`Si matas a una unidad de un equipo con ${DESERTOR_DIF > 1 ? DESERTOR_DIF + ' o más unidades más' : 'más unidades'} que tú, se pasa a tu bando.`);
       if (T('COFRES', true)) parts.push('Cofres: en edificios, entre los escombros de los derrumbes, en el botín de un equipo eliminado y cayendo del cielo (mira el minimapa). Azul = raro (dura más y el arma sale a nivel II); cada minuto cae uno dorado legendario (arma a nivel III, vida y escudo). 7 armas: si repites arma, sube de nivel.');
       if (WIPE_RESPAWN_TIME > 0) parts.push(`Si caen todas tus unidades te reagrupas en ${WIPE_RESPAWN_TIME} s.`);
@@ -5981,7 +5992,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const hpFill = document.createElement('div'); hpFill.className = 'unit-hp-fill'; hpFill.style.background = meta.css;
       hpEl.appendChild(hpFill); hpLayer.appendChild(hpEl);
       return { team: team.id, colorHex: meta.hex, mesh, hpEl, hpFill, x: mesh.position.x, z: mesh.position.z, hp: team.maxHp * (PERSONAJES && ch && CHARS[ch] ? CHARS[ch].hp : 1), alive: true, dying: false, deathTimer: 0,
-        hitFlash: 0, atkCd: 0.1 + i*0.15, offX: off[0], offZ: off[1], respawnT: 0, invuln: 0, shrapCd: 0, crushCd: 0, glow: false, leaving: false, shield: 0, merc: false, mercT: 0, ch, star: false };
+        hitFlash: 0, atkCd: 0.1 + i*0.15, offX: off[0], offZ: off[1], respawnT: 0, invuln: 0, shrapCd: 0, crushCd: 0, glow: false, leaving: false, shield: 0, merc: false, mercT: 0, ch, star: false, ultD: 0, ultT: 0 };
     }
     const sepK = n => 1 + SEPARA * Math.max(0, n - 4);   // v10.7
     function layoutUnits(t) { const k = sepK(t.units.length); t.units.forEach((u, i) => { const o = unitOffset(i); u.offX = o[0] * k; u.offZ = o[1] * k; }); }
@@ -6023,7 +6034,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // v9.7: segundos sin combate (sin disparar a un rival ni recibir daño) y vida recuperada así
         calmT: 0, regenHp: 0,
         // v10.0: mazo, carta en juego (offer: 3 personajes; offerN: cuál va) y lo que hacen los personajes
-        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0, fusions: 0, wallT: 0, hideT: 0, revealT: 0, revealN: 0, revealSec: 0, hideWarn: false
+        deck, offer: null, offerT: 0, offerN: 0, pjN: {}, slowT: 0, gemPickN: 0, pjPicks: {}, bubbleT: 0, fusions: 0, wallT: 0, respT: 0, respP: false, hideT: 0, revealT: 0, revealN: 0, revealSec: 0, hideWarn: false
       };
       for (let i = 0; i < EQUIPO_INICIAL; i++) team.units.push(makeUnit(team, i, deck ? deck.cards[i % deck.cards.length] : null));
       return team;
@@ -6077,6 +6088,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       while (team.xp >= team.nextXp) {
         team.xp -= team.nextXp; team.level++; team.nextXp = Math.round(team.nextXp * 1.35);
+        if (VIDA_NIVEL > 0) { const k = team.units.map(u => uMaxHp(team, u)); team.maxHp += VIDA_NIVEL; team.units.forEach((u, i) => { if (u.alive && !u.dying) u.hp += uMaxHp(team, u) - k[i]; }); }   // v10.10
         if (team === sfxMe()) sfx('nivel');
         if (isHuman(team)) { if (!MP) queueUpgrade(team.level); else { if (!team.upgPend) team.upgT = MP_UPG_SECS; team.upgPend++; } }
         else UPGRADE_POOL[Math.floor(rng()*UPGRADE_POOL.length)].apply(team);
@@ -6097,6 +6109,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (att && own && att !== own) amount = amount * (1 + DUROS * att.under) / (1 + DUROS * own.under);
       if (PERSONAJES && own && amount > 0 && own.pjN.muralla) {   // v10.0: la Muralla protege a los que tiene pegados
         for (const m of own.units) if (m !== u && m.ch === 'muralla' && m.alive && !m.dying && DM.hypot(m.x - u.x, m.z - u.z) < PJ_MURALLA_RADIO * (m.star ? 1.35 : 1)) { amount *= 1 - PJ_MURALLA; break; }
+      }
+      if (own && amount > 0) {   // v10.10
+        if (cause !== 'ulti') amount *= AGUANTE * (RESPIRO > 0 && own.respT > 0 ? 1 - RESPIRO : 1);
+        else if (ULTI_TOPE > 0) { amount = Math.min(amount, Math.max(0, uMaxHp(own, u) * ULTI_TOPE - u.ultD)); u.ultD += amount; u.ultT = ULTI_TOPE_SEG; if (amount <= 0) return; }
       }
       // v7.1 escudo del cofre: absorbe el daño antes que la vida
       if (u.shield > 0) {
@@ -6133,6 +6149,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (own === myTeam && !AI_ONLY) showBanner('Pierdes una unidad: te faltan gemas para mantenerla', 2200);
           }
         }
+        if (RESPIRO > 0 && own) own.respP = true;   // v10.10: cuenta desde el paso siguiente (una explosión pega igual a todos)
         shake = Math.max(shake, 0.25);
         if (att && att.id !== u.team) { att.ulti = Math.min(100, att.ulti + 18 * ULTI_CARGA); att.kills++; if (RACHAS) raBaja(att, u); }
         if (stats.killsBy[cause] !== undefined) stats.killsBy[cause]++;
@@ -6196,7 +6213,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       own.units[i] = rep;
       own.desertersLost++; att.desertersWon++; att.bonusSlots++; stats.desertions++;
       u.team = att.id; u.colorHex = TEAM_META[att.id].hex; u.mesh.geometry = unitGeoFor(att.id + (PERSONAJES && u.ch ? '|' + u.ch : '')); u.hpFill.style.background = att.css;
-      u.hp = Math.max(1, Math.round(uMaxHp(att, u) * DESERTOR_VIDA)); u.invuln = 1.5; u.hitFlash = 0; if (PERSONAJES) { u.burnT = 0; u.lastTgt = null; }
+      u.hp = Math.max(1, Math.round(uMaxHp(att, u) * DESERTOR_VIDA)); u.invuln = 1.5; u.hitFlash = 0; u.ultD = u.ultT = 0; if (PERSONAJES) { u.burnT = 0; u.lastTgt = null; }
       att.units.push(u); layoutUnits(att); if (SEPARA) layoutUnits(own);
       att.slots = Math.max(1, Math.min(EQUIPO_MAX, att.gemSlots + att.bonusSlots));
       checkFusion(att);   // v10.2: el desertor también completa tríos
@@ -6209,7 +6226,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Refuerzo: la unidad vuelve junto a su escuadrón con la vida llena y 1,2 s de invulnerabilidad
     function respawnUnit(team, u, quiet = false) {
       team.respawns++;
-      u.alive = true; u.dying = false; u.hp = uMaxHp(team, u); u.invuln = 1.2; u.hitFlash = 0; if (PERSONAJES) { u.burnT = 0; u.lastTgt = null; }
+      u.alive = true; u.dying = false; u.hp = uMaxHp(team, u); u.invuln = 1.2; u.hitFlash = 0; u.ultD = u.ultT = 0; if (PERSONAJES) { u.burnT = 0; u.lastTgt = null; }
       u.x = team.x + u.offX; u.z = team.z + u.offZ; resolveCircleVoxelCollisions(u);
       const mat = u.mesh.material;
       mat.transparent = false; mat.opacity = 1; mat.emissive.setHex(0x000000); mat.emissiveIntensity = 1; mat.needsUpdate = true;
@@ -6232,6 +6249,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       resolveCircleVoxelCollisions(team, UNIT_RADIUS);
       team.wipeT = 0; team.dashT = 0; team.blockedT = 0; team.unstickT = 0;
       for (const u of team.units.filter(v => v.leaving)) removeUnit(team, u);
+      team.respT = 0; team.respP = false;   // v10.10
       for (const u of team.units) { if (u.dying) { u.dying = false; u.mesh.visible = false; } respawnUnit(team, u, true); u.invuln = 2.5; }
       if (team === myTeam && !AI_ONLY) { showBanner('¡Escuadrón reagrupado!', 1800); sfx('reagrupado'); }
     }
@@ -7671,7 +7689,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- v10.9: CONTADOR DE BAJAS Y RACHAS (arriba a la izquierda) ----------
     // RA mira la partida desde fuera: bajas encadenadas, racha sin caer y quién tumbó a quién. No es estado de la partida (ni huella,
     // ni foto del multijugador, ni rng). Las fotos de la repetición sí la guardan, para poder volver atrás.
-    const RACHA_SEG = T('RACHA_SEG', 4);   // segundos entre una baja y la siguiente para seguir encadenando
+    const RACHA_SEG = T('RACHA_SEG', LARGO ? 5 : 4);   // segundos entre una baja y la siguiente para seguir encadenando
     const BJ_COL = ['#fde68a', '#facc15', '#fb923c', '#ff6b4a', '#d99bff'];
     const RANGOS = [[5, 'En racha', 1], [8, 'Asesino', 2], [12, 'Imparable', 3], [20, 'Leyenda', 4]];   // bajas sin que caiga el escuadrón
     const cadenaTxt = n => n >= 8 ? ['Exterminio', 4] : n >= 5 ? ['Masacre', 3] : n === 4 ? ['Cuádruple baja', 2] : n === 3 ? ['Triple baja', 1] : ['Doble baja', 0];
@@ -9191,7 +9209,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // Los equipos eliminados ya no se mueven, no recogen gemas, no cargan ni lanzan Ulti.
       const aliveTeams = teams.filter(teamAlive);
       for (const t of aliveTeams) { t.ulti = Math.min(100, t.ulti + dt * ULTI_PER_SECOND * ULTI_CARGA); if (t.dashCd > 0) t.dashCd -= dt; if (t.turboT > 0) t.dashCd = Math.min(t.dashCd, 0.6); }
-      for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; if (t.wallT > 0) t.wallT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
+      for (const t of aliveTeams) { t.calmT += dt; if (t.slowT > 0) t.slowT -= dt; if (t.bubbleT > 0) t.bubbleT -= dt; if (t.wallT > 0) t.wallT -= dt; if (t.respP) { t.respP = false; t.respT = RESPIRO_SEG; } else if (t.respT > 0) t.respT -= dt; }   // v9.7 (v10.0: frenado por Voltio)
       if (ESCONDE) for (const t of aliveTeams) hideTick(t, dt);   // v10.3
 
       if (MP) mpApplyInputs(dt);
@@ -9231,6 +9249,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (u.invuln > 0) u.invuln -= dt;
           if (u.shrapCd > 0) u.shrapCd -= dt;
           if (u.crushCd > 0) u.crushCd -= dt;
+          if (u.ultT > 0 && (u.ultT -= dt) <= 0) u.ultD = 0;   // v10.10
           if (u.burnT > 0) {   // v10.0: la quemadura de Brasa
             u.burnT -= dt; u.burnAcc = (u.burnAcc || 0) + PJ_QUEMA_DPS * dt;
             if (u.burnAcc >= 2 || u.burnT <= 0) { const a = u.burnAcc; u.burnAcc = 0; stats.pjBurn += a; damageUnit(u, a, u.burnBy, 'fuego'); if (!u.alive) continue; }
@@ -9373,6 +9392,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const scr = projectToScreen(u.x, (MODELOS ? -0.5 + 2.12 * pjK(u) : PERSONAJES ? 1.62 : 1.35) + groundAt(u.x, u.z), u.z);   // v10.4: a su altura
           if (u.hpEl._st !== u.star) { u.hpEl._st = u.star; u.hpEl.classList.toggle('star', !!u.star); if (MODELOS && u.mesh.material.userData.uOut) u.mesh.material.userData.uOut.value.setHex(u.star ? PJ_BORDE_ESTRELLA : PJ_BORDE_COL); }   // v10.2; v10.4: contorno dorado
           if (PJ_ICONOS) pjIconTick(u, team);
+          if (RESPIRO > 0 && u.hpEl._rs !== team.respT > 0) { u.hpEl._rs = team.respT > 0; u.hpEl.classList.toggle('respiro', u.hpEl._rs); }   // v10.10
           if (scr.visible) {   // v10.1.1: transform y solo si cambia
             const hs = u.hpEl.style; if (hs.display !== 'block') hs.display = 'block';
             const tx = `translate3d(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px,0) translate(-50%,-50%)`;
@@ -9531,7 +9551,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- v10.6: REPETICIONES ----------
     // No se graba vídeo: se guardan la semilla, el mapa, los mazos y los mandos de cada paso (~50-150 KB) y al verla se vuelve a
     // simular la partida. Por eso solo vale con el mismo motor: REP_MOTOR se cambia cuando una versión nueva altera la partida.
-    const REP_MOTOR = '10.7', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
+    const REP_MOTOR = '10.10', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
     const repEl = id => document.getElementById(id);
     const repClock = t => { const v = Math.max(0, Math.floor(t + 1e-6)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
 
