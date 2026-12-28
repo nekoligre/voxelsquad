@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.9</title>
+  <title>Voxel Squad 4 Teams - v10.9.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -485,51 +485,52 @@
     #msg-line .ml-tx.heal { color: #4ade80; }
     #msg-line .ml-tx.focus { color: #fecaca; }
     #msg-line .ml-tx.info { color: #e2e8f0; }
-    /* v10.9: contador de bajas y rachas, arriba a la izquierda, junto a la pausa */
-    #bajas { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(62px + env(safe-area-inset-left)); z-index: 6; pointer-events: none; display: none; color: #f8fafc; font-weight: 900; }
+    /* v10.9: contador de bajas y rachas, arriba a la izquierda, junto a la pausa (v10.9.1: más pequeño) */
+    #bajas { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: calc(62px + env(safe-area-inset-left)); z-index: 6; pointer-events: none; display: none; color: #f8fafc; font-weight: 900; }
     #bajas.on { display: block; }
     body.watch #bajas { display: none; }
-    .bj-top { display: inline-flex; align-items: center; gap: 8px; height: 42px; box-sizing: border-box; padding: 0 12px 0 9px; border-radius: 12px; background: rgba(13,17,23,0.8); border: 1px solid rgba(255,255,255,0.14); }
-    .bj-ic { position: relative; width: 25px; height: 25px; flex: none; }
+    .bj-top { display: inline-flex; align-items: center; gap: 6px; height: 34px; box-sizing: border-box; padding: 0 10px 0 7px; border-radius: 10px; background: rgba(13,17,23,0.8); border: 1px solid rgba(255,255,255,0.14); }
+    .bj-ic { position: relative; width: 20px; height: 20px; flex: none; }
     .bj-ic svg, .bj-ic img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
     .bj-ic svg { fill: #e2e8f0; }
     .bj-ic img { left: -18%; top: -18%; width: 136%; height: 136%; opacity: 0; }
-    .bj-ic.cara::after { content: '\2715'; position: absolute; right: -5px; bottom: -6px; font-size: 14px; line-height: 1; color: #f87171; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-    .bj-n { display: block; min-width: 17px; text-align: center; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
-    .bj-r { display: none; align-items: center; gap: 5px; font-size: 13px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--c); transform-origin: 0 50%; }
+    .bj-ic.cara::after { content: '\2715'; position: absolute; right: -4px; bottom: -5px; font-size: 12px; line-height: 1; color: #f87171; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+    .bj-n { display: block; min-width: 14px; text-align: center; font-size: 21px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .bj-r { display: none; align-items: center; gap: 4px; font-size: 12px; line-height: 1; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; color: var(--c); transform-origin: 0 50%; }
     .bj-r.on { display: inline-flex; }
-    .bj-r svg { width: 12px; height: 14px; flex: none; }
-    .bj-msgs { margin-top: 8px; }
-    .bj-msgs, .bj-f { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
-    .bj-l { box-sizing: border-box; padding: 5px 34px 6px 10px; border-left: 3px solid var(--c); border-radius: 3px 0 0 3px; transform-origin: 0 50%;
+    .bj-r svg { width: 10px; height: 12px; flex: none; }
+    .bj-msgs { margin-top: 10px; }   /* por debajo de la línea de avisos, que puede llegar hasta aquí */
+    .bj-msgs, .bj-f { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .bj-l { box-sizing: border-box; padding: 3px 26px 4px 8px; border-left: 3px solid var(--c); border-radius: 3px 0 0 3px; transform-origin: 0 50%;
       background: linear-gradient(90deg, rgba(8,11,18,0.88), rgba(8,11,18,0.74) 72%, rgba(8,11,18,0)); }
     .bj-m { display: none; transform-origin: 0 0; }   /* crece hacia abajo: no pisa la línea de avisos */
     .bj-f { overflow: hidden; }   /* los avisos salen del borde, no por encima de la lupa */
-    .bj-t { font-size: 23px; line-height: 1.08; text-transform: uppercase; white-space: nowrap; color: var(--c); text-shadow: 0 2px 0 rgba(0,0,0,0.6); }
-    .bj-t b { margin-left: 0.32em; font-size: 1.2em; line-height: 0.9; color: #fff; }
-    .bj-k { font-size: 11px; line-height: 1.25; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: #cbd5e1; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
-    .bj-s { font-size: 13px; line-height: 1.3; font-weight: 800; white-space: nowrap; color: #e2e8f0; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+    .bj-t { font-size: 18px; line-height: 1.08; text-transform: uppercase; white-space: nowrap; color: var(--c); text-shadow: 0 2px 0 rgba(0,0,0,0.6); }
+    .bj-t b { margin-left: 0.32em; font-size: 1.15em; line-height: 0.9; color: #fff; }
+    .bj-f .bj-t { font-size: 15px; line-height: 1.2; }
+    .bj-k { display: inline; margin-right: 0.15em; font-size: 11px; letter-spacing: 0.05em; color: #cbd5e1; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }   /* «Eliminas a», en la misma línea que el equipo */
+    .bj-s { font-size: 12px; line-height: 1.25; font-weight: 800; white-space: nowrap; color: #e2e8f0; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
     .bj-s:empty { display: none; }
-    .bj-bar { width: 150px; height: 3px; margin-top: 4px; border-radius: 9px; background: rgba(255,255,255,0.16); overflow: hidden; }
+    .bj-bar { width: 112px; height: 3px; margin-top: 3px; border-radius: 9px; background: rgba(255,255,255,0.16); overflow: hidden; }
     .bj-bar i { display: block; height: 100%; background: var(--c); transform-origin: 0 50%; }
     @media (max-width: 1149px) {   /* el móvil: a la altura del marcador, y los mensajes por debajo de la línea de avisos */
-      #bajas { top: calc(8px + env(safe-area-inset-top)); }
-      .bj-top { height: 25px; gap: 5px; padding: 0 9px 0 6px; border-radius: 9px; }
-      .bj-ic { width: 17px; height: 17px; }
-      .bj-ic.cara::after { font-size: 10px; right: -4px; bottom: -4px; }
-      .bj-n { font-size: 19px; min-width: 12px; }
-      .bj-r { font-size: 11px; gap: 3px; letter-spacing: 0.02em; }
-      .bj-r svg { width: 9px; height: 10px; }
-      .bj-msgs { margin-top: 27px; }
-      .bj-msgs, .bj-f { gap: 4px; }
-      .bj-l { padding: 3px 26px 4px 8px; }
-      .bj-t { font-size: 17px; }
-      .bj-k { letter-spacing: 0.08em; }
-      .bj-s { font-size: 12px; }
-      .bj-bar { width: 118px; margin-top: 3px; }
-      .bj-l.imp ~ .bj-l.imp .bj-k, .bj-l.imp ~ .bj-l.imp .bj-t + .bj-s { display: none; }   /* dos equipos seguidos: del primero queda el nombre */
-      #bajas.pila .bj-r { position: absolute; left: 0; top: 52px; padding: 3px 8px 3px 6px; border-radius: 99px; background: rgba(13,17,23,0.8); }   /* no cabe al lado del marcador */
-      #bajas.pila .bj-msgs { margin-top: 49px; }
+      #bajas { top: calc(9px + env(safe-area-inset-top)); }
+      .bj-top { height: 23px; gap: 4px; padding: 0 8px 0 5px; border-radius: 8px; }
+      .bj-ic { width: 15px; height: 15px; }
+      .bj-ic.cara::after { font-size: 9px; right: -3px; bottom: -3px; }
+      .bj-n { font-size: 17px; min-width: 11px; }
+      .bj-r { font-size: 11px; gap: 3px; letter-spacing: 0; }
+      .bj-r svg { width: 8px; height: 9px; }
+      .bj-msgs { margin-top: 28px; }
+      .bj-l { padding: 2px 20px 3px 7px; }
+      .bj-t { font-size: 15px; }
+      .bj-f .bj-t { font-size: 13px; }
+      .bj-k { font-size: 11px; letter-spacing: 0.02em; }
+      .bj-s { font-size: 11px; }
+      .bj-bar { width: 92px; margin-top: 2px; }
+      .bj-l.imp ~ .bj-l.imp .bj-s { display: none; }   /* dos equipos seguidos: del primero queda el nombre */
+      #bajas.pila .bj-r { position: absolute; left: 0; top: 51px; padding: 3px 7px 3px 5px; border-radius: 99px; background: rgba(13,17,23,0.8); }   /* no cabe al lado del marcador */
+      #bajas.pila .bj-msgs { margin-top: 48px; }
       #bajas.lado .bj-msgs { margin-left: 130px; }
       #bajas.lado.pila .bj-r { left: 130px; }   /* multijugador: el panel de mejoras ocupa esa esquina */
     }
@@ -732,7 +733,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.9</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.9.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -928,7 +929,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.9';
+    const GAME_VERSION = '10.9.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -7696,7 +7697,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const el = document.getElementById('bajas'), $ = q => el.querySelector(q), s = el.querySelectorAll('.bj-m .bj-s');
       return { el, top: $('.bj-top'), ic: $('.bj-ic'), svg: $('.bj-ic svg'), img: $('.bj-ic img'), n: $('.bj-n'), r: $('.bj-r'), rt: $('.bj-r span'), m: $('.bj-m'), mt: $('.bj-m .bj-t span'), mx: $('.bj-m .bj-t b'),
         bar: $('.bj-bar'), bari: $('.bj-bar i'), s1: s[0], s2: s[1], f: $('.bj-f'), barra: document.querySelector('.top-bar'), mejora: document.getElementById('upgrade-modal'),
-        on: false, id: '', k: 0, rk: -1, mk: '', sinc: true, tPop: 9, tCara: 9, tRk: 9, tM: 9, lv: 0, cabe: 0, tCaja: 0, caja: null, cartas: [] };
+        on: false, id: '', k: 0, rk: -1, mk: '', sinc: true, tPop: 9, tCara: 9, tRk: 9, tM: 9, lv: 0, cabe: 0, sal: 0.5, tCaja: 0, caja: null, cartas: [] };
     })();
     const bjAntes = () => RACHAS && !!myTeam && (myTeam.kills > 0 || myTeam.wipeT > 0 || !inGame(myTeam));   // ya hay algo que enseñar
     function bjReset() { if (!BJ) return; raEv.length = 0; BJ.sinc = true; for (const c of BJ.cartas) c.el.remove(); BJ.cartas = []; }
@@ -7707,8 +7708,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const j = imp ? 0 : BJ.cartas.filter(c => c.imp).length; BJ.f.insertBefore(el, BJ.f.children[j] || null); BJ.cartas.splice(j, 0, { el, t: 0, vida, imp }); BJ.tCaja = 0;
       bjPoda();
     }
-    function bjPoda() {   // en el móvil, una sola mientras haya bajas encadenadas o «eliminado»: que la columna no llegue a la pelea
-      const max = VH >= 500 ? 3 : BJ.mk ? 1 : 2;
+    function bjPoda() {   // dos como mucho y, en el móvil, una sola mientras haya bajas encadenadas o «eliminado»: que la columna no llegue a la pelea
+      const max = VH < 500 && BJ.mk ? 1 : 2;
       while (BJ.cartas.length > max) { let i = BJ.cartas.length - 1; while (i > 0 && BJ.cartas[i].imp) i--; if (i === 0) i = BJ.cartas.length - 1; BJ.cartas.splice(i, 1)[0].el.remove(); }
     }
     // Las flechas de los rivales no se meten debajo de los mensajes: se acercan al centro por su misma dirección. k = distancia; dx, dy = rumbo desde el centro
@@ -7721,8 +7722,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (e.k === 'rival') { bjCarta(e.att.css, 3, false, bjTx('bj-s', [e.att.label, e.att.css], e.r === 3 ? ' ya es leyenda' : ' está imparable')); return; }
       const { own, att } = e;
       if (att !== myTeam) { bjCarta(own.css, 3, false, bjTx('bj-s', ...(att ? [[att.label, att.css], ' elimina a ', [own.label, own.css]] : [[own.label, own.css], ' ha caído']), e.fuera ? ' · fuera' : '')); return; }
-      const mas = [e.fuera && 'Fuera de la partida', e.racha >= RANGOS[1][0] && `Cortas su racha de ${e.racha}`, e.venganza && '¡Venganza!', e.q > 1 && `${e.q} equipos seguidos`].filter(Boolean).slice(0, VW < 1150 ? 1 : 2).join(' · ');   // en el móvil, solo lo más importante
-      bjCarta(own.css, 3.8, true, bjTx('bj-k', 'Has eliminado a'), bjTx('bj-t', own.label), mas && bjTx('bj-s', mas));
+      const mas = [e.fuera && 'Fuera de la partida', e.racha >= RANGOS[1][0] && `Cortas su racha de ${e.racha}`, e.venganza && '¡Venganza!', e.q > 1 && `${e.q} equipos seguidos`].filter(Boolean)[0];   // solo lo más importante
+      const t = bjTx('bj-t', own.label); t.prepend(bjTx('bj-k', 'Eliminas a '));
+      bjCarta(own.css, 3.8, true, t, mas && bjTx('bj-s', mas));
     }
     function bjFrame(dt) {   // cada fotograma; con dt (no con reloj) para que se pare en la pausa y vaya al ritmo de la repetición
       if (!BJ) return;
@@ -7753,9 +7755,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         sube = !mudo && r > BJ.rk; BJ.rk = r; BJ.cabe = 0;
         BJ.r.classList.toggle('on', r >= 0);
         if (r >= 0) { BJ.rt.textContent = RANGOS[r][1]; BJ.r.style.setProperty('--c', BJ_COL[RANGOS[r][2]]); }
-        if (sube) { BJ.tRk = 0; const c = BJ_COL[RANGOS[r][2]]; bjCarta(c, 2.8, false, bjTx('bj-s', [RANGOS[r][1].toUpperCase(), c], ` · ${RANGOS[r][0]} sin caer`)); if (mio) sfx('rango', null, null, { r }); }
+        if (sube) { BJ.tRk = 0; if (mio) sfx('rango', null, null, { r }); }
       }
-      if (BJ.tRk < 0.4) { BJ.tRk += dt; const k = Math.max(0, 1 - BJ.tRk / 0.4); BJ.r.style.transform = `scale(${(1 + 0.5 * k * k).toFixed(3)})`; }
       // lo del momento: bajas encadenadas o «eliminado»
       const pasa = raT - a.at, cae = who.wipeT > 0, fuera = !inGame(who);
       const mk = cae ? 'cae' : fuera ? (matchTime() - who.eliminatedAt < 7 ? 'fuera' : '') : a.c >= 2 && pasa < RACHA_SEG + 0.25 ? 'c' + a.c : '';
@@ -7790,8 +7791,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       BJ.cabe -= dt;
       if (BJ.cabe <= 0 && on) {
         BJ.cabe = 3; BJ.el.classList.remove('pila');
-        if (r >= 0) BJ.el.classList.toggle('pila', BJ.top.getBoundingClientRect().right > BJ.barra.getBoundingClientRect().left - 5);
+        if (r >= 0) { const d = BJ.barra.getBoundingClientRect().left - BJ.top.getBoundingClientRect().right, no = d < 5; BJ.el.classList.toggle('pila', no); BJ.sal = no ? 0.5 : Math.min(0.5, (d + 6) / BJ.r.offsetWidth); }   // sal: cuánto puede crecer sin tocar el marcador
       }
+      if (BJ.tRk < 0.4) { BJ.tRk += dt; const k = Math.max(0, 1 - BJ.tRk / 0.4); BJ.r.style.transform = `scale(${(1 + BJ.sal * k * k).toFixed(3)})`; }
       if ((BJ.tCaja -= dt) <= 0) { BJ.tCaja = 0.5; const c = BJ.cartas.length || mk ? BJ.f.parentNode.getBoundingClientRect() : null; BJ.caja = c && [c.left, c.top, c.right - 4, c.bottom + 14]; }
       const lado = !!MP && tactil && BJ.mejora.style.display !== 'none' && !REP; if (lado !== BJ.lado) { BJ.lado = lado; BJ.el.classList.toggle('lado', lado); }
     }
