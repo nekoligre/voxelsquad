@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.11</title>
+  <title>Voxel Squad 4 Teams - v10.12</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -735,9 +735,9 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.11</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.12</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
-    <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
+    <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 112×112 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
       <div class="card sq-old" data-squad="breacher">
         <span class="role">Demolición</span>
@@ -931,7 +931,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.11';
+    const GAME_VERSION = '10.12';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -981,7 +981,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // ---------- CONFIG ----------
-    const GRID_X = 96, GRID_Y = 10, GRID_Z = 96;
+    // v10.12: calles más anchas. Mismos edificios y la ciudad crece de 96×96 a 112×112: las calles pasan de 3 casillas a 6 (5 alrededor de la bóveda).
+    // SEP = lo que se aparta cada anillo respecto a antes: la 2.ª manzana, la 3.ª y la bóveda
+    const CALLES_ANCHAS = T('CALLES_ANCHAS', true), SEP = CALLES_ANCHAS ? [3, 6, 8] : [0, 0, 0];
+    const LLUVIA_MARGEN = T('LLUVIA_MARGEN', SEP[2]);   // las gemas y los cofres del cielo caen en la misma superficie que antes, dejando libre este borde: si no, los equipos se reparten más y pelean menos
+    const GEMA_ESCOMBRO = T('GEMA_ESCOMBRO', CALLES_ANCHAS ? 0.042 : 0.03);   // probabilidad de que un bloque roto suelte una gema: con las casas más separadas se rompen menos bloques, y así salen las mismas gemas
+    const GRID_X = 96 + 2 * SEP[2], GRID_Y = 10, GRID_Z = GRID_X;
     const CHUNK_SIZE = 16;
     const CHUNKS_X = GRID_X / CHUNK_SIZE, CHUNKS_Z = GRID_Z / CHUNK_SIZE;
     const CENTER_X = GRID_X / 2, CENTER_Z = GRID_Z / 2;
@@ -2733,18 +2738,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let k = 0, n = (x1 - x0) * (z1 - z0) * 1.6; k < n; k++) { const x = x0 + R() * (x1 - x0 - 0.5), z = z0 + R() * (z1 - z0 - 0.4), w = 0.25 + R() * 0.7; gRect(x, z, Math.min(x1, x + w), Math.min(z1, z + 0.25), SU.cesped2, 0.12, 0.6); }
       for (const [a, b, c, d] of [[x0, z0, x1, z0 + t], [x0, z1 - t, x1, z1], [x0, z0, x0 + t, z1], [x1 - t, z0, x1, z1]]) gRect(a, b, c, d, '#9b968a', 0.05);
     }
-    const CALLES = [12, 26, 38, 55, 67, 81], MANZ = [[0, 11], [15, 25], [29, 37], [41, 54], [58, 66], [70, 80], [84, 95]];   // calles de 3 casillas y manzanas entre ellas
+    // Calles [primera casilla, ancho] y manzanas [primera, última] entre ellas. MED = centro del mapa; ASF = medio ancho del asfalto (lo demás de la calle es acera)
+    const CALLES = [], MANZ = [], MED = (GRID_X - 1) / 2, ASF = CALLES_ANCHAS ? 2 : 1, calleMed = c => c[0] + (c[1] - 1) / 2;
+    { const w = [3 + SEP[0], 3 + SEP[1] - SEP[0], 3 + SEP[2] - SEP[1]]; let u = 0; [12, 11, 9, 14, 9, 11, 12].forEach((m, i) => { MANZ.push([u, u + m - 1]); u += m; if (i < 6) { const a = w[Math.min(i, 5 - i)]; CALLES.push([u, a]); u += a; } }); }
+    const PLZ = MED - CALLES[2][0] + 0.5, AREA = (GRID_X / 96) ** 2;   // medio lado de la plaza de la bóveda; cuánto más grande es el mapa que el de 96
+    // Lo pintado en el carril que llega a un cruce: línea de detención en v (donde acaba el paso de cebra) y, a veces, una flecha. sur = el cruce queda hacia el +
+    function gCarril(c, v, sur, flecha) {
+      const d = sur ? -1 : 1, pinta = (u0, u1, a, b) => { const e = v + d * a, f = v + d * b, z0 = Math.min(e, f), z1 = Math.max(e, f);   // a, b: distancia al cruce; u0, u1: a lo ancho, dentro de su mitad
+        const x0 = c - d * u0, x1 = c - d * u1; gRect(Math.min(x0, x1), z0, Math.max(x0, x1), z1, SU.raya, 0.12, 0.75); const y0 = c + d * u0, y1 = c + d * u1; gRect(z0, Math.min(y0, y1), z1, Math.max(y0, y1), SU.raya, 0.12, 0.75); };
+      pinta(-0.2, -ASF + 0.15, 0.25, 0.5); if (!flecha) return;
+      pinta(-ASF / 2 - 0.125, -ASF / 2 + 0.125, 1.9, 2.75); for (let k = 0; k < 4; k++) pinta(-ASF / 2 - 0.125 * (k + 1), -ASF / 2 + 0.125 * (k + 1), 1.4 + k * 0.125, 1.525 + k * 0.125);
+    }
     function ciuGroundBase(R, ciudad) {   // calles, aceras, plaza y ronda: siempre iguales
       const N = GRID_X - 0.5, t = 1 / GP; gB.fill(255);
       gRect(G0, G0, G0 + GRID_X + GROUND_PAD, G0 + GRID_Z + GROUND_PAD, SU.asfalto, 0.07);
-      for (let k = 0; k < 260; k++) { const x = R() * 112 - 8, z = R() * 112 - 8, w = 0.6 + R() * 2.4, d = 0.5 + R() * 1.6; gRect(x, z, x + w, z + d, R() < 0.5 ? SU.asfalto2 : '#555a63', 0.07, 0.35 + R() * 0.3); }   // remiendos
+      for (let k = 0; k < 260 * AREA; k++) { const x = R() * (GRID_X + 16) - 8, z = R() * (GRID_X + 16) - 8, w = 0.6 + R() * 2.4, d = 0.5 + R() * 1.6; gRect(x, z, x + w, z + d, R() < 0.5 ? SU.asfalto2 : '#555a63', 0.07, 0.35 + R() * 0.3); }   // remiendos
       // La ronda de fuera, por la que pasa el tráfico: acera pegada al mapa y dos carriles
       for (const [a, b] of [[-0.5, N]]) { const p = 1.1; gAcera(a - p, a - p, b + p, a, SU.acera, 1); gAcera(a - p, b, b + p, b + p, SU.acera, 1); gAcera(a - p, a, a, b, SU.acera, 1); gAcera(b, a, b + p, b, SU.acera, 1); }
-      for (let v = -7; v < 103; v += 2.4) for (const c of [-4.7, N + 4.2]) { gRect(v, c - t, v + 1.2, c + t, SU.raya, 0.12, 0.8); gRect(c - t, v, c + t, v + 1.2, SU.raya, 0.12, 0.8); }
+      for (let v = -7; v < GRID_X + 7; v += 2.4) for (const c of [-4.7, N + 4.2]) { gRect(v, c - t, v + 1.2, c + t, SU.raya, 0.12, 0.8); gRect(c - t, v, c + t, v + 1.2, SU.raya, 0.12, 0.8); }
       if (ciudad) {
-        for (const [za, zb] of MANZ) for (const [xa, xb] of MANZ) {
-          const x0 = xa === 0 ? -0.5 : xa - 1, x1 = xb === 95 ? N : xb + 1, z0 = za === 0 ? -0.5 : za - 1, z1 = zb === 95 ? N : zb + 1;
-          const cx = xa === 41, cz = za === 41, ex = xa === 0 || xb === 95, ez = za === 0 || zb === 95;
+        const desde = i => i === 0 ? -0.5 : calleMed(CALLES[i - 1]) + ASF, hasta = i => i === 6 ? N : calleMed(CALLES[i]) - ASF;   // la manzana i con sus aceras
+        for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) {
+          const x0 = desde(i), x1 = hasta(i), z0 = desde(j), z1 = hasta(j);
+          const cx = i === 3, cz = j === 3, ex = i === 0 || i === 6, ez = j === 0 || j === 6;
           if (cx && cz) continue;
           if (cx || cz) {   // el paseo que va de los bordes a la bóveda
             gAcera(x0, z0, x1, z1, ex || ez ? SU.acera : SU.plaza, ex || ez ? 1 : 2);
@@ -2756,21 +2772,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           } else gAcera(x0, z0, x1, z1);
         }
         // La plaza de la bóveda
-        gAcera(37.5, 37.5, 57.5, 57.5, SU.plaza, 1);
-        for (let k = 0; k < 5; k++) { const q = 38.5 + k * 0.8; if (k % 2 === 0) { gRect(q, q, 95 - q, q + 0.25, SU.plaza2, 0.05); gRect(q, 95 - q - 0.25, 95 - q, 95 - q, SU.plaza2, 0.05); gRect(q, q, q + 0.25, 95 - q, SU.plaza2, 0.05); gRect(95 - q - 0.25, q, 95 - q, 95 - q, SU.plaza2, 0.05); } }
+        gAcera(MED - PLZ, MED - PLZ, MED + PLZ, MED + PLZ, SU.plaza, 1);
+        for (let k = 0; k < (CALLES_ANCHAS ? 7 : 5); k++) { const q = MED - PLZ + 1 + k * 0.8, Q1 = 2 * MED - q; if (k % 2 === 0) { gRect(q, q, Q1, q + 0.25, SU.plaza2, 0.05); gRect(q, Q1 - 0.25, Q1, Q1, SU.plaza2, 0.05); gRect(q, q, q + 0.25, Q1, SU.plaza2, 0.05); gRect(Q1 - 0.25, q, Q1, Q1, SU.plaza2, 0.05); } }
         // Calles: raya discontinua, pasos de cebra en los cruces y flechas
-        const enPlaza = (a, b) => a >= 37 && a <= 57 && b >= 37 && b <= 57;
-        for (const s of CALLES) {
-          const c = s + 1;
-          for (const [a, b] of MANZ) {
-            if ((s === 38 || s === 55) && a === 41) continue;
-            const p = a === 0 ? 0 : a - 0.5, q = b === 95 ? 95 : b + 0.5;
-            for (let v = p + 1.9; v < q - 2; v += 1.75) { gRect(c - t, v, c + t, v + 0.875, SU.raya, 0.12, 0.75); gRect(v, c - t, v + 0.875, c + t, SU.raya, 0.12, 0.75); }
-            for (const [e, on] of [[p + 0.1, a !== 0], [q - 1.1, b !== 95]]) if (on) for (let k = 0; k < 4; k++) { const o = c - 0.94 + k * 0.5; gRect(o, e, o + 0.28, e + 1, SU.raya, 0.1, 0.8); gRect(e, o, e + 1, o + 0.28, SU.raya, 0.1, 0.8); }
+        const paso = CALLES_ANCHAS ? 1.375 : 1;   // fondo del paso de cebra
+        for (let k = 0; k < 6; k++) {
+          const c = calleMed(CALLES[k]);
+          for (let i = 0; i < 7; i++) {
+            if ((k === 2 || k === 3) && i === 3) continue;
+            const p = i === 0 ? 0 : desde(i) + 0.5, q = i === 6 ? GRID_X - 1 : hasta(i) - 0.5;
+            for (let v = p + 0.9 + paso; v < q - 1 - paso; v += 1.75) { gRect(c - t, v, c + t, v + 0.875, SU.raya, 0.12, 0.75); gRect(v, c - t, v + 0.875, c + t, SU.raya, 0.12, 0.75); }
+            for (const [e, on] of [[p + 0.1, i !== 0], [q - 0.1 - paso, i !== 6]]) if (on) for (let k = 0; k < 4 * ASF; k++) { const o = c - ASF + 0.06 + k * 0.5; gRect(o, e, o + 0.28, e + paso, SU.raya, 0.1, 0.8); gRect(e, o, e + paso, o + 0.28, SU.raya, 0.1, 0.8); }
+            if (CALLES_ANCHAS) for (const sur of [false, true]) if (sur ? i !== 6 : i !== 0) gCarril(c, sur ? q - 0.1 - paso : p + 0.1 + paso, sur, R() < 0.4);
           }
         }
         const col = Object.fromEntries(Object.entries(TEAM_META).map(([k, v]) => [k, v.css]));
-        for (const [x, z, k] of [[6, 6, 'blue'], [89, 6, 'red'], [6, 89, 'amber'], [89, 89, 'emerald']]) { gDisc(x, z, 4.6, '#2c3036', 0.5, 4.1); gDisc(x, z, 4.5, col[k], 0.42, 4.2); gDisc(x, z, 1.2, col[k], 0.25, 0.8); }
+        for (const [x, z, k] of [[6, 6, 'blue'], [GRID_X - 7, 6, 'red'], [6, GRID_X - 7, 'amber'], [GRID_X - 7, GRID_X - 7, 'emerald']]) { gDisc(x, z, 4.6, '#2c3036', 0.5, 4.1); gDisc(x, z, 4.5, col[k], 0.42, 4.2); gDisc(x, z, 1.2, col[k], 0.25, 0.8); }
       } else gAcera(-0.5, -0.5, N, N, '#7f7d78', 2);
     }
     function ciuGround(R, ciudad) {
@@ -2794,13 +2811,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       // Manchas, grietas y tapas de alcantarilla
       ciuTapas.length = 0;
-      for (let k = 0; k < 90; k++) { const x = R() * 95, z = R() * 95; gDisc(x, z, 0.3 + R() * 0.8, '#2b2d31', 0.1 + R() * 0.16); }
-      for (let k = 0; k < 120; k++) { let x = R() * 95, z = R() * 95, a = R() * 6.28; for (let s = 0; s < 14; s++) { gMul(x, z, x + t, z + t, 0.68); a += (R() - 0.5) * 1.2; x += Math.cos(a) * t; z += Math.sin(a) * t; } }
-      if (ciudad) for (const a of CALLES) for (const b of CALLES) if (R() < 0.6) { const x = a + 0.5 + R(), z = b + 0.5 + R(); if (R() < 0.5) ciuTapas.push({ x, z }); gDisc(x, z, 0.42, '#33363b', 0.9); gDisc(x, z, 0.36, '#6c6f74', 0.8); gDisc(x, z, 0.22, '#4a4d52', 0.8); }
+      for (let k = 0; k < 90 * AREA; k++) { const x = R() * (GRID_X - 1), z = R() * (GRID_X - 1); gDisc(x, z, 0.3 + R() * 0.8, '#2b2d31', 0.1 + R() * 0.16); }
+      for (let k = 0; k < 120 * AREA; k++) { let x = R() * (GRID_X - 1), z = R() * (GRID_X - 1), a = R() * 6.28; for (let s = 0; s < 14; s++) { gMul(x, z, x + t, z + t, 0.68); a += (R() - 0.5) * 1.2; x += Math.cos(a) * t; z += Math.sin(a) * t; } }
+      if (ciudad) for (const a of CALLES) for (const b of CALLES) if (R() < 0.6) { const x = calleMed(a) + (R() - 0.5) * (2 * ASF - 1), z = calleMed(b) + (R() - 0.5) * (2 * ASF - 1); if (R() < 0.5) ciuTapas.push({ x, z }); gDisc(x, z, 0.42, '#33363b', 0.9); gDisc(x, z, 0.36, '#6c6f74', 0.8); gDisc(x, z, 0.22, '#4a4d52', 0.8); }
       ciuGTex.needsUpdate = true;
     }
 
-    // Sombra de contacto: el suelo se oscurece junto a los bloques. Textura de 96×96 con la ocupación difuminada; se actualiza al redibujar cada trozo
+    // Sombra de contacto: el suelo se oscurece junto a los bloques. Textura con la ocupación (una casilla, un téxel) difuminada; se actualiza al redibujar cada trozo
     const aoB = CIU ? new Uint8Array(GRID_X * GRID_Z * 4) : null, CIU_AO = { value: null };
     let ciuGTex = null;
     function ciuAoRect(x0, z0) {
@@ -3030,32 +3047,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const luz = p => { if (p) { p.luz = 1; if (R() < 0.05) p.ph = 64 + Math.floor(R() * 60); } return p; };
       const g3 = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < GRID_X && z < GRID_Z && y < GRID_Y ? grid[idx(x, y, z)] : 0;
       if (ciudad) {
-        const enPlaza = (a, e) => a > 36 && a < 59 && e > 36 && e < 59;
+        const enPlaza = (a, e) => Math.abs(a - MED) < PLZ + 1.5 && Math.abs(e - MED) < PLZ + 1.5, es = ASF + 0.32;
         // cruces: semáforos en dos esquinas
-        for (const a of CALLES) for (const e of CALLES) if (!enPlaza(a + 1, e + 1) && R() < 0.5) { const s = R() < 0.5 ? 1 : -1; suelo('semaforo', a + 1 + s * 1.32, e + 1 - 1.32, 0, { v: Math.floor(R() * 4) }); if (R() < 0.6) suelo('semaforo', a + 1 - s * 1.32, e + 1 + 1.32, 0, { v: Math.floor(R() * 4) }); }
+        for (const a of CALLES.map(calleMed)) for (const e of CALLES.map(calleMed)) if (!enPlaza(a, e) && R() < 0.5) { const s = R() < 0.5 ? 1 : -1; suelo('semaforo', a + s * es, e - es, 0, { v: Math.floor(R() * 4) }); if (R() < 0.6) suelo('semaforo', a - s * es, e + es, 0, { v: Math.floor(R() * 4) }); }
         // calles: por cada tramo, farolas, árboles y lo demás pegado a las aceras; coches aparcados de vez en cuando
-        for (const c0 of CALLES) for (const [a, e] of MANZ) for (const vert of [0, 1]) {
-          const c = c0 + 1; if ((c0 === 38 || c0 === 55) && a === 41) continue;
-          const at = (k, u, off, rot, o) => vert ? suelo(k, c + off, u, rot, o) : suelo(k, u, c + off, rot + H, o), ini = a === 0 ? 1.5 : a + 0.5, fin = e === 95 ? 93.5 : e - 0.5;
+        for (let k = 0; k < 6; k++) for (let i = 0; i < 7; i++) for (const vert of [0, 1]) {
+          const c = calleMed(CALLES[k]), [a, e] = MANZ[i], ac = Math.min(CALLES[k][1] / 2 - 0.2, ASF + 0.45), gira = CALLES_ANCHAS && !vert; if ((k === 2 || k === 3) && i === 3) continue;   // gira: en las de lado a lado, el carril de la derecha es el otro
+          const at = (k, u, off, rot, o) => vert ? suelo(k, c + off, u, rot, o) : suelo(k, u, c + off, rot + H, o), ini = i === 0 ? 1.5 : a + 0.5, fin = i === 6 ? GRID_X - 2.5 : e - 0.5;
           let lado = R() < 0.5 ? 1 : -1;
           for (let u = ini + R(); u < fin; u += 2.1 + R() * 1.4) {
-            const q = R(), o = lado * 1.3; lado = -lado;
+            const q = R(), o = lado * ac; lado = -lado;
             if (q < 0.3) luz(at('farola', u, o, 0)); else if (q < 0.42) at('arbol', u, o * 1.02, R() * 6, { s: 0.72 + R() * 0.2, v: Math.floor(R() * 6) }); else if (q < 0.5) at('papelera', u, o, 0); else if (q < 0.57) at('banco', u, o, lado > 0 ? H : -H);
             else if (q < 0.62) at('boca', u, o, 0); else if (q < 0.67) at('buzon', u, o, vert ? 0 : -H); else if (q < 0.73) at('senal', u, o, vert ? 0 : -H); else if (q < 0.78) at('contenedor', u, o * 0.95, H); else if (q < 0.82) at('bici', u, o, R() * 0.6 - 0.3);
           }
-          if (R() < 0.42 && fin - ini > 5) { const s = R() < 0.5 ? 1 : -1; at(R() < 0.2 ? 'furgo' : 'coche', ini + 2 + R() * (fin - ini - 4), s * 0.46, s > 0 ? PI : 0); }
+          if (R() < 0.42 && fin - ini > 5) { const s = R() < 0.5 ? 1 : -1; at(R() < 0.2 ? 'furgo' : 'coche', ini + 2 + R() * (fin - ini - 4), s * (ASF - 0.54), (s > 0) !== gira ? PI : 0); if (CALLES_ANCHAS && R() < 0.55) at(R() < 0.2 ? 'furgo' : 'coche', ini + 2 + R() * (fin - ini - 4), -s * (ASF - 0.54), (s > 0) !== gira ? 0 : PI); }
         }
         // el paseo: árboles en el césped, bancos y farolas a los lados del camino
-        for (const [za, zb] of [[15, 25], [29, 37], [58, 66], [70, 80]]) for (const vert of [0, 1]) {
-          const at = (k, u, off, rot, o) => vert ? suelo(k, 47.5 + off, u, rot, o) : suelo(k, u, 47.5 + off, rot, o);
+        for (const [za, zb] of [MANZ[1], MANZ[2], MANZ[4], MANZ[5]]) for (const vert of [0, 1]) {
+          const at = (k, u, off, rot, o) => vert ? suelo(k, MED + off, u, rot, o) : suelo(k, u, MED + off, rot, o);
           for (const s of [-1, 1]) {
             for (let u = za + 0.5 + R(); u < zb; u += 2 + R()) { const q = R(); if (q < 0.42) at('arbol', u, s * 6.55, R() * 6, { s: 0.85 + R() * 0.3, v: Math.floor(R() * 6) }); else if (q < 0.55) at('cipres', u, s * 6.55, 0, { s: 0.9 + R() * 0.25 }); else at('mata', u, s * 6.55, R() * 6); }
             luz(at('farola', (za + zb) / 2 + s * 3.4, s * 1.3, 0)); at('banco', (za + zb) / 2 + s * 1.2, -s * 1.45, vert ? (s > 0 ? H : -H) : (s > 0 ? 0 : PI));
-            if (za === 15 || za === 70) { at('terraza', za + 1 + R() * 2, s * 5, R() * 0.5); at('terraza', zb - 1 - R() * 2, s * 4.6, R() * 0.5); }
+            if (za === MANZ[1][0] || za === MANZ[5][0]) { at('terraza', za + 1 + R() * 2, s * 5, R() * 0.5); at('terraza', zb - 1 - R() * 2, s * 4.6, R() * 0.5); }
           }
         }
         // la plaza de la bóveda
-        for (const a of [-1, 1]) for (const e of [-1, 1]) { luz(suelo('farola', 47.5 + a * 9, 47.5 + e * 9)); suelo('jardinera', 47.5 + a * 8.6, 47.5 + e * 6.4, H); suelo('jardinera', 47.5 + a * 6.4, 47.5 + e * 8.6); }
+        for (const a of [-1, 1]) for (const e of [-1, 1]) { luz(suelo('farola', MED + a * (PLZ - 1), MED + e * (PLZ - 1))); suelo('jardinera', MED + a * 8.6, MED + e * 6.4, H); suelo('jardinera', MED + a * 6.4, MED + e * 8.6); }
         // esquinas de salida: algo de obra y coches por los bordes, con el centro libre
         for (const sx of [0, 1]) for (const sz of [0, 1]) {
           const X = v => sx ? N - v : v, Z = v => sz ? N - v : v;
@@ -3177,7 +3194,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // ----- lo de fuera del mapa: barrera, ronda con tráfico, manzanas alrededor y un parque al sur. Se hace una vez -----
-    const FX = 192, FZ = 160, FH = 18, FO = -48;   // rejilla de fuera: de -48 a 143 en x y de -48 a 111 en z
+    const EXT = GRID_X - 96, FX = 192 + EXT, FZ = 160 + EXT, FH = 18, FO = -48;   // rejilla de fuera: de -48 a 143 en x y de -48 a 111 en z (con el mapa de 96; EXT = lo que crece)
     function ciuFuera() {
       const R = makeMapRng(77), n = FX * FZ * FH, WD = FX * FZ;
       const G = { v: new Uint8Array(n), hp: null, tint: new Uint8Array(n), role: new Uint8Array(n), cap: new Uint8Array(n), ramp: new Uint8Array(n), top: new Int8Array(WD).fill(-1), W: FX, D: FZ, H: FH, ox: FO, oz: FO, cut: false };
@@ -3219,24 +3236,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           u += w + (R() < 0.35 ? 1 : 0);
         }
       };
-      const hue = [[24, 30], [65, 71]];   // dos calles del mapa siguen hacia fuera
-      fila(-47, 142, -21, 12, true, [7, 10], hue); fila(-47, 142, -40, 12, true, [10, 16], hue);
-      fila(-9, 108, -21, 12, false, [7, 13], hue); fila(-9, 108, 105, 12, false, [7, 10], hue); fila(-9, 108, -40, 12, false, [10, 16], hue); fila(-9, 108, 124, 12, false, [10, 16], hue);
+      const hue = [1, 4].map(k => calleMed(CALLES[k])).map(m => [Math.floor(m - 3), Math.ceil(m + 3)]), F0 = 142 + EXT, F1 = 108 + EXT;   // dos calles del mapa siguen hacia fuera
+      fila(-47, F0, -21, 12, true, [7, 10], hue); fila(-47, F0, -40, 12, true, [10, 16], hue);
+      fila(-9, F1, -21, 12, false, [7, 13], hue); fila(-9, F1, 105 + EXT, 12, false, [7, 10], hue); fila(-9, F1, -40, 12, false, [10, 16], hue); fila(-9, F1, 124 + EXT, 12, false, [10, 16], hue);
       // suelo de fuera
       const piso = (x0, z0, x1, z1, hex, y = 0) => { const c = co(hex); for (let z = z0; z < z1; z += 8) for (let x = x0; x < x1; x += 8) { const a = Math.min(x1, x + 8), e = Math.min(z1, z + 8), j = 0.95 + R() * 0.1; pisos[trozo((x + a) / 2, (z + e) / 2)].push([x, z, a, e, PIE + y, c[0] * j, c[1] * j, c[2] * j]); } };
-      const A = -8.5, B = 103.5, acera = '#858687', asf = '#4b5059';
-      piso(-48, -48, 143, A, acera); piso(-48, A, A, 111, acera); piso(B, A, 143, 111, acera); piso(A, B, B, 105, acera); piso(A, 105, B, 111, '#66713f');
-      piso(-48, -26.5, 143, -21.5, asf, 0.01); piso(-26.5, -21.5, -21.5, 111, asf, 0.01); piso(118.5, -21.5, 123.5, 111, asf, 0.01);
-      for (const [p, q] of hue) { piso(p + 1, -48, q - 1, A, asf, 0.02); piso(-48, p + 1, A, q - 1, asf, 0.02); piso(B, p + 1, 143, q - 1, asf, 0.02); }
+      const A = -8.5, B = 103.5 + EXT, X1 = 143 + EXT, Z1 = 111 + EXT, Z0 = 105 + EXT, acera = '#858687', asf = '#4b5059';
+      piso(-48, -48, X1, A, acera); piso(-48, A, A, Z1, acera); piso(B, A, X1, Z1, acera); piso(A, B, B, Z0, acera); piso(A, Z0, B, Z1, '#66713f');
+      piso(-48, -26.5, X1, -21.5, asf, 0.01); piso(-26.5, -21.5, -21.5, Z1, asf, 0.01); piso(118.5 + EXT, -21.5, 123.5 + EXT, Z1, asf, 0.01);
+      for (const m of [1, 4].map(k => calleMed(CALLES[k]))) { piso(m - 2, -48, m + 2, A, asf, 0.02); piso(-48, m - 2, A, m + 2, asf, 0.02); piso(B, m - 2, X1, m + 2, asf, 0.02); }
       // barrera alrededor de la zona: bloques de hormigón, y vallas con luz donde la calle queda cortada
-      for (let u = 0.5; u < 96; u += 2) {
-        const calle = CALLES.some(c => u > c - 1 && u < c + 3);
-        for (const [x, z, r] of [[u, -1, 0], [u, 96, 0], [-1, u, Math.PI / 2], [96, u, Math.PI / 2]]) pon(calle ? 'valla' : 'jersey', x, PIE, z, r, { v: calle ? 1 + 2 * Math.floor(u) : Math.floor(u / 2) });
+      for (let u = 0.5; u < GRID_X; u += 2) {
+        const calle = CALLES.some(c => u > c[0] - 1 && u < c[0] + c[1]);
+        for (const [x, z, r] of [[u, -1, 0], [u, GRID_X, 0], [-1, u, Math.PI / 2], [GRID_X, u, Math.PI / 2]]) pon(calle ? 'valla' : 'jersey', x, PIE, z, r, { v: calle ? 1 + 2 * Math.floor(u) : Math.floor(u / 2) });
       }
       // acera de enfrente: farolas, árboles, coches aparcados; al sur, un parque bajo para no tapar
-      const lin = [[u => [u, -8.9], 0], [u => [-8.9, u], 1], [u => [103.9, u], 1], [u => [u, 104], 0]];
-      lin.forEach(([f, v], k) => { for (let u = -7; u < 103; u += 4.6 + R() * 2) { const [x, z] = f(u), q = R(); if (q < 0.45) { pon('farola', x, PIE, z, 0, {}); haloFijos.push([x, PIE + 2.35, z, 2, '#ffbf6b', 2.9]); } else if (q < 0.75) pon('arbol', x, PIE, z, R() * 6, { s: 0.95 + R() * 0.25 }); else if (q < 0.85) pon('contenedor', x, PIE, z, v ? Math.PI / 2 : 0); else pon('papelera', x, PIE, z); } });
-      for (let k = 0; k < 90; k++) pon(pick(['mata', 'mata', 'mata', 'jardinera']), -7 + R() * 110, PIE, 105.8 + R() * 4.6, R() * 3);
+      const lin = [[u => [u, -8.9], 0], [u => [-8.9, u], 1], [u => [103.9 + EXT, u], 1], [u => [u, 104 + EXT], 0]];
+      lin.forEach(([f, v], k) => { for (let u = -7; u < 103 + EXT; u += 4.6 + R() * 2) { const [x, z] = f(u), q = R(); if (q < 0.45) { pon('farola', x, PIE, z, 0, {}); haloFijos.push([x, PIE + 2.35, z, 2, '#ffbf6b', 2.9]); } else if (q < 0.75) pon('arbol', x, PIE, z, R() * 6, { s: 0.95 + R() * 0.25 }); else if (q < 0.85) pon('contenedor', x, PIE, z, v ? Math.PI / 2 : 0); else pon('papelera', x, PIE, z); } });
+      for (let k = 0; k < 90; k++) pon(pick(['mata', 'mata', 'mata', 'jardinera']), -7 + R() * (110 + EXT), PIE, 105.8 + EXT + R() * 4.6, R() * 3);
       // mallas
       for (let j = 0; j < cz; j++) for (let i = 0; i < cx; i++) {
         qn = 0; ciuMeshVox(G, i * CHUNK_SIZE, j * CHUNK_SIZE); const k = j * cx + i;
@@ -3250,7 +3267,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ----- lo que se mueve -----
     const dum = new THREE.Object3D(), tcol = new THREE.Color();
     // Tráfico por la ronda: dos carriles en sentidos contrarios
-    const RONDA = [[50.65, 1, 7.4], [53.75, -1, 6.2]], autos = []; let autoMesh = [];
+    const RONDA = [[50.65 + EXT / 2, 1, 7.4], [53.75 + EXT / 2, -1, 6.2]], autos = []; let autoMesh = [];
     function ciuGeoDe(fn) {   // una geometría suelta con un modelo (para repetirlo)
       qn = 0; bp = { x: 0, y: 0, z: 0, s: 1, v: 0, t: 0, tinte: 1 }; bc = 1; bs = 0; BX.sh = 0.75; fn(); bp = null;
       const g = new THREE.BufferGeometry(), at = (n, A, src, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(new A(src.subarray(0, qn * 4 * k)), k, norm));
@@ -3272,7 +3289,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function ciuTrafico(dt, fx, fz) {
       const n = [0, 0];
       for (const A of autos) {
-        const [a, s, v] = RONDA[A.c]; A.s += s * v * dt; const [x, z, h] = ronda(A.s, a), X = 47.5 + x, Z = 47.5 + z; if (Math.abs(X - fx) > 42 || Z - fz > 20 || Z - fz < -38) continue;
+        const [a, s, v] = RONDA[A.c]; A.s += s * v * dt; const [x, z, h] = ronda(A.s, a), X = MED + x, Z = MED + z; if (Math.abs(X - fx) > 42 || Z - fz > 20 || Z - fz < -38) continue;
         dum.position.set(X, PIE + 0.015 * Math.sin(A.s * 3), Z); dum.rotation.set(0, s > 0 ? h : h + Math.PI, 0); dum.scale.setScalar(1.12); dum.updateMatrix();
         const m = autoMesh[A.k]; if (n[A.k] >= m.instanceMatrix.count) continue; m.setMatrixAt(n[A.k], dum.matrix); m.setColorAt(n[A.k]++, A.k ? tcol.set('#e4e0d6').lerp(A.col, 0.35) : A.col);
       }
@@ -3282,7 +3299,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const BIRD_MAX = 34; let birds = [], birdMesh = null, birdSpots = [];
     function ciuPalomas() {
       birdSpots = []; birds = []; chorros = []; puffs = [];
-      for (let k = 0; k < 900 && birdSpots.length < 70; k++) { const x = 2 + Math.floor(Math.random() * 92), z = 2 + Math.floor(Math.random() * 92), y = colTop0[x + GRID_X * z]; if (y < 0 ? Math.random() < 0.5 : y > 2 && !vRamp[idx(x, y, z)]) birdSpots.push([x, y, z]); }
+      for (let k = 0; k < 900 && birdSpots.length < 70; k++) { const x = 2 + Math.floor(Math.random() * (GRID_X - 4)), z = 2 + Math.floor(Math.random() * (GRID_X - 4)), y = colTop0[x + GRID_X * z]; if (y < 0 ? Math.random() < 0.5 : y > 2 && !vRamp[idx(x, y, z)]) birdSpots.push([x, y, z]); }
       const nf = Q.id === 'baja' ? 2 : 6; for (let f = 0; f < nf && birdSpots.length; f++) { const s = birdSpots[Math.floor(Math.random() * birdSpots.length)], n = 4 + Math.floor(Math.random() * 3); for (let i = 0; i < n && birds.length < BIRD_MAX; i++) birds.push({ f, x: s[0] + (Math.random() - 0.5) * 2.2, y: s[1] + 0.5, z: s[2] + (Math.random() - 0.5) * 2.2, h: Math.random() * 6.28, t: Math.random() * 3, vuela: 0, c: Math.random() < 0.2 ? 0xd8d5cc : Math.random() < 0.5 ? 0x6f7885 : 0x565d69 }); }
     }
     function susto(x, z, r) {
@@ -3362,7 +3379,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     // Una vez por fotograma, desde present()
     // Lo que se hace una sola vez, en la portada y a un paso por fotograma, para que empezar partida no dé tirón
-    const ciuPrep = [() => ciuFuera(), () => { ciuAutos(); haloDirty = true; }, () => { if (!gBase.ciudad) { ciuGroundBase(makeMapRng(1080), true); gBase.ciudad = gB.slice(); ciuGTex.needsUpdate = true; } }];
+    const ciuPrep = [() => ciuFuera(), () => { ciuAutos(); haloDirty = true; }, () => { if (!gBase.ciudad) { const ya = gBase.otro ? gB.slice() : null; ciuGroundBase(makeMapRng(1080), true); gBase.ciudad = gB.slice(); if (ya) gB.set(ya); ciuGTex.needsUpdate = true; } }];
     function ciuTick(dt, now, fx, fz) {
       if (!CIU) return;
       CIU_T.value = (CIU_T.value + dt) % 3600; CIU_VI.value = Math.max(0, CIU_VI.value - dt * 1.4);
@@ -3521,7 +3538,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
-    // Mapa simétrico de 96×96: se diseña un cuadrante y un eje, y se reflejan.
+    // Mapa simétrico: se diseña un cuadrante y un eje, y se reflejan.
     function buildArenaClasico() {
       grid.fill(0); gridHp.fill(0); lyingAt.fill(0);
       const N = GRID_X - 1;
@@ -3538,28 +3555,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       };
       const house = (h, matA, matB, doors = false) => (a, b, c, d, k) => buildBuilding(a, b, c, d, h, k ? matB : matA, false, doors);
 
-      buildBuilding(40, 40, 55, 55, 5, 1, true);          // bóveda central
-      quad(12, 12, 22, 20, house(3, 3, 1));               // casa de esquina
-      quad(27, 13, 33, 19, house(2, 1, 3));               // almacén
-      quad(13, 26, 19, 32, house(2, 1, 3));               // caseta
-      quad(27, 27, 32, 32, house(7, 2, 2, true));         // torre alta con puertas
-      quad(36, 22, 36, 26, lowWall);                      // coberturas bajas
-      quad(22, 36, 26, 36, lowWall);
-      axis(43, 8, 52, 15, (a, b, c, d) => buildBuilding(a, b, c, d, 3, 2)); // edificio de borde
-      axis(42, 30, 53, 30, lowWall);                      // muro frente a la bóveda
-      axis(47, 19, 48, 25, lowWall);                      // espolón
+      // v10.12: con las calles anchas, cada pieza se aparta entera hacia el centro (a, b, c, d = cuánto): los mismos edificios, con más hueco
+      const [a, b, c, d] = CALLES_ANCHAS ? [2, 3, 5, 8] : [0, 0, 0, 0], e = CALLES_ANCHAS ? 6 : 0;
+      buildBuilding(40 + d, 40 + d, 55 + d, 55 + d, 5, 1, true);          // bóveda central
+      quad(12 + a, 12 + a, 22 + a, 20 + a, house(3, 3, 1));               // casa de esquina
+      quad(27 + c, 13 + a, 33 + c, 19 + a, house(2, 1, 3));               // almacén
+      quad(13 + a, 26 + c, 19 + a, 32 + c, house(2, 1, 3));               // caseta
+      quad(27 + c, 27 + c, 32 + c, 32 + c, house(7, 2, 2, true));         // torre alta con puertas
+      quad(36 + e, 22 + b, 36 + e, 26 + b, lowWall);                      // coberturas bajas
+      quad(22 + b, 36 + e, 26 + b, 36 + e, lowWall);
+      axis(43 + d, 8 + a, 52 + d, 15 + a, (x1, z1, x2, z2) => buildBuilding(x1, z1, x2, z2, 3, 2)); // edificio de borde
+      axis(42 + d, 30 + d, 53 + d, 30 + d, lowWall);                      // muro frente a la bóveda
+      axis(47 + d, 19 + c, 48 + d, 25 + c, lowWall);                      // espolón
 
       const gold = (x, z) => { setVoxel(x,0,z,5); setVoxel(N-x,0,z,5); setVoxel(x,0,N-z,5); setVoxel(N-x,0,N-z,5); };
-      gold(17, 16); gold(29, 29); gold(30, 30);
+      gold(17 + a, 16 + a); gold(29 + c, 29 + c); gold(30 + c, 30 + c);
 
       // Barriles explosivos (parejas, para que encadenen)
       const quadBarrels = pts => { for (const [x, z] of pts) { setVoxel(x,0,z,6); setVoxel(N-x,0,z,6); setVoxel(x,0,N-z,6); setVoxel(N-x,0,N-z,6); } };
       const axisBarrels = pts => { for (const [x, z] of pts) { setVoxel(x,0,z,6); setVoxel(x,0,N-z,6); setVoxel(z,0,x,6); setVoxel(N-z,0,x,6); } };
-      quadBarrels([[28, 28], [29, 28]]);   // dentro de cada torre: volarlos la tumba
-      quadBarrels([[21, 19], [20, 19]]);   // dentro de la casa de esquina, junto al oro
-      quadBarrels([[24, 30], [24, 31]]);   // en la calle entre caseta y torre
-      axisBarrels([[44, 38], [45, 38]]);   // pegados a la bóveda
-      axisBarrels([[40, 12], [40, 13]]);   // junto al edificio de borde
+      quadBarrels([[28 + c, 28 + c], [29 + c, 28 + c]]);   // dentro de cada torre: volarlos la tumba
+      quadBarrels([[21 + a, 19 + a], [20 + a, 19 + a]]);   // dentro de la casa de esquina, junto al oro
+      quadBarrels([[24 + b, 30 + c], [24 + b, 31 + c]]);   // en la calle entre caseta y torre
+      axisBarrels([[44 + d, 38 + d], [45 + d, 38 + d]]);   // pegados a la bóveda
+      axisBarrels([[40 + d, 12 + a], [40 + d, 13 + a]]);   // junto al edificio de borde
 
       chunks.forEach(c => c.dirty = true);
       miniBgDirty = true;
@@ -3567,18 +3586,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // ---------- MAPA "CIUDAD" CON EDIFICIOS .VOX ----------
-    // Se diseña un cuadrante de 48×48 con parcelas y se refleja en los otros tres: todas las esquinas tienen lo mismo.
+    // Se diseña un cuadrante con parcelas y se refleja en los otros tres: todas las esquinas tienen lo mismo.
     // Encima van los edificios de borde (norte-sur y oeste-este, con la fachada hacia el centro) y la bóveda. Qué
     // edificio cae en cada parcela, cómo se gira y si se refleja sale de la semilla del mapa: cada partida, una ciudad.
     const CITY_PLOTS = [ // x, z, ancho, fondo, preferencia
       [15, 1, 11, 11, ''], [29, 1, 9, 11, ''], [1, 15, 11, 11, ''], [1, 29, 11, 9, ''],
       [15, 15, 11, 11, 'grande'], [29, 15, 9, 11, ''], [15, 29, 11, 9, ''], [29, 29, 9, 9, 'torre'],
       [42, 16, 5, 9, 'peq'], [16, 42, 9, 5, 'peq']
-    ];
+    ].map(([x, z, ...r]) => [x, z].map(v => v + (v > 40 ? SEP[2] : v > 28 ? SEP[1] : v > 14 ? SEP[0] : 0)).concat(r));   // v10.12: con SEP, cada anillo se aparta
+    const GEMA_EJE = CALLES_ANCHAS ? 41 : 34, GEMA_CLA = CALLES_ANCHAS ? 28 : 24, GEMA_CRUCE = CALLES_ANCHAS ? 31.5 : 27;   // en el paseo, entre las casas del clásico y en el cruce de la ciudad
     // Gemas de salida (x, z, cuántas): las del clásico, y en la ciudad las de los cuadrantes van al cruce de calles
-    const CLASSIC_GEMS = [[CENTER_X, CENTER_Z, 10], [CENTER_X, 34, 3], [CENTER_X, GRID_X - 1 - 34, 3], [34, CENTER_Z, 3], [GRID_X - 1 - 34, CENTER_Z, 3],
-      [24, 24, 2], [GRID_X - 1 - 24, 24, 2], [24, GRID_X - 1 - 24, 2], [GRID_X - 1 - 24, GRID_X - 1 - 24, 2]];
-    const CITY_GEMS = CLASSIC_GEMS.map(([x, z, n]) => n === 2 ? [x === 24 ? 27 : GRID_X - 1 - 27, z === 24 ? 27 : GRID_X - 1 - 27, n] : [x, z, n]);
+    const CLASSIC_GEMS = [[CENTER_X, CENTER_Z, 10], [CENTER_X, GEMA_EJE, 3], [CENTER_X, GRID_X - 1 - GEMA_EJE, 3], [GEMA_EJE, CENTER_Z, 3], [GRID_X - 1 - GEMA_EJE, CENTER_Z, 3],
+      [GEMA_CLA, GEMA_CLA, 2], [GRID_X - 1 - GEMA_CLA, GEMA_CLA, 2], [GEMA_CLA, GRID_X - 1 - GEMA_CLA, 2], [GRID_X - 1 - GEMA_CLA, GRID_X - 1 - GEMA_CLA, 2]];
+    const CITY_GEMS = CLASSIC_GEMS.map(([x, z, n]) => n === 2 ? [x === GEMA_CLA ? GEMA_CRUCE : GRID_X - 1 - GEMA_CRUCE, z === GEMA_CLA ? GEMA_CRUCE : GRID_X - 1 - GEMA_CRUCE, n] : [x, z, n]);
     function makeMapRng(seed) {
       let st = (((seed >>> 0) ^ 0x5bd1e995) >>> 0) || 1;
       return () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -3635,10 +3655,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (bW) { stampPrefab(bW.p, 1, H - 7, 11, 14, 3, false, putWE); placed.push(bW.p.name); }
       const bv = pickPrefab(R, byTag('boveda'), 14, 14);
       if (bv) { stampPrefab(bv.p, H - 7, H - 7, 14, 14, bv.rot, false, putCell); placed.push(bv.p.name); }
-      else buildBuilding(40, 40, 55, 55, 5, 1, true);   // sin bóveda .vox, la de siempre
+      else buildBuilding(H - 8, H - 8, H + 7, H + 7, 5, 1, true);   // sin bóveda .vox, la de siempre
       // Mobiliario fijo, igual en los 4 lados: muro bajo delante de la bóveda y barriles
-      for (let i = 43; i <= 47; i++) for (let y = 0; y < 2; y++) { put4(i, y, 38, (i & 1) ? 1 : 2); put4(38, y, i, (i & 1) ? 1 : 2); }
-      for (const [x, z] of [[44, 35], [45, 35], [35, 44], [35, 45]]) put4(x, 0, z, 6);
+      for (let i = H - 5; i < H; i++) for (let y = 0; y < 2; y++) { put4(i, y, H - 10, (i & 1) ? 1 : 2); put4(H - 10, y, i, (i & 1) ? 1 : 2); }
+      const B = GEMA_EJE + 1; for (const [x, z] of [[H - 4, B], [H - 3, B], [B, H - 4], [B, H - 3]]) put4(x, 0, z, 6);
       return placed;
     }
     // Mapa .vox completo: centrado, con las esquinas de salida despejadas
@@ -4277,7 +4297,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Lluvia de gemas: con 3 minutos y un mapa más grande, sin esto las gemas se agotan y la partida se para.
     function spawnGemDrop() {
       for (let tries = 0; tries < 40; tries++) {
-        const x = 8 + Math.floor(rng() * (GRID_X - 16)), z = 8 + Math.floor(rng() * (GRID_Z - 16));
+        const x = 8 + LLUVIA_MARGEN + Math.floor(rng() * (GRID_X - 16 - 2 * LLUVIA_MARGEN)), z = 8 + LLUVIA_MARGEN + Math.floor(rng() * (GRID_Z - 16 - 2 * LLUVIA_MARGEN));
         if (isCellSolid(x, z) || isCellSolid(x+1, z) || isCellSolid(x-1, z) || isCellSolid(x, z+1) || isCellSolid(x, z-1)) continue;
         if (teams.some(t => teamAlive(t) && DM.hypot(t.x - x, t.z - z) < 8)) continue;
         spawnGem(x, z, 3);
@@ -4408,7 +4428,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function dropChest() {
       if (chests.length >= COFRE_MAX) return false;
       for (let tries = 0; tries < 40; tries++) {
-        const x = 10 + Math.floor(rng() * (GRID_X - 20)), z = 10 + Math.floor(rng() * (GRID_Z - 20));
+        const x = 10 + LLUVIA_MARGEN + Math.floor(rng() * (GRID_X - 20 - 2 * LLUVIA_MARGEN)), z = 10 + LLUVIA_MARGEN + Math.floor(rng() * (GRID_Z - 20 - 2 * LLUVIA_MARGEN));
         if (!walkableCell(x, z) || isCellSolid(x+1, z) || isCellSolid(x-1, z) || isCellSolid(x, z+1) || isCellSolid(x, z-1) || roofedCell(x, z)) continue;
         if (chests.some(c => DM.hypot(c.x - x, c.z - z) < 10)) continue;
         addChest(x, z, 'aire', rng() < COFRE_RARO ? 1 : 0); stats.chestDrops++;
@@ -4897,7 +4917,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (m === 6) { scheduleBarrel(x, z, owner); return; }
       if (!blast || m === 5 || rng() < 0.5) spawnDebris(x, y, z, m, dirX, dirZ, blast ? (owner || 'none') : null);
       if (m === 4 && blast) for (let k = 0; k < 3; k++) spawnShard(x, y, z, owner);
-      if (m === 5) spawnGem(x, z, 2); else if (rng() < 0.03) spawnGem(x, z, 1);
+      if (m === 5) spawnGem(x, z, 2); else if (rng() < GEMA_ESCOMBRO) spawnGem(x, z, 1);
     }
 
     // opts: maxY (altura hasta la que rompe), hurtsOwner, hits/maxHits (tope de golpes por unidad), shock (anillo que debilita la base)
@@ -5171,7 +5191,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function shatterBlock(b, x, y, z) {
       fallStats.shattered++;
       spawnDebris(x, y, z, b.m, 0, 0); spawnDebris(x, y, z, b.m, 0, 0);
-      if (b.m === 5) spawnGem(x, z, 2); else if (rng() < 0.03) spawnGem(x, z, 1);
+      if (b.m === 5) spawnGem(x, z, 2); else if (rng() < GEMA_ESCOMBRO) spawnGem(x, z, 1);
     }
     function updateFalling(dt) {
       let settled = false;
@@ -8317,7 +8337,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('vox-load').addEventListener('click', () => fileIn.click());
       fileIn.addEventListener('change', () => { addVoxFiles([...fileIn.files]); fileIn.value = ''; });
       document.getElementById('vox-clear').addEventListener('click', () => { voxUser = {}; saveUser(); rebuildVoxLib(); refreshVoxUi(); });
-      // Descarga el mapa elegido (la ciudad, con una semilla al azar) como un .vox de 96×96×10 para abrirlo en MagicaVoxel
+      // Descarga el mapa elegido (la ciudad, con una semilla al azar) como un .vox de 112×112×10 para abrirlo en MagicaVoxel
       document.getElementById('vox-export').addEventListener('click', () => {
         const sd = Math.floor(Math.random() * 1e9) >>> 0; buildArena(sd);
         const vox = [];
@@ -9677,7 +9697,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- v10.6: REPETICIONES ----------
     // No se graba vídeo: se guardan la semilla, el mapa, los mazos y los mandos de cada paso (~50-150 KB) y al verla se vuelve a
     // simular la partida. Por eso solo vale con el mismo motor: REP_MOTOR se cambia cuando una versión nueva altera la partida.
-    const REP_MOTOR = '10.10', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
+    const REP_MOTOR = '10.12', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
     const repEl = id => document.getElementById(id);
     const repClock = t => { const v = Math.max(0, Math.floor(t + 1e-6)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
 
