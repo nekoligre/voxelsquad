@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.7</title>
+  <title>Voxel Squad 4 Teams - v10.7.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -121,7 +121,7 @@
     }
     body:not(.touch) .stick-zone, body:not(.touch) #dash-btn { display: none; }
     body.touch #pc-hint { display: none; }
-    #stick-left { left: calc(22px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+    #stick-left { left: max(6px, calc(env(safe-area-inset-left) - 32px)); bottom: calc(14px + env(safe-area-inset-bottom)); }
     #stick-right { right: calc(22px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); border-color: rgba(250, 204, 21, 0.35); }
     .stick-knob {
       width: 54px; height: 54px; border-radius: 50%;
@@ -387,6 +387,24 @@
     #pause-opts select { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
     #pause-opts input { vertical-align: middle; accent-color: #38bdf8; width: 18px; height: 18px; }
     /* Aviso de «gira el móvil» (móvil en vertical durante la partida) */
+    /* v10.7.1: colocar los controles */
+    body:not(.touch) .ctl-open, body:not(.touch) #ctl-link-w { display: none; }
+    #ctl-edit { position: fixed; inset: 0; z-index: 40; display: none; background: rgba(9,12,18,0.86); touch-action: none; user-select: none; -webkit-user-select: none; }
+    #ctl-edit.on { display: block; }
+    #ctl-edit .ce-top { position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(400px, 60vw); text-align: center; }
+    #ctl-edit .ce-top b { font-size: 17px; color: #f8fafc; }
+    #ctl-edit .ce-top p { margin: 4px 0 8px; font-size: 13px; line-height: 1.35; color: #cbd5e1; min-height: 35px; }
+    #ctl-edit .ce-top p.bad { color: #fda4af; font-weight: 700; }
+    #ctl-edit .ce-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    #ctl-edit .ce-row button { min-height: 40px; padding: 0 14px; font-size: 14px; margin: 0; }
+    #ctl-edit .ce-row button:disabled { opacity: 0.4; }
+    #ctl-edit .ce-g { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed #38bdf8; background: rgba(56,189,248,0.18); display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #f8fafc; touch-action: none; cursor: grab; }
+    #ctl-edit .ce-g[data-c="u"] { border-color: #facc15; background: rgba(250,204,21,0.18); }
+    #ctl-edit .ce-g[data-c="d"] { font-size: 9px; }
+    #ctl-edit .ce-g.drag { border-style: solid; }
+    #ctl-edit .ce-g.bad { border-color: #fb7185; background: rgba(251,113,133,0.3); }
+    #ctl-edit .ce-fix { position: absolute; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); }
     #rotate-notice { position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column; align-items: center; justify-content: center;
       gap: 14px; background: #0d1117; text-align: center; padding: 24px; }
     #rotate-notice.on { display: flex; }
@@ -482,6 +500,7 @@
     html body.abajomini #xp-label { display: none; }
     html body.abajomini #xp-bar-bg { height: 3px; background: rgba(255,255,255,0.14); }
     html body.abajomini .stick-zone { border-width: 1.5px; border-color: rgba(255,255,255,0.13); background: rgba(255,255,255,0.03); }
+    html body.abajomini #stick-left.on { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.07); }
     html body.abajomini #stick-right { border-color: rgba(250,204,21,0.1); }
     html body.abajomini .stick-knob { width: 46px; height: 46px; background: rgba(255,255,255,0.2); border-width: 1.5px; border-color: rgba(255,255,255,0.4); }
     html body.abajomini #stick-right .stick-knob { background: rgba(250,204,21,0.28); border-color: rgba(250,204,21,0.8); }
@@ -665,7 +684,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.7</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.7.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -718,7 +737,7 @@
     </div>
     </div>
     <p id="pg-note">MODO PRUEBAS: elige mazo y juega; el panel de herramientas sale a la derecha (botón verde o tecla º).</p>
-    <p id="links" style="font-size:12px; margin:14px 0 0;"><a href="?ver=1" style="color:#facc15">Ver una partida entre IA</a> · <a href="?pruebas=1" id="pg-link" style="color:#a3e635">Modo pruebas</a><span id="rep-link-w"> · <a href="#" id="rep-link" style="color:#38bdf8">Repeticiones</a></span></p>
+    <p id="links" style="font-size:12px; margin:14px 0 0;"><a href="?ver=1" style="color:#facc15">Ver una partida entre IA</a> · <a href="?pruebas=1" id="pg-link" style="color:#a3e635">Modo pruebas</a><span id="rep-link-w"> · <a href="#" id="rep-link" style="color:#38bdf8">Repeticiones</a></span><span id="ctl-link-w"> · <a href="#" id="ctl-link" style="color:#fda4af">Colocar los controles</a></span></p>
   </div>
 
   <!-- v10.0: MI MAZO -->
@@ -764,7 +783,7 @@
   <div id="pause-screen" class="overlay" style="display:none;">
     <h1>PAUSA</h1>
     <p id="pause-info"></p>
-    <div class="pause-row"><button class="btn" id="resume-btn">Seguir</button><button class="btn sec" id="quit-btn">Salir al menú</button><button class="btn sec" id="pg-pause-btn" style="border-color:#a3e635;color:#d9f99d">Herramientas de prueba</button></div>
+    <div class="pause-row"><button class="btn" id="resume-btn">Seguir</button><button class="btn sec" id="quit-btn">Salir al menú</button><button class="btn sec ctl-open" id="ctl-pause">Controles</button><button class="btn sec" id="pg-pause-btn" style="border-color:#a3e635;color:#d9f99d">Herramientas de prueba</button></div>
     <div id="pause-opts">
       <label><input type="checkbox" id="sound-check" checked /> Sonido</label>
       <label><input type="checkbox" id="music-check" checked /> Música</label>
@@ -792,6 +811,8 @@
     <p id="mp-status"></p>
     <div class="pause-row"><button class="btn" id="mp-start" style="display:none">Empezar</button><button class="btn sec" id="mp-exit">Salir</button></div>
   </div>
+  <div id="ctl-edit"><div class="ce-top"><b>Coloca los controles</b><p id="ce-msg"></p>
+    <div class="ce-row"><button class="btn sec" id="ce-libre"></button><button class="btn sec" id="ce-def">Por defecto</button><button class="btn sec" id="ce-no">Cancelar</button><button class="btn" id="ce-ok">Guardar</button></div></div></div>
   <div id="rotate-notice"><div class="phone"></div><b>Gira el móvil</b><span>El juego se ve en horizontal. La partida está en pausa mientras tanto.</span></div>
 
   <!-- HUD -->
@@ -854,7 +875,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.7';
+    const GAME_VERSION = '10.7.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -955,6 +976,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // sus plazas, también las que esperan refuerzo) y sale al pasar de FOCUS_SALIDA. FOCUS_VIDA 0 = por unidades, como la v9.7.
     const FOCUS_VIDA = T('FOCUS_VIDA', 0.3), FOCUS_SALIDA = T('FOCUS_SALIDA', 0.33);
     const VIBRAR = T('VIBRAR', true);       // v9.8: en modo focus el móvil vibra con cada latido (más deprisa con menos vida)
+    const PALANCA_LIBRE = T('PALANCA_LIBRE', true);   // v10.7.1: el joystick de mover nace donde pones el pulgar
     const HUD_MINI = T('HUD_MINI', true);   // v9.8: marcador compacto y todos los avisos en una línea debajo
     const ABAJO_MINI = T('ABAJO_MINI', true);   // v9.9: HUD de abajo pequeño; en el móvil, ulti y embestida en sus mandos
     const MARCADOR_CAMARA = T('MARCADOR_CAMARA', true);   // v9.4: tocando el marcador eliges a quién ve la cámara cuando no juegas   // v9.3: sin escuadrón vivo no te mueves y la cámara sigue al que va primero
@@ -5783,31 +5805,115 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (ABAJO_MINI && !SIM) document.body.classList.add('abajomini');   // v9.9
     window.addEventListener('touchstart', () => { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); updateCompact(); } usingMouse = false; }, { passive: true });
 
+    // v10.7.1: sitio de cada control elegido por el jugador (centro, en tanto por uno de la pantalla). Vacío = el de siempre.
+    const CTL_STORE = 'vxsq_controles', CTL_EL = { m: 'stick-left', u: 'stick-right', d: 'dash-btn' }, CTL_TXT = { m: 'MOVER', u: 'ULTI', d: 'EMBESTIR' };
+    let ctlPos = {}, ctlLibre = true;
+    try {
+      const o = JSON.parse(localStorage.getItem(CTL_STORE) || '{}') || {}, ok = v => typeof v === 'number' && v >= 0 && v <= 1;
+      ctlLibre = o.libre !== false;
+      for (const k in CTL_EL) if (o.pos && Array.isArray(o.pos[k]) && ok(o.pos[k][0]) && ok(o.pos[k][1])) ctlPos[k] = [o.pos[k][0], o.pos[k][1]];
+    } catch (e) {}
+    function ctlApply(pos) {
+      for (const k in CTL_EL) {
+        const st = document.getElementById(CTL_EL[k]).style, p = pos[k], r = k === 'd' ? 27 : 68;
+        if (!p) { st.left = st.top = st.right = st.bottom = ''; continue; }
+        st.right = st.bottom = 'auto';
+        st.left = `clamp(0px, calc(${(p[0] * 100).toFixed(2)}% - ${r}px), calc(100% - ${2 * r}px))`; st.top = `clamp(0px, calc(${(p[1] * 100).toFixed(2)}% - ${r}px), calc(100% - ${2 * r}px))`;
+      }
+    }
+    ctlApply(ctlPos);
+    function ctlInit() {
+      const ed = document.getElementById('ctl-edit'), msg = document.getElementById('ce-msg'), bOk = document.getElementById('ce-ok'), bL = document.getElementById('ce-libre'), hud = document.getElementById('hud');
+      const TXT = 'Arrastra cada círculo a donde te quede cómodo.';
+      let cur = {}, libre = true, drag = null, fijos = [];
+      const g = {};
+      for (const k in CTL_EL) { const e = g[k] = document.createElement('div'); e.className = 'ce-g'; e.dataset.c = k; e.textContent = CTL_TXT[k]; ed.appendChild(e); }
+      const medir = pos => {   // dónde cae cada cosa con esas posiciones (el HUD puede estar oculto)
+        const d = hud.style.display, out = hud.classList.contains('out'); hud.style.display = 'block'; hud.classList.remove('out'); ctlApply(pos);
+        const box = id => document.getElementById(id).getBoundingClientRect(), r = {};
+        for (const k in CTL_EL) r[k] = box(CTL_EL[k]);
+        r.fijos = [['pause-btn', 'la pausa'], ['zoom-btn', 'la lupa'], ['minimap-wrap', 'el mapa']].map(([id, n]) => ({ n, b: box(id) }));
+        ctlApply(ctlPos); hud.style.display = d; hud.classList.toggle('out', out); return r;
+      };
+      const cargar = pos => {
+        const r = medir(pos); cur = {};
+        for (const k in CTL_EL) { const b = r[k]; cur[k] = { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2, mio: !!pos[k] }; g[k].style.width = g[k].style.height = b.width + 'px'; }
+        ed.querySelectorAll('.ce-fix').forEach(e => e.remove()); fijos = r.fijos;
+        for (const f of fijos) { const e = document.createElement('div'); e.className = 'ce-fix'; e.style.cssText = `left:${f.b.left}px;top:${f.b.top}px;width:${f.b.width}px;height:${f.b.height}px`; ed.insertBefore(e, ed.firstChild); }
+        pinta();
+      };
+      const pinta = () => {
+        const bad = {}; let t = '';
+        for (const k in cur) {
+          const c = cur[k]; g[k].style.left = c.x + 'px'; g[k].style.top = c.y + 'px';
+          for (const f of fijos) if (Math.hypot(c.x - Math.max(f.b.left, Math.min(f.b.right, c.x)), c.y - Math.max(f.b.top, Math.min(f.b.bottom, c.y))) < c.r) { bad[k] = 1; t = `${CTL_TXT[k]} tapa ${f.n}.`; }
+          for (const j in cur) if (j > k && Math.hypot(c.x - cur[j].x, c.y - cur[j].y) < c.r + cur[j].r) { bad[k] = bad[j] = 1; t = `${CTL_TXT[k]} y ${CTL_TXT[j]} se pisan.`; }
+        }
+        const vert = innerHeight > innerWidth && innerWidth < 700; if (vert) t = 'Gira el móvil: el juego se ve en horizontal.';
+        for (const k in g) g[k].classList.toggle('bad', !!bad[k]);
+        msg.textContent = t || TXT; msg.classList.toggle('bad', !!t); bOk.disabled = !!t; bL.textContent = libre ? 'Joystick: sigue al pulgar' : 'Joystick: fijo';
+      };
+      const abrir = () => { goFullscreen(); libre = ctlLibre; ed.classList.add('on'); cargar(ctlPos); }, cerrar = () => { drag = null; ed.classList.remove('on'); };
+      for (const k in g) {
+        g[k].addEventListener('pointerdown', e => { if (drag) return; e.preventDefault(); const c = cur[k]; drag = { k, id: e.pointerId, ox: c.x - e.clientX, oy: c.y - e.clientY }; try { g[k].setPointerCapture(e.pointerId); } catch (er) {} g[k].classList.add('drag'); });
+        g[k].addEventListener('pointermove', e => {
+          if (!drag || drag.k !== k || drag.id !== e.pointerId) return; const c = cur[k];
+          c.x = Math.max(c.r, Math.min(innerWidth - c.r, e.clientX + drag.ox)); c.y = Math.max(c.r, Math.min(innerHeight - c.r, e.clientY + drag.oy)); c.mio = true; pinta();
+        });
+        for (const ev of ['pointerup', 'pointercancel']) g[k].addEventListener(ev, e => { if (drag && drag.id === e.pointerId) { drag = null; g[k].classList.remove('drag'); } });
+      }
+      const elegidas = () => { const o = {}; for (const k in cur) if (cur[k].mio) o[k] = [+(cur[k].x / innerWidth).toFixed(4), +(cur[k].y / innerHeight).toFixed(4)]; return o; };
+      let vw = innerWidth, vh = innerHeight;
+      window.addEventListener('resize', () => {   // al girar o entrar en pantalla completa se recolocan
+        if (ed.classList.contains('on')) { const o = {}; for (const k in cur) if (cur[k].mio) o[k] = [cur[k].x / vw, cur[k].y / vh]; drag = null; cargar(o); }
+        vw = innerWidth; vh = innerHeight;
+      });
+      bL.addEventListener('click', () => { libre = !libre; pinta(); });
+      document.getElementById('ce-def').addEventListener('click', () => { libre = true; cargar({}); });
+      document.getElementById('ce-no').addEventListener('click', cerrar);
+      bOk.addEventListener('click', () => { ctlPos = elegidas(); ctlLibre = libre; ctlApply(ctlPos); try { localStorage.setItem(CTL_STORE, JSON.stringify({ libre, pos: ctlPos })); } catch (e) {} cerrar(); });
+      document.getElementById('ctl-pause').addEventListener('click', abrir);
+      document.getElementById('ctl-link').addEventListener('click', e => { e.preventDefault(); abrir(); });
+    }
+    if (!SIM) ctlInit();
     const leftStick = { active: false, dx: 0, dy: 0 }, rightStick = { active: false, dx: 0, dy: 0 };
-    function bindStick(zoneId, knobId, state, onRelease) {
+    function bindStick(zoneId, knobId, state, onRelease, libre) {
       const zone = document.getElementById(zoneId), knob = document.getElementById(knobId);
-      let pointerId = null, cx = 0, cy = 0; const maxR = 46;
+      let pointerId = null, cx = 0, cy = 0, hx = 0, hy = 0; const maxR = 46;
+      const place = () => { zone.style.transform = `translate(${cx - hx}px, ${cy - hy}px)`; };
       const findTouch = list => { for (const t of list) if (t.identifier === pointerId) return t; return null; };
       const moveTo = (clientX, clientY) => {
         let dx = clientX - cx, dy = clientY - cy; const d = DM.hypot(dx, dy);
-        if (d > maxR) { dx = dx/d*maxR; dy = dy/d*maxR; }
-        state.dx = dx/maxR; state.dy = dy/maxR; knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        if (d > maxR) {
+          if (libre && ctlLibre && pointerId !== 'mouse') { cx += dx - dx/d*maxR; cy += dy - dy/d*maxR; place(); }   // la base sigue al pulgar: girar no obliga a volver
+          dx = dx/d*maxR; dy = dy/d*maxR;
+        }
+        const quieto = libre && d < 5;   // zona muerta: el pulgar apoyado no arrastra al escuadrón
+        state.dx = quieto ? 0 : dx/maxR; state.dy = quieto ? 0 : dy/maxR; knob.style.transform = `translate(${dx}px, ${dy}px)`;
       };
       const begin = (clientX, clientY, id) => {
         pointerId = id;
         const r = zone.getBoundingClientRect(); cx = r.left + r.width/2; cy = r.top + r.height/2;
+        if (libre && ctlLibre && id !== 'mouse') { hx = cx; hy = cy; cx = clientX; cy = clientY; place(); }
+        zone.classList.add('on');
         state.active = true; moveTo(clientX, clientY);
       };
       const finish = fire => {
         if (!state.active) return;
         if (fire && onRelease) onRelease(state.dx, state.dy);
-        state.active = false; state.dx = 0; state.dy = 0; pointerId = null; knob.style.transform = 'translate(0px, 0px)';
+        state.active = false; state.dx = 0; state.dy = 0; pointerId = null; knob.style.transform = 'translate(0px, 0px)'; zone.style.transform = ''; zone.classList.remove('on');
       };
       state.reset = () => finish(false);
 
       zone.addEventListener('touchstart', e => {
         if (state.active) return;
         const t = e.changedTouches[0]; begin(t.clientX, t.clientY, t.identifier); e.preventDefault();
+      }, { passive: false });
+      if (libre) renderer.domElement.addEventListener('touchstart', e => {   // la parte izquierda de la pantalla, menos la franja de arriba
+        if (state.active || !gameActive || REP || !zone.offsetParent) return;
+        const t = e.changedTouches[0]; const h = zone.getBoundingClientRect(), izq = h.left + h.width / 2 < innerWidth / 2, fx = t.clientX / innerWidth;
+        if (!ctlLibre || (izq ? fx > 0.42 : fx < 0.58) || t.clientY < innerHeight * 0.3) return;
+        begin(t.clientX, t.clientY, t.identifier); e.preventDefault();
       }, { passive: false });
       window.addEventListener('touchmove', e => {
         if (!state.active || pointerId === 'mouse') return;
@@ -5821,7 +5927,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       window.addEventListener('mousemove', e => { if (state.active && pointerId === 'mouse') moveTo(e.clientX, e.clientY); });
       window.addEventListener('mouseup', () => { if (state.active && pointerId === 'mouse') finish(true); });
     }
-    bindStick('stick-left', 'knob-left', leftStick);
+    bindStick('stick-left', 'knob-left', leftStick, null, PALANCA_LIBRE && !SIM);
     bindStick('stick-right', 'knob-right', rightStick, (dx, dy) => {
       if (canUlti() && DM.hypot(dx, dy) > 0.2) playerUlti(myTeam.x + dx*8.5, myTeam.z + dy*8.5);
     });
