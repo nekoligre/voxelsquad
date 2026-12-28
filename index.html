@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.10</title>
+  <title>Voxel Squad 4 Teams - v10.11</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -735,7 +735,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.10</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.11</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -931,7 +931,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.10';
+    const GAME_VERSION = '10.11';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -3276,7 +3276,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         dum.position.set(X, PIE + 0.015 * Math.sin(A.s * 3), Z); dum.rotation.set(0, s > 0 ? h : h + Math.PI, 0); dum.scale.setScalar(1.12); dum.updateMatrix();
         const m = autoMesh[A.k]; if (n[A.k] >= m.instanceMatrix.count) continue; m.setMatrixAt(n[A.k], dum.matrix); m.setColorAt(n[A.k]++, A.k ? tcol.set('#e4e0d6').lerp(A.col, 0.35) : A.col);
       }
-      autoMesh.forEach((m, i) => { m.count = n[i]; if (n[i]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } });
+      autoMesh.forEach((m, i) => subeInst(m, n[i]));
     }
     // Palomas: picotean en plazas y azoteas; si llega alguien o hay una explosión, echan a volar y se posan en otro sitio
     const BIRD_MAX = 34; let birds = [], birdMesh = null, birdSpots = [];
@@ -3311,7 +3311,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         p(0, 0, 0, 0.18, 0.17, 0.32, B.c); p(0, 0.14 - cab, 0.17, 0.11, 0.12, 0.11, 0x4f7a78); p(0, 0.02, -0.22, 0.12, 0.05, 0.16, 0x3d434c);
         if (B.vuela) for (const s of [-1, 1]) p(s * 0.2 * Math.cos(al), 0.05 + 0.2 * Math.sin(al), 0, 0.32, 0.04, 0.2, 0xaab0b8, s * al); else for (const s of [-1, 1]) p(s * 0.1, 0.02, -0.03, 0.04, 0.13, 0.26, 0x454b55);
       }
-      birdMesh.count = n; birdMesh.instanceMatrix.needsUpdate = true; if (birdMesh.instanceColor) birdMesh.instanceColor.needsUpdate = true;
+      subeInst(birdMesh, n);
     }
     const padre = new THREE.Object3D(), bdum = new THREE.Object3D();
     // Humo, vapor y agua: cubos que suben, giran, crecen y se deshacen. Las bocas de riego rotas echan un chorro unos segundos
@@ -3336,7 +3336,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else { p.y += dt * (1.15 - u * 0.5); p.x += dt * (0.25 + u * 0.55); p.z -= dt * 0.12; s *= u < 0.3 ? 0.5 + u * 2.6 : 1.28 * (1 - (u - 0.3) / 0.7) + 0.02; tcol.setRGB(p.g, p.g, p.g * 1.04); }
         dum.position.set(p.x, p.y, p.z); dum.rotation.set(p.r + p.w * p.t, p.r * 2 + p.w * p.t, 0); dum.scale.setScalar(s); dum.updateMatrix(); puffMesh.setMatrixAt(n, dum.matrix); puffMesh.setColorAt(n++, tcol);
       }
-      puffMesh.count = n; if (n) { puffMesh.instanceMatrix.needsUpdate = true; puffMesh.instanceColor.needsUpdate = true; }
+      subeInst(puffMesh, n);
     }
     // Hojas que arrastra el viento, siempre alrededor de lo que se está mirando
     const HOJA_N = 46, hojas = []; let hojaMesh = null;
@@ -3348,7 +3348,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const x = fx - 32 + (((o.x - fx) % 64) + 64) % 64, z = fz - 32 + (((o.z - fz) % 46) + 46) % 46, y = PIE + 0.06 + o.h * (0.5 + 0.5 * Math.sin(t * 1.1 * o.v + o.f)) * Math.min(1, 0.25 + r);
         dum.position.set(x, y, z); dum.rotation.set(t * 2.2 * o.v + o.f, o.f * 3 + t, t * 1.6 + o.f); dum.scale.set(0.2, 0.025, 0.14); dum.updateMatrix(); hojaMesh.setMatrixAt(i, dum.matrix);
       }
-      hojaMesh.count = n; hojaMesh.instanceMatrix.needsUpdate = true;
+      subeInst(hojaMesh, n);
     }
     if (CIU) {
       const mk = (n, sh) => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), n); m.frustumCulled = false; m.castShadow = sh; m.count = 0; m.setColorAt(0, tcol.set(1, 1, 1)); scene.add(m); return m; };
@@ -3725,6 +3725,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
+    // v10.11: a la gráfica va solo lo que se usa de cada malla repetida y no el hueco entero (era más de 1 MB por fotograma aunque no hubiera nada que dibujar)
+    function subeInst(m, n) {
+      const a = m.instanceMatrix, c = m.instanceColor;
+      m.count = n = Math.min(n, a.count); if (!n) return;   // nunca más de las que caben (el humo podía pedir una de más)
+      a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true;
+      if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, n * 3); c.needsUpdate = true; }
+    }
+
     // ---------- DEBRIS (con metralla), FX ----------
     const debrisGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
     // Cada escombro guarda su posición en un Object3D (fuera de la escena) y se pintan todos juntos: 6 llamadas en vez de 360
@@ -3746,7 +3754,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (CIU) debrisMeshes[d.mat].setColorAt(counts[d.mat], ciuMatCol(d.tint, d.mat, 0.8));
         d.mesh.updateMatrix(); debrisMeshes[d.mat].setMatrixAt(counts[d.mat]++, d.mesh.matrix);
       }
-      for (let m = 1; m <= MAT_COUNT; m++) { debrisMeshes[m].count = counts[m]; debrisMeshes[m].instanceMatrix.needsUpdate = true; if (CIU && counts[m]) debrisMeshes[m].instanceColor.needsUpdate = true; }
+      for (let m = 1; m <= MAT_COUNT; m++) subeInst(debrisMeshes[m], counts[m]);
     }
     // v7.3: restos que se quedan. Los trozos que llegan al suelo ya no encogen hasta desaparecer: se quedan tirados
     // (solo se ven; la partida no los mira). Tope según la calidad (se van los más viejos) y una explosión encima los barre.
@@ -3894,7 +3902,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         sparkDummy.position.set(p.x, p.y, p.z); sparkDummy.rotation.set(p.rx, p.ry, 0); sparkDummy.scale.set(sc, sc, sc); sparkDummy.updateMatrix();
         sparkMesh.setMatrixAt(n, sparkDummy.matrix); sparkMesh.setColorAt(n, sparkColor.setHex(p.color)); n++;
       }
-      sparkMesh.count = n; sparkMesh.instanceMatrix.needsUpdate = true; if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
+      subeInst(sparkMesh, n);
     }
     function spawnDeathBurst(x, z, colorHex) { spawnBurst(x, z, colorHex, BAJA_FUERTE ? 22 : 12); }   // v8.4: el sonido va aparte (sfx 'baja')
     function spawnTrail(x, z, colorHex) {
@@ -3957,7 +3965,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const k of [0, 2]) for (let i = 0; i < seg; i++) { const a = k * (seg + 1) + i, b = a + seg + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); return g;
     }
-    const zoneMat = (color, op) => new THREE.MeshBasicMaterial(LEGIBLE ? { color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, vertexColors: true, depthWrite: false } : { color, transparent: true, opacity: op, side: THREE.DoubleSide });
+    const zoneMat = (color, op) => new THREE.MeshBasicMaterial(LEGIBLE ? { color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, forceSinglePass: true, vertexColors: true, depthWrite: false } : { color, transparent: true, opacity: op, side: THREE.DoubleSide, forceSinglePass: true });
     function pushUlti(team, o, ring, hits, cap) {
       const e = Object.assign({ team, timer: o.delay, maxTimer: o.delay, ring: null, hits, cap, noRing: !ring }, o); delete e.delay;
       if (ring && !SIM) {
@@ -4345,7 +4353,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const chestMats = CHEST_LOOK.map((L, r) => ({
       body: new THREE.MeshStandardMaterial({ color: L.body, roughness: r === 2 ? 0.3 : 0.7, metalness: r === 2 ? 0.55 : 0.1, emissive: r === 2 ? 0xb45309 : 0x000000, emissiveIntensity: 0.45 }),
       metal: new THREE.MeshStandardMaterial({ color: L.metal, emissive: L.glow, emissiveIntensity: L.gi, roughness: 0.3, metalness: 0.7 }),
-      halo: new THREE.MeshBasicMaterial({ color: L.glow, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+      halo: new THREE.MeshBasicMaterial({ color: L.glow, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending })
     }));
     function buildChestMesh(rar) {
       const M = chestMats[rar] || chestMats[0], g = new THREE.Group();
@@ -4361,7 +4369,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return g;
     }
     const beamGeo = new THREE.CylinderGeometry(0.14, 0.14, 16, 8, 1, true);
-    const beamMats = [0xfde047, 0x38bdf8, 0xfacc15].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    const beamMats = [0xfde047, 0x38bdf8, 0xfacc15].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
     // kind: 'edificio', 'aire' (cae con aviso), 'oro' (el legendario), 'escombro' y 'botin' (salen al rato: wait)
     function addChest(x, z, kind, rar = 0, wait = null) {
       const air = kind === 'aire' || kind === 'oro';
@@ -4750,7 +4758,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         fireDummy.rotation.set(now * 0.003 + f.i, now * 0.004, 0); fireDummy.scale.set(fl, fl * 1.5, fl); fireDummy.updateMatrix();
         fireMesh.setMatrixAt(n, fireDummy.matrix); fireMesh.setColorAt(n, fireCol.setHex(Math.random() < 0.25 ? 0xffc23a : 0xff6a10)); n++;
       }
-      fireMesh.count = n; fireMesh.instanceMatrix.needsUpdate = true; if (fireMesh.instanceColor) fireMesh.instanceColor.needsUpdate = true;
+      subeInst(fireMesh, n);
       if (!fires.length) { fireAcc = 0; return; }
       fireAcc += dt * Math.min(fires.length, 60) * 14 * Q.sparks;
       while (fireAcc >= 1) {
@@ -5076,7 +5084,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (tp.alongX) return tp.sgn > 0 ? [tp.x1 + 1 + up, tp.y0 + (tp.x1 - x), z] : [tp.x0 - 1 - up, tp.y0 + (x - tp.x0), z];
       return tp.sgn > 0 ? [x, tp.y0 + (tp.z1 - z), tp.z1 + 1 + up] : [x, tp.y0 + (z - tp.z0), tp.z0 - 1 - up];
     }
-    const toppleWarnMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+    const toppleWarnMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     function addToppleWarning(tp) {
       if (SIM) return;
       const S = tp.strip, m = new THREE.Mesh(new THREE.PlaneGeometry(S.x1 - S.x0 + 1, S.z1 - S.z0 + 1), toppleWarnMat);
@@ -5263,7 +5271,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       if (volcadas.size) ciuVolcadasFuera();   // v10.8
-      for (let m = 1; m <= MAT_COUNT; m++) { fallMeshes[m].count = counts[m]; fallMeshes[m].instanceMatrix.needsUpdate = true; if (CIU && counts[m]) fallMeshes[m].instanceColor.needsUpdate = true; }
+      for (let m = 1; m <= MAT_COUNT; m++) subeInst(fallMeshes[m], counts[m]);
     }
 
     // Bonus de demolición: gemas directas para quien provocó el derrumbe (o al suelo si no fue nadie).
@@ -5778,8 +5786,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (M.glow) { M.glow.setMatrixAt(i, gunDummy.matrix); M.glow.setColorAt(i, gunCol.setHex(D.acc).multiplyScalar(D.land ? 0.6 : 1)); }
       }
       for (const k of GUN_KINDS) {
-        const M = gunMeshes[k]; M.body.count = n[k]; M.body.instanceMatrix.needsUpdate = true;
-        if (M.glow) { M.glow.count = n[k]; M.glow.instanceMatrix.needsUpdate = true; if (M.glow.instanceColor) M.glow.instanceColor.needsUpdate = true; }
+        const M = gunMeshes[k]; subeInst(M.body, n[k]); if (M.glow) subeInst(M.glow, n[k]);
       }
     }
     // ---------- v8.8: PEDAZOS Y ARMAS EN EL SUELO ----------
@@ -5918,7 +5925,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pieceDummy.position.set(p.x, p.y - (1 - k) * p.s * 0.5, p.z); pieceDummy.rotation.set(p.rx, p.ry, p.rz); pieceDummy.scale.setScalar(p.s * k); pieceDummy.updateMatrix();
         pieceMesh.setMatrixAt(n, pieceDummy.matrix); pieceMesh.setColorAt(n, p.hot && p.t < p.hot ? pieceTmp.copy(pieceHot).lerp(p.c, p.t / p.hot) : p.c); n++;
       }
-      pieceMesh.count = n; pieceMesh.instanceMatrix.needsUpdate = true; if (pieceMesh.instanceColor) pieceMesh.instanceColor.needsUpdate = true;
+      subeInst(pieceMesh, n);
     }
     function clearPieces() { pieces = []; gunDrops = []; if (!SIM) pieceMesh.count = 0; for (const f of gemFly) scene.remove(f.m); gemFly.length = 0; }
     function renderShields() {
@@ -5928,7 +5935,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         shieldDummy.position.set(u.x, 0.35 + groundAt(u.x, u.z), u.z); shieldDummy.scale.setScalar(0.85 + 0.15 * u.shield / ESCUDO_VIDA); shieldDummy.updateMatrix();
         shieldMesh.setMatrixAt(n++, shieldDummy.matrix);
       }
-      shieldMesh.count = n; shieldMesh.instanceMatrix.needsUpdate = true;
+      subeInst(shieldMesh, n);
     }
     // Cofres: el del cielo enseña un haz de luz y cae en el último medio segundo
     function renderChests(now) {
@@ -5963,7 +5970,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!u.alive || u.dying || n >= 48) continue;
         blobDummy.position.set(u.x, -0.47 + groundAt(u.x, u.z), u.z); blobDummy.updateMatrix(); blobMesh.setMatrixAt(n++, blobDummy.matrix);
       }
-      blobMesh.count = n; blobMesh.instanceMatrix.needsUpdate = true;
+      subeInst(blobMesh, n);
       if (!ringMesh) return;
       let r = 0;
       if (gameActive) for (const t of teams) for (const u of t.units) {
@@ -5973,7 +5980,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ringMesh.setColorAt(r++, ringCol.setHex(u.colorHex));
       }
       blobDummy.scale.set(1, 1, 1);
-      ringMesh.count = r; ringMesh.instanceMatrix.needsUpdate = true; if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
+      subeInst(ringMesh, r);
     }
     // v7.0: puestos de la formación (los 3 primeros, los de siempre)
     const UNIT_OFFSETS = [[0, 0], [-1.35, -0.95], [1.35, -0.95], [-1.35, 0.95], [1.35, 0.95], [0, 1.9], [0, -1.9]];
@@ -7228,7 +7235,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- VISTA PREVIA DE LA ULTI ----------
     // PC: en el cursor cuando está lista. Móvil: mientras se arrastra el stick derecho (gris si aún no está cargada).
     const previewGeo = new THREE.RingGeometry(0.86, 1, 40);
-    const previewMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+    const previewMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.4, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
     const previewRings = [];
     function updateUltiPreview() {
       let blasts = null;
@@ -7255,7 +7262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let ultiFxAt = 0;
     function meteorMesh() { const m = new THREE.Mesh(meteorGeo, meteorMat); m.visible = false; scene.add(m); return m; }
     function stormCloud(r) {
-      const m = new THREE.Mesh(cloudGeo, new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+      const m = new THREE.Mesh(cloudGeo, new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.scale.setScalar(r * 1.05); m.renderOrder = 4; scene.add(m); return m;
     }
     function ultiMeshLook(pu) {
@@ -7337,7 +7344,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function groundRing(x, z, color, r0, r1, dur, op) {
       if (SIM) return;
-      const m = new THREE.Mesh(pickRingGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }));
+      const m = new THREE.Mesh(pickRingGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.set(x, Math.max(0, groundAt(x, z)) + 0.07, z); m.scale.setScalar(r0); m.renderOrder = 3; scene.add(m);
       pickFx.push({ k: 'ring', mesh: m, age: 0, dur, r0, r1, op });
     }
@@ -7345,7 +7352,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (SIM) return;
       const gy = groundAt(x, z);
       if (mesh) pickFx.push({ k: 'chest', mesh, age: 0, dur: 0.85, y0: mesh.position.y, ry0: mesh.rotation.y, lid: mesh.children[1] || null });
-      const cm = new THREE.Mesh(columnGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const cm = new THREE.Mesh(columnGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }));
       cm.position.set(x, 3.5 + gy, z); scene.add(cm); pickFx.push({ k: 'col', mesh: cm, age: 0, dur: 0.65 });
       groundRing(x, z, col, 0.5, 3.4, 0.55, 0.75);
       const om = id && gunMeshes[id] ? gunModel(id, col) : new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: col }));   // v8.7: el arma misma
@@ -7454,9 +7461,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // ---------- v8.2: ALCANCE DE TU ESCUADRÓN ----------
     // Círculo discontinuo en el suelo con el alcance de tiro (cambia con el arma del cofre). Se enciende cuando algún
     // rival entra a tiro de cualquiera de tus unidades. Tenue también a través de los edificios.
-    const rangeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
-    const rangeMatX = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
-    const rangeFillMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false });
+    const rangeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
+    const rangeMatX = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, depthTest: false });
+    const rangeFillMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.05, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
     const rangeRing = new THREE.Mesh(new THREE.BufferGeometry(), rangeMat), rangeRingX = new THREE.Mesh(rangeRing.geometry, rangeMatX);   // X: lo que tapan los edificios
     const rangeFill = new THREE.Mesh(new THREE.CircleGeometry(1, 48), rangeFillMat);
     for (const m of [rangeFill, rangeRing, rangeRingX]) { m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); }
@@ -8521,7 +8528,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       MP.cur = msg.i || {}; MP.tick = msg.k + 1;
       if (REC) REC.n = msg.k + 1;
-      step(SIM_DT);
+      svAntes(SIM_DT); step(SIM_DT);
       if (REC) repMarks((msg.k + 1) * SIM_DT);
       MP.cur = null;
     }
@@ -8532,19 +8539,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           while (MP.acc >= SIM_DT && n < 4 && gameActive) { mpHostTick(); MP.acc -= SIM_DT; n++; }
           if (n >= 4) MP.acc = 0;
         }
+        SV.k = SUAVE ? Math.min(1, MP.acc / SIM_DT) : 1;   // v10.11
       } else {
         mpSendInput(false);
         if (MP.snapWait && performance.now() - MP.snapWait > 4000) MP.snapWait = 0;   // no ha llegado: se volverá a pedir
         if (!MP.snapWait) {
           // Ejecuta los pasos que hayan llegado (si va atrasado, varios por fotograma hasta ponerse al día)
+          // v10.11: con SUAVE, cada uno a su hora; si se han acumulado, algo más deprisa, y si son muchos, todos los que se pueda
           const t0 = performance.now(); let n = 0;
-          while (gameActive && !MP.snapWait && MP.buf.has(MP.tick) && (n < 2 || performance.now() - t0 < 12)) {
-            const m = MP.buf.get(MP.tick); MP.buf.delete(MP.tick); mpRunTick(m); n++;
+          if (SUAVE) MP.acc += dt * (MP.buf.size > 3 ? 1.25 : 1);
+          while (gameActive && !MP.snapWait && MP.buf.has(MP.tick) && (!SUAVE || MP.acc >= SIM_DT || MP.buf.size > 8) && (n < 2 || performance.now() - t0 < 12)) {
+            const m = MP.buf.get(MP.tick); MP.buf.delete(MP.tick); if (SUAVE) svPaso(m.at || t0, t0); mpRunTick(m); n++;
           }
+          if (SUAVE) MP.acc = Math.min(MP.acc, SIM_DT);   // si el siguiente no ha llegado, se espera en el último
           // v8.1: el anfitrión ha acabado y aquí no, o aquí se ha acabado y el anfitrión sigue: también es un descuadre
           if (!MP.snapWait && gameActive && MP.fin && MP.tick >= MP.fin.k) mpAskSnap(MP.tick);
           else if (!MP.snapWait && !gameActive && !MP.fin && MP.buf.size) mpAskSnap(MP.tick);
         }
+        SV.k = SUAVE && !MP.snapWait ? Math.min(1, MP.acc / SIM_DT) : 1;   // v10.11
         const lag = document.getElementById('mp-lag');
         lag.textContent = MP.snapWait ? 'Recuperando la partida…' : 'Esperando al anfitrión…';
         lag.classList.toggle('on', !!MP.snapWait || (gameActive && now - MP.lastTickAt > 1500));
@@ -8713,7 +8725,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const wasActive = gameActive;
       mpRestore(S);
       for (const k of [...MP.buf.keys()]) if (k < S.k) MP.buf.delete(k);
-      MP.tick = S.k; MP.snapWait = 0; MP.desync = false; MP.resyncs++; mpUpgShown = -1;
+      MP.tick = S.k; MP.snapWait = 0; MP.acc = 0; MP.desync = false; MP.resyncs++; mpUpgShown = -1;
       if (mpHash() !== S.h) { MP.resyncBad++; console.warn('Voxel Squad: la foto del anfitrión no cuadra'); }
       if (S.act) {
         if (!wasActive) {   // aquí se había acabado por su cuenta: vuelve a la partida
@@ -8974,7 +8986,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function mpGuestData(m) {
       if (!m) return;
-      if (m.t === 'k') { if (MP.playing && Number.isInteger(m.k) && m.k >= MP.tick) { if (REC) repTick(m); MP.buf.set(m.k, m); MP.lastTickAt = performance.now(); } }
+      if (m.t === 'k') { if (MP.playing && Number.isInteger(m.k) && m.k >= MP.tick) { if (REC) repTick(m); MP.buf.set(m.k, m); MP.lastTickAt = m.at = performance.now(); } }
       else if (m.t === 'sala') {
         if (MP.playing) return;
         MP.myId = m.tu; MP.code = m.code || MP.code; MP.humans = new Set(m.jug.map(j => j[0])); MP.squads = Object.fromEntries(m.jug); MP.mapa = m.mapa;
@@ -9378,8 +9390,119 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ic.style.display = ''; ic.style.backgroundImage = pic ? `url(${pic})` : ''; ic.style.borderColor = '#' + u.colorHex.toString(16).padStart(6, '0');
       u.hpEl.classList.add('ic');
     }
+    // ---------- v10.11: SIN TIRONES ----------
+    // La gráfica prepara un programa la primera vez que ve cada tipo de material (de 10 a 150 ms con el juego parado) y lo tira cuando se borra el
+    // último que lo usa: el aviso de las ultis se volvía a preparar en cada ulti. Ahora hay una muestra de cada efecto que no se borra nunca; se
+    // preparan todas en la portada (la gráfica lo hace por su cuenta, sin parar la página) y se dibujan una vez antes de empezar.
+    // Un efecto nuevo con un material distinto (otra textura, otra transparencia…) tiene que tener aquí su muestra: lo comprueba estrenos110.js.
+    const PRECALIENTA = T('PRECALIENTA', true) && !SIM;
+    const CAL = { fase: PRECALIENTA ? 0 : 3, g: null, t: 0, cola: null, mio: '', v: new THREE.Vector3() };
+    function calMuestras() {
+      const g = CAL.g = new THREE.Group(), pon = (geo, mat, sombra = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = sombra; g.add(m); };
+      const fx = o => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...o }), dos = { side: THREE.DoubleSide, forceSinglePass: true }, luz = { blending: THREE.AdditiveBlending };
+      pon(zoneGeo(1, 8), zoneMat(0xffffff, 0.45));   // aviso de las ultis y onda de las explosiones
+      pon(pickRingGeo, fx(dos)); pon(columnGeo, fx({ ...dos, ...luz })); pon(boomGeo, fx(luz)); pon(bubbleGeo, fx({}));   // ondas y nube; columna del cofre; estallidos y rayos; burbuja
+      for (const [geo, mat] of [[bulletGeo, bulletMats.blue], [grenadeGeo, grenadeMat], [rocketGeo, rocketMat], [flameGeo, flameMat], [gemGeo, gemMat], [gemGeo, gemGoldMat], [gemGeo, gemMatLock], [gemGeo, gemMatLockGold],
+        [meteorGeo, meteorMat], [crownMesh.geometry, crownMesh.material], [previewGeo, previewMat], [previewGeo, rangeMat], [previewGeo, rangeMatX], [cloudGeo, rangeFillMat], [cloudGeo, toppleWarnMat], [beamGeo, beamMats[0]]]) pon(geo, mat);
+      pon(unitGeoFor(PERSONAJES ? 'blue|recluta' : 'blue'), unitMatFor(false), true);
+      g.add(buildChestMesh(2), gunModel(GUN_KINDS.find(k => gunMeshes[k].glow), 0xffffff));
+      g.traverse(o => { o.frustumCulled = false; });
+    }
+    // Un dibujo con las muestras (diminutas, delante de la cámara) y con una copia de cada malla repetida: así queda hecho también lo que la
+    // gráfica deja para el primer uso. No se llega a ver: el fotograma normal se dibuja encima, sin salir de aquí.
+    function calDibuja() {
+      const g = CAL.g, vacias = []; scene.add(g); camera.updateMatrixWorld();
+      g.position.copy(camera.getWorldDirection(CAL.v)).multiplyScalar(25).add(camera.position); g.scale.setScalar(0.02);
+      scene.traverse(o => { if (o.isInstancedMesh && !o.count) { vacias.push(o, o.frustumCulled); o.count = 1; o.frustumCulled = false; } });
+      renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+      for (let i = 0; i < vacias.length; i += 2) { vacias[i].count = 0; vacias[i].frustumCulled = vacias[i + 1]; }
+      scene.remove(g); renderer.shadowMap.needsUpdate = true;
+    }
+    // Chrome hace lo mismo con la interfaz: la primera gema que volaba al marcador paraba 45 ms y la ventana de mejoras 70. Una muestra de lo que más
+    // cuesta, con el giro y el tamaño que lleva en la partida (si no, no vale), debajo de la portada, sin que se vea y fuera al momento.
+    function calInterfaz() {
+      const c = document.createElement('div'), p = i => `transform:translate(${30 + i * 48}px,40px) translate(-50%,-50%)`; c.setAttribute('aria-hidden', 'true');
+      c.style.cssText = 'position:fixed;left:0;top:60px;width:100%;height:120px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:1';
+      c.innerHTML = ['gem-fly', 'gem-fly gold'].map((k, i) => `<div class="${k}" style="${p(i)} rotate(45deg) scale(1.138)"></div>`).join('')
+        + ['', 'big', 'mine', 'heal', 'heal mine', 'heal regen mine'].map((k, i) => `<div class="dmg-float ${k}" style="${p(i + 3)};opacity:0.9">+1234567890-</div>`).join('')
+        + ['', 'regen'].map((k, i) => `<div class="unit-hp ${k}" style="left:0;top:0;${p(i + 14)}"><div class="unit-hp-fill" style="background:#4ade80;width:60%"></div></div>`).join('')
+        + ['ra', 'ra lead'].map((k, i) => `<div class="${k}" style="--c:#fb7185;display:block;transform:translate(${560 + i * 60}px,50px) scale(0.89)"><div class="ra-p" style="transform:rotate(1.047rad)"></div><b>9</b></div>`).join('');
+      const m = document.getElementById('upgrade-modal').cloneNode(true);
+      m.style.cssText = 'display:flex;opacity:0.01;pointer-events:none;z-index:1'; m.setAttribute('aria-hidden', 'true');
+      m.querySelector('.upg-row').innerHTML = '<div class="upg-card"><b>+25%</b><span>+25%</span></div>'.repeat(3);
+      document.body.append(c, m); setTimeout(() => { c.remove(); m.remove(); }, 500);
+    }
+    // Una vez por fotograma, desde dibuja(). 0: pedir los programas · 1: esperar a que estén · 2: caras y cuerpos, de uno en uno · 3: listo
+    function calTick() {
+      if (CAL.fase === 0) { if (!CAL.g) calMuestras(); renderer.compile(CAL.g, camera, scene); CAL.t = performance.now(); CAL.fase = 1; if (!gameActive) return; }
+      if (CAL.fase === 1) {   // en plena partida (gráficos cambiados, o se ha empezado sin esperar) no se espera: un parón y no uno por efecto
+        if (!gameActive && performance.now() - CAL.t < 8000 && !renderer.info.programs.every(p => p.isReady())) return;
+        calDibuja(); CAL.fase = 2; return;
+      }
+      if (gameActive || !PERSONAJES) return;
+      const yo = MP && MP.myId ? MP.myId : 'blue';
+      if (!CAL.cola || CAL.mio !== yo) { if (!CAL.cola) calInterfaz(); CAL.mio = yo; CAL.cola = PJ_IDS.flatMap(c => [() => pjHeadPic(c), () => pjPic(yo, c), () => { for (const t of [...MP_ORDER, 'merc']) unitGeoFor(t + '|' + c); }]); }
+      const f = CAL.cola.shift(); if (f) f();
+    }
+    // Al cambiar los gráficos cambian los programas: otra vez
+    function calOtraVez(sombras) {
+      if (!CAL.g) return;
+      if (sombras) CAL.g.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+      CAL.fase = 0;
+    }
+
+    // ---------- v10.11: MOVIMIENTO SUAVE ----------
+    // Con amigos, de espectador y en las repeticiones la partida avanza a pasos fijos (30 por segundo) y la pantalla va a 60, 120 o 165: se veía
+    // moverse a saltos. Ahora se dibuja entre donde estaba todo en el paso anterior (SV.k = 0) y donde está (1). Solo para dibujar: al acabar, cada
+    // cosa vuelve a su valor exacto (svQuita), así que la partida, la huella y las repeticiones no se enteran.
+    const SUAVE = T('SUAVE', true) && !SIM, SV_SALTO = 2.5 * 2.5;   // lo que se ha movido más de 2,5 en un paso (reaparecer) no se arrastra
+    const SV = { k: 1, dt: SIM_DT, antes: new WeakMap(), esc: new Float32Array(MAX_DEBRIS * 3), q: [], n: 0, sobra: 1e9 };
+    function svAntes(dt) {   // justo antes de cada paso
+      if (!SUAVE || repSkip) return;
+      SV.dt = dt;
+      const ve = o => { const a = SV.antes.get(o); if (a) { a[0] = o.x; a[1] = o.z; } else SV.antes.set(o, [o.x, o.z]); };
+      for (const t of teams) { ve(t); for (const u of t.units) ve(u); }
+      for (let i = 0; i < MAX_DEBRIS; i++) { const d = debrisPool[i], p = d.mesh.position; SV.esc[i * 3] = d.active ? p.x : 1e9; SV.esc[i * 3 + 1] = p.y; SV.esc[i * 3 + 2] = p.z; }
+    }
+    function svPon() {
+      const r = 1 - SV.k, e = r * SV.dt, q = SV.q, pon = (o, k, v) => { q.push(o, k, o[k]); o[k] = v; };   // e: lo que falta para el último paso, en segundos
+      const mueve = o => { const a = SV.antes.get(o); if (!a) return; const dx = a[0] - o.x, dz = a[1] - o.z, d = dx * dx + dz * dz; if (d > 0 && d < SV_SALTO) { pon(o, 'x', o.x + dx * r); pon(o, 'z', o.z + dz * r); } };
+      for (const t of teams) { mueve(t); for (const u of t.units) mueve(u); }
+      for (const p of projectiles) if (p.mesh) {
+        const U = p.mesh.userData, m = U.k > 0 ? Math.min(1, U.k + e * 5) : 0;   // m: lo que le queda de salir de la boca del arma
+        p.mesh.position.set(p.x - p.vx * e + (m && U.ox * m), 0.45 + (m && U.oy * m), p.z - p.vz * e + (m && U.oz * m));
+      }
+      for (const u of pendingUltis) {
+        const f = Math.max(0, Math.min(1, (u.timer + e) / u.maxTimer));
+        if (u.ring) u.ring.scale.setScalar(0.8 + 0.45 * f);
+        if (u.mesh && u.kind === 'meteor') { u.mesh.position.set(u.x - 5 * f, 0.7 + 18 * f, u.z + 5 * f); u.mesh.scale.setScalar(1.7 - 0.9 * f); }
+      }
+      for (const b of falling) if (b.delay <= 0 && b.vy > 0) {
+        const y = Math.min(b.y0, b.y + b.vy * e), p = Math.min(1, Math.max(0, (b.y0 - y) / b.y0));
+        pon(b, 'y', y); pon(b, 'x', b.sx + (b.tx - b.sx) * p); pon(b, 'z', b.sz + (b.tz - b.sz) * p);
+      }
+      for (const t of topples) pon(t, 't', Math.max(0, t.t - e));
+      for (const c of chests) if (c.state === 'aviso') pon(c, 't', c.t + e);
+      for (const g of gems) { const m = g.mesh; pon(m.position, 'y', m.position.y - (Math.sin(g.bob) - Math.sin(g.bob - 4 * e)) * 0.16); pon(m.rotation, 'y', m.rotation.y - 2 * e); }
+      for (let i = 0; i < MAX_DEBRIS; i++) {
+        const d = debrisPool[i]; if (!d.active) continue;
+        const p = d.mesh.position, w = d.mesh.rotation, dx = SV.esc[i * 3] - p.x, dy = SV.esc[i * 3 + 1] - p.y, dz = SV.esc[i * 3 + 2] - p.z; if (dx * dx + dy * dy + dz * dz > SV_SALTO) continue;
+        pon(p, 'x', p.x + dx * r); pon(p, 'y', p.y + dy * r); pon(p, 'z', p.z + dz * r); pon(w, 'x', w.x - d.rotVel.x * e); pon(w, 'y', w.y - d.rotVel.y * e);
+      }
+    }
+    function svQuita() { const q = SV.q; for (let i = q.length - 3; i >= 0; i -= 3) q[i][q[i + 1]] = q[i + 2]; q.length = 0; }
+    // Invitado: cada paso se ejecuta a su hora y no según lo trae el wifi (llegan a rachas). Si en 1,5 s todos han llegado con tiempo de sobra, el
+    // reloj se adelanta un poco: el retraso es el justo para tapar las rachas
+    function svPaso(llego, ahora) {
+      MP.acc = Math.max(0, MP.acc - SIM_DT); SV.sobra = Math.min(SV.sobra, ahora - llego);
+      if (++SV.n >= 45) { if (SV.sobra > 5) MP.acc += Math.min(12, SV.sobra - 3) / 1000; SV.n = 0; SV.sobra = 1e9; }
+    }
     function present(dt, now) {
       if (SIM) return;
+      if (SV.k >= 1 || !gameActive) { dibuja(dt, now); return; }
+      svPon(); try { dibuja(dt, now); } finally { svQuita(); }
+    }
+    function dibuja(dt, now) {
       if (MODELOS) GLOW_T.value = now * 0.001;
       const ft = focusTeam();
       if (!gameActive) crownMesh.visible = false;
@@ -9517,6 +9640,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       updateOcc(ft, dt);   // v10.7
       if (chunkFlushNow) { flushChunks(Q.budgetMs); chunkFlushNow = chunks.some(c => c.dirty); }
       if (Q.shadows && Q.shadowEvery > 1 && (++shadowFrame % Q.shadowEvery) === 0) renderer.shadowMap.needsUpdate = true;
+      if (CAL.fase < 3) calTick();   // v10.11
       renderer.render(scene, camera);
       perf.calls = renderer.info.render.calls; perf.tris = renderer.info.render.triangles;
     }
@@ -9526,6 +9650,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       requestAnimationFrame(update);
       trackPerf(now - last);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!REP && !AI_ONLY && !(MP && MP.playing)) SV.k = 1;   // v10.11: contra la IA hay un paso por fotograma, no hace falta
       if (REP) repFrame(dt, now);   // v10.6
       else if (MP && MP.playing) mpFrame(dt, now);
       else if (AI_ONLY) {
@@ -9533,9 +9658,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (gameActive && !watchPaused) {
           simAcc += dt * watchSpeed;
           let n = 0;
-          while (simAcc >= SIM_DT && n < 40 && gameActive) { step(SIM_DT); simAcc -= SIM_DT; n++; }
+          while (simAcc >= SIM_DT && n < 40 && gameActive) { svAntes(SIM_DT); step(SIM_DT); simAcc -= SIM_DT; n++; }
           if (n >= 40) simAcc = 0;
         }
+        SV.k = SUAVE ? Math.min(1, simAcc / SIM_DT) : 1;   // v10.11
         present(watchPaused ? 0 : dt, now);
       } else if (userPaused) {
         if (now - pausedDrawAt > 200) { pausedDrawAt = now; present(0, now); }
@@ -9795,7 +9921,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         if (R.h.has(k) && mpHash() !== R.h.get(k)) R.bad = true;
         R.mx = (R.b[k * 4 + 2] - 128) / 100; R.mz = (R.b[k * 4 + 3] - 128) / 100;
-        step(dt);
+        svAntes(dt); step(dt);
       }
       R.k++; R.t += dt;
       if (!R.end && R.k >= r.n) repEnd();   // partida que se dejó a medias
@@ -9835,7 +9961,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         R.goal = null;
         floatTexts.forEach(f => f.el.remove()); floatTexts = []; clearPickFx(); clearPieces(); fxParticles = []; for (const g of gems) g.mesh.visible = true;
         hudMsgReset(); if (gameActive) flushChunks();
-        repSnapCam(); present(0, now); repBar(); return;
+        SV.k = 1; repSnapCam(); present(0, now); repBar(); return;
       }
       if (R.paused || rotateNeeded()) { if (now - R.pausedAt > 60) { R.pausedAt = now; present(0, now); } return; }
       if (!R.end) {
@@ -9843,6 +9969,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const t0 = performance.now();
         while (!R.end && R.acc >= repNextDt()) { R.acc -= repNextDt(); repStep(); if (performance.now() - t0 > 40) { R.acc = 0; break; } }
       }
+      SV.k = SUAVE && !R.end ? Math.min(1, R.acc / (repNextDt() || 1)) : 1;   // v10.11
       present(Math.min(0.1, dt * R.vel), now);
       if (now - (R.barAt || 0) > 100) { R.barAt = now; repBar(); }
     }
@@ -9934,6 +10061,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ground.material = Q.groundLambert || CIU ? groundMatLow : groundMatHigh;
       renderer.shadowMap.autoUpdate = Q.shadowEvery <= 1; renderer.shadowMap.needsUpdate = true;
       chunks.forEach(c => c.dirty = true); chunkFlushNow = true;   // grietas sí o no
+      if (PRECALIENTA) calOtraVez(shadowChange);   // v10.11
       refreshQualityUi();
     }
     function setQualityPref(pref, announce = false) {
