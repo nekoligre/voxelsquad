@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1117" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Voxel Squad 4 Teams - v10.5</title>
+  <title>Voxel Squad 4 Teams - v10.6</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -625,6 +625,35 @@
     .ml-tx.gold { color: #fde047; }
     #msg-line .ml-tx.alerta { color: #f87171; }
     .pjo-card .fz.dos { background: #1e293b; color: #facc15; border: 1px solid #facc15; font-size: 9px; padding: 2px 4px; }
+    /* v10.6: REPETICIONES */
+    #end-screen .btn { margin: 4px; }
+    #rep-again, #rep-quit { display: none; }
+    body.repe #end-screen #restart-btn, body.repe #end-screen #rep-ver, body.repe #end-screen #rep-fav { display: none; }
+    body.repe #rep-again, body.repe #rep-quit { display: inline-block; }
+    body.repe #pause-btn, body.repe #pg-btn, body.repe #pc-hint, body.repe .stick-zone, body.repe #dash-btn, body.repe #pj-offer { display: none !important; }
+    html body.repe #ability-row { bottom: calc(61px + env(safe-area-inset-bottom)) !important; }
+    html body.repe #xp-panel { bottom: calc(54px + env(safe-area-inset-bottom)) !important; }
+    #rep-bar { position: fixed; z-index: 34; left: 50%; transform: translateX(-50%); bottom: calc(6px + env(safe-area-inset-bottom)); width: min(860px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      display: none; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 12px; background: rgba(13,17,23,0.92); border: 1px solid rgba(56,189,248,0.45); color: #e2e8f0; font: 700 12px system-ui, sans-serif; }
+    body.repe #rep-bar { display: flex; }
+    #rep-bar button { height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #f1f5f9; font: 800 12px system-ui, sans-serif; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+    #rep-bar button:hover { border-color: #38bdf8; }
+    #rep-play { background: #38bdf8 !important; color: #0f172a !important; }
+    #rep-time { font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 74px; text-align: center; }
+    #rep-track { position: relative; flex: 1; min-width: 80px; height: 34px; }
+    #rep-range { position: absolute; left: 0; right: 0; top: 7px; width: 100%; height: 20px; margin: 0; accent-color: #38bdf8; cursor: pointer; }
+    #rep-marks { position: absolute; left: 8px; right: 8px; top: 0; height: 8px; pointer-events: none; }
+    #rep-marks i { position: absolute; top: 1px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; }
+    #rep-marks i.out { height: 9px; width: 9px; margin-left: -4.5px; border-radius: 50%; top: -1px; box-shadow: 0 0 0 1.5px #0d1117; }
+    #rep-screen { z-index: 31; }
+    #rep-list { width: min(760px, 100%); display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .rep-it { display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(30,41,59,0.85); border: 1px solid rgba(255,255,255,0.12); border-left: 4px solid #64748b; border-radius: 10px; padding: 7px 10px; }
+    .rep-it.win { border-left-color: #4ade80; } .rep-it.lose { border-left-color: #f87171; } .rep-it.fav { background: rgba(250,204,21,0.09); }
+    .rep-it .ri-t { flex: 1; min-width: 0; } .rep-it b { display: block; font-size: 14px; color: #f8fafc; } .rep-it span { display: block; font-size: 12px; color: #a9b6c8; line-height: 1.35; }
+    .rep-it button { height: 34px; min-width: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: #1e293b; color: #f8fafc; font: 700 13px system-ui, sans-serif; cursor: pointer; }
+    .rep-it button.go { background: #38bdf8; color: #0f172a; } .rep-it button.st.on { color: #facc15; border-color: #facc15; } .rep-it button.sure { background: #dc2626; }
+    #rep-msg { min-height: 18px; margin-bottom: 10px !important; } #rep-msg.bad { color: #fca5a5; } #rep-msg a { color: #facc15; }
+    body.touch #rep-bar button { height: 36px; } body.compact #rep-screen h1 { font-size: 22px; margin-bottom: 2px; } body.compact #rep-screen p { margin-bottom: 8px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -636,7 +665,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.5</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">4 EQUIPOS · V10.6</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recibe refuerzos a los 10 s, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 96×96 se monta con edificios .vox de MagicaVoxel y cambia en cada partida; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -689,7 +718,7 @@
     </div>
     </div>
     <p id="pg-note">MODO PRUEBAS: elige mazo y juega; el panel de herramientas sale a la derecha (botón verde o tecla º).</p>
-    <p id="links" style="font-size:12px; margin:14px 0 0;"><a href="?ver=1" style="color:#facc15">Ver una partida entre IA</a> · <a href="?pruebas=1" id="pg-link" style="color:#a3e635">Modo pruebas</a></p>
+    <p id="links" style="font-size:12px; margin:14px 0 0;"><a href="?ver=1" style="color:#facc15">Ver una partida entre IA</a> · <a href="?pruebas=1" id="pg-link" style="color:#a3e635">Modo pruebas</a><span id="rep-link-w"> · <a href="#" id="rep-link" style="color:#38bdf8">Repeticiones</a></span></p>
   </div>
 
   <!-- v10.0: MI MAZO -->
@@ -713,7 +742,22 @@
   <div id="end-screen" class="overlay" style="display:none;">
     <h1 id="end-title">FIN DE PARTIDA</h1>
     <p id="end-stats"></p>
-    <div><button class="btn" id="restart-btn">Volver a jugar</button><button class="btn" id="replay-btn">Repetir esta partida</button></div>
+    <div><button class="btn" id="restart-btn">Volver a jugar</button><button class="btn" id="replay-btn">Repetir esta partida</button><button class="btn sec" id="rep-ver" style="display:none">▶ Ver repetición</button><button class="btn sec" id="rep-fav" style="display:none">☆ Guardar repetición</button><button class="btn" id="rep-again">Ver otra vez</button><button class="btn sec" id="rep-quit">Salir</button></div>
+  </div>
+
+  <!-- v10.6: REPETICIONES -->
+  <div id="rep-screen" class="overlay" style="display:none;">
+    <h1>REPETICIONES</h1>
+    <p>Se guardan solas las 20 últimas partidas de este navegador. Con ☆ se quedan para siempre; con ⤓ bajas el archivo para tenerlo aparte o pasárselo a alguien.</p>
+    <p id="rep-msg"></p>
+    <div id="rep-list"></div>
+    <div class="pause-row"><input type="file" id="rep-file" accept=".vxrep,.json,application/json" style="display:none" /><button class="btn sec" id="rep-import">Cargar un archivo</button><button class="btn" id="rep-back">Volver</button></div>
+  </div>
+  <div id="rep-bar">
+    <button id="rep-play" aria-label="Pausa o seguir">❚❚</button><button id="rep-b10" aria-label="10 segundos atrás">−10</button>
+    <div id="rep-track"><div id="rep-marks"></div><input type="range" id="rep-range" min="0" max="1000" value="0" step="1" aria-label="Momento de la partida" /></div>
+    <button id="rep-f10" aria-label="10 segundos adelante">+10</button><span id="rep-time">0:00 / 0:00</span>
+    <button id="rep-vel" aria-label="Velocidad">×1</button><button id="rep-cam" aria-label="Equipo que sigue la cámara">Cámara</button><button id="rep-x" aria-label="Salir de la repetición">✕</button>
   </div>
 
   <!-- PAUSA -->
@@ -810,7 +854,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '10.5';
+    const GAME_VERSION = '10.6';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -1156,7 +1200,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       } catch (e) { audioBroken = true; return null; }
       return audioCtx;
     }
-    function playTone(freq, endFreq, dur, type, gainVal) { try { playToneRaw(freq, endFreq, dur, type, gainVal); } catch (e) {} }
+    function playTone(freq, endFreq, dur, type, gainVal) { if (repSkip) return; try { playToneRaw(freq, endFreq, dur, type, gainVal); } catch (e) {} }
     function playToneRaw(freq, endFreq, dur, type = 'triangle', gainVal = 0.08) {
       const ctx = sfxOut(); if (!ctx) return;
       const now = ctx.currentTime;
@@ -1247,7 +1291,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     const sfxKind = (teamId, att) => { const me = sfxMe(); return me && teamId === me.id ? 'yo' : me && att === me ? 'doy' : 'otro'; };
     function sfx(name, x, z, a) {
-      if (soundMuted || audioBroken) return;
+      if (soundMuted || audioBroken || repSkip) return;
       try {
         const f = SFX[name]; if (!f) return;
         const ctx = sfxOut(); if (!ctx) return;
@@ -3420,7 +3464,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     function spawnFloatText(x, y, z, text, color = '#fef08a', big = false) {
-      if (SIM) return;
+      if (SIM || repSkip) return;
       const el = document.createElement('div'); el.className = big ? 'dmg-float big' : 'dmg-float'; el.textContent = text; el.style.color = color;
       const life = big ? 1.4 : 0.65;
       hpLayer.appendChild(el); floatTexts.push({ el, x, y, z, life, maxLife: life });
@@ -3429,7 +3473,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Los golpes que llegan casi a la vez a la misma unidad (perdigones, metralla) se suman en una sola cifra.
     const hpFloatOf = new WeakMap();
     function hpFloat(u, amt, heal) {
-      if (SIM || !(amt >= 0.5)) return;
+      if (SIM || repSkip || !(amt >= 0.5)) return;
       const mine = !AI_ONLY && !!myTeam && u.team === myTeam.id;
       if (heal) sfx('curar', u.x, u.z, { k: mine ? 'yo' : 'otro' });
       let slot = hpFloatOf.get(u); if (!slot) hpFloatOf.set(u, slot = {});
@@ -3452,7 +3496,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     let bannerTimer = null;
     function showBanner(text, ms = 2600, kind = '') {
-      if (SIM) return;
+      if (SIM || repSkip) return;
       if (HUD_MINI) { hudMsg(text, ms, kind); return; }   // v9.8
       const eb = document.getElementById('event-banner');
       eb.textContent = text; eb.classList.add('show');
@@ -3463,6 +3507,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let shake = 0, teams = [], teamsById = {}, myTeam = null;   // myTeam: el equipo de este móvil (azul en solo)
     // v8.0: MP = null en solo; con sala, cada móvil lleva un equipo y la IA los huecos libres
     let MP = null;
+    // v10.6: REC = la partida que se está grabando; REP = la repetición que se está viendo; repSkip = saltando en el tiempo
+    var REC = null, REP = null, repSkip = false;
+    const REPETICIONES = T('REPETICIONES', true) && !AI_ONLY;
     const isHuman = t => !AI_ONLY && (MP ? MP.humans.has(t.id) : t === myTeam);
     let gameActive = false, pausedByUpgrade = false, timeLeft = MATCH_SECONDS, midEventDone = false;
     let userPaused = false;   // v7.2: pausa del jugador (no afecta al espectador ni a la simulación)
@@ -4652,6 +4699,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const level = upgradeQueue.shift();
       pausedByUpgrade = true;
       upgCountdown = 5.0;
+      if (REP) return;   // v10.6: la elegida viene grabada
       upgInputLockUntil = performance.now() + 250; // evita que un doble clic elija también en la siguiente
       const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
       pendingUpgradeChoices = shuffled;
@@ -4669,7 +4717,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function applyUpgradeChoice(i) {
       if (!pausedByUpgrade || !myTeam) return;
       const upg = pendingUpgradeChoices[i] || pendingUpgradeChoices[0] || UPGRADE_POOL[0];
+      if (REC) repEv('g', UPGRADE_POOL.indexOf(upg));
       upg.apply(myTeam);
+      if (REP) showBanner('Mejora: ' + upg.title, 1500, 'info');
       sfx('mejora');
       if (upgradeQueue.length) { openNextUpgrade(); return; }
       pausedByUpgrade = false;
@@ -5002,7 +5052,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (t.revealT <= 0) {
           t.revealN++; stats.reveals++;
           spawnFloatText(t.x, 3.2, t.z, '¡LOCALIZADO!', '#f87171', true);
-          if (me) { showBanner('¡Te han localizado! Los rivales vienen a por ti: pelea o coge gemas', 3200, 'alerta'); sfx('muerteSubita'); if (navigator.vibrate) { try { navigator.vibrate([90, 60, 90]); } catch (e) {} } }
+          if (me) { showBanner('¡Te han localizado! Los rivales vienen a por ti: pelea o coge gemas', 3200, 'alerta'); sfx('muerteSubita'); if (navigator.vibrate && !REP) { try { navigator.vibrate([90, 60, 90]); } catch (e) {} } }
           else showBanner(`¡${t.label} localizado! Llevaba rato escondido`, 2200, 'info');
         }
         t.revealT = ESCONDE_MARCA;
@@ -5259,7 +5309,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let usingMouse = false;
     // Se recalcula justo antes de usarlo: la cámara se mueve aunque el ratón esté quieto.
     function refreshAim() { raycaster.setFromCamera(mouse, camera); raycaster.ray.intersectPlane(groundPlane, aimWorld); }
-    const canUlti = () => !AI_ONLY && gameActive && !pausedByUpgrade && !userPaused && myTeam;
+    const canUlti = () => !AI_ONLY && !REP && gameActive && !pausedByUpgrade && !userPaused && myTeam;
 
     function playerDash() {
       if (!canUlti() || !teamAlive(myTeam)) return;
@@ -5269,6 +5319,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else { dx = myTeam.lastDirX; dz = myTeam.lastDirZ; }
       }
       if (MP) { const l = Math.hypot(dx, dz); if (l > 0.01) MP.pend.d = [mpQ(dx / l), mpQ(dz / l)]; return; }
+      if (REC) repEv('d', dx, dz);
       startDash(myTeam, dx, dz);
     }
     // v9.5: zoom de la cámara. Normal (por defecto, más cerca que antes) → Cerca → Lejos (la vista de antes); la rueda afina
@@ -5304,7 +5355,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!CAMARA_CERCA || !gameActive || userPaused || (e.target && e.target.closest && e.target.closest('.overlay, #upgrade-modal'))) return;
       setZoom(camZoom * (e.deltaY > 0 ? 1.07 : 1 / 1.07), true);
     }, { passive: true });
-    function playerUlti(x, z) { if (MP) MP.pend.u = [mpQ(x), mpQ(z)]; else queueUlti(myTeam, x, z); }
+    function playerUlti(x, z) { if (MP) MP.pend.u = [mpQ(x), mpQ(z)]; else { if (REC) repEv('u', x, z); queueUlti(myTeam, x, z); } }
 
     // ---------- v10.5: MODO PRUEBAS ----------
     // Un panel para probar cada mecánica en plena partida. Se entra con «Modo pruebas» en la portada (?pruebas=1), desde la pausa
@@ -5327,13 +5378,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function pgOnStart(sq) {
       if (SIM) return;
       PG.squad = sq;
-      const on = !AI_ONLY && !MP && (PG_URL || PG.keep); PG.keep = false;
+      const on = !AI_ONLY && !MP && !REP && (PG_URL || PG.keep); PG.keep = false;
       PRUEBAS = false; pgReset();
       if (on) pgEnable(true); else pgShow();
     }
     function pgEnable(open) {
-      if (SIM || AI_ONLY || MP || !gameActive || !myTeam) return;
+      if (SIM || AI_ONLY || MP || REP || !gameActive || !myTeam) return;
       if (!PRUEBAS) {
+        REC = null;   // v10.6: lo que se toca en el modo pruebas no se puede repetir
         PRUEBAS = true;
         if (matchTime() < PG_DESDE) timeLeft = MATCH_SECONDS - PG_DESDE;
         showBanner('Modo pruebas activado', 2200, 'info');
@@ -5734,7 +5786,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const previewRings = [];
     function updateUltiPreview() {
       let blasts = null;
-      if (!AI_ONLY && gameActive && !pausedByUpgrade && myTeam && teamAlive(myTeam)) {
+      if (!AI_ONLY && !REP && gameActive && !pausedByUpgrade && myTeam && teamAlive(myTeam)) {
         if (rightStick.active && DM.hypot(rightStick.dx, rightStick.dy) > 0.2) blasts = ultiPattern(myTeam, myTeam.x + rightStick.dx * 8.5, myTeam.z + rightStick.dy * 8.5);
         else if (usingMouse && myTeam.ulti >= 100) { refreshAim(); blasts = ultiPattern(myTeam, aimWorld.x, aimWorld.z); }
       }
@@ -6045,6 +6097,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function heartVibe(danger) {   // un latido «pum-pum»: más fuerte y más seguido cuanta menos vida
       if (!VIBRAR || !vibraOn) return;
       const d1 = Math.round(30 + 50 * danger), gap = Math.round(120 - 50 * danger), d2 = Math.round(18 + 34 * danger);
+      if (REP) return;
       if (navigator.vibrate) { try { navigator.vibrate([d1, gap, d2]); vibrating = true; } catch (e) {} }
       else if (IOS) { hapTick(); setTimeout(hapTick, d1 + gap); }
     }
@@ -6313,6 +6366,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function startMatch(squadKey, seed) {
       currentSeed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
       seedRng(currentSeed);
+      if (REPETICIONES && !MP) DM = DET;   // v10.6: en solo también, para que el archivo valga en otro navegador
       for (const t of teams) t.units.forEach(u => { scene.remove(u.mesh); if (u.mesh.material) u.mesh.material.dispose(); u.hpEl.remove(); });
       teams = []; teamsById = {};
       gems.forEach(g => scene.remove(g.mesh)); gems = [];
@@ -6354,6 +6408,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.getElementById('event-banner').classList.remove('show');
       hpLayer.style.display = '';
       document.getElementById('hud').style.display = 'block';
+      repOnStart(squadKey);   // v10.6
       pgOnStart(squadKey);   // v10.5
       if (WATCH) { const u = new URL(location.href); u.searchParams.set('seed', currentSeed); history.replaceState(null, '', u); }
     }
@@ -6499,13 +6554,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     var pjoEl = document.getElementById('pj-offer'), pjoRow = document.getElementById('pjo-row'), pjoBar = document.querySelector('#pjo-bar i'), pjoT = document.getElementById('pjo-t'), pjChip = document.getElementById('pj-chip');
     function pjPick(i) {
       const t = myTeam;
-      if (!PERSONAJES || !gameActive || AI_ONLY || !t || !t.offer || i < 0 || i >= t.offer.length || pjoDone === t.offerN) return;
-      if (MP) MP.pend.c = [t.offerN, i]; else pjChoice = { n: t.offerN, i };
+      if (!PERSONAJES || !gameActive || AI_ONLY || REP || !t || !t.offer || i < 0 || i >= t.offer.length || pjoDone === t.offerN) return;
+      if (MP) MP.pend.c = [t.offerN, i]; else { if (REC) repEv('c', t.offerN, i); pjChoice = { n: t.offerN, i }; }
       pjoDone = t.offerN; pjoEl.classList.remove('show'); pjoShown = -1;
       playTone(523, 784, 0.12, 'triangle', 0.05);
     }
     function updateOffer() {
-      const t = myTeam, on = gameActive && !AI_ONLY && !!t && inGame(t) && !!t.offer && pjoDone !== t.offerN;
+      const t = myTeam, on = gameActive && !AI_ONLY && !REP && !!t && inGame(t) && !!t.offer && pjoDone !== t.offerN;
       if (!on) { if (pjoShown !== -1) { pjoEl.classList.remove('show'); pjoShown = -1; } return; }
       if (pjoShown !== t.offerN) {
         pjoShown = t.offerN; pjoRow.innerHTML = '';
@@ -6557,7 +6612,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let pausedDrawAt = 0;
     const pauseEl = document.getElementById('pause-screen'), rotateEl = document.getElementById('rotate-notice');
     function setPaused(on) {
-      if (AI_ONLY || !gameActive || userPaused === on) return;
+      if (AI_ONLY || REP || !gameActive || userPaused === on) return;
       userPaused = on;
       for (const k in keys) keys[k] = false;
       leftStick.reset(); rightStick.reset();
@@ -6579,6 +6634,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       setPaused(false);
     }
     function quitMatch() {
+      if (REC) repFinish(null);   // v10.6: a medias también se guarda
       userPaused = false; pauseEl.style.display = 'none';
       gameActive = false; pausedByUpgrade = false; upgradeQueue = [];
       leftStick.reset(); rightStick.reset();
@@ -6738,6 +6794,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       lastResult = buildResult(reason); window.__lastResult = lastResult;
       mpOnEnd(reason);
       if (SIM) return;
+      if (REP) { repEnd(); return; }   // v10.6
+      if (REC) repFinish(reason);
       document.getElementById('upgrade-modal').style.display = 'none';
       document.getElementById('hud').style.display = 'none'; document.getElementById('end-screen').style.display = 'flex';
       hpLayer.style.display = 'none';
@@ -6868,6 +6926,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const msg = { t: 'k', k: MP.tick, i };
       if (MP.leftQ.length) { msg.x = MP.leftQ; MP.leftQ = []; }
       if (MP.tick % MP_HASH_EVERY === 0) msg.h = mpHash();
+      if (REC) repTick(msg);
       for (const c of MP.conns.values()) c.send(msg);
       mpRunTick(msg);
     }
@@ -6881,7 +6940,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (TEAM_META[id]) showBanner(`${TEAM_META[id].label} se ha ido: ahora lo lleva la IA`, 2400);
       }
       MP.cur = msg.i || {}; MP.tick = msg.k + 1;
+      if (REC) REC.n = msg.k + 1;
       step(SIM_DT);
+      if (REC) repMarks((msg.k + 1) * SIM_DT);
       MP.cur = null;
     }
     function mpFrame(dt, now) {
@@ -7334,7 +7395,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function mpGuestData(m) {
       if (!m) return;
-      if (m.t === 'k') { if (MP.playing && Number.isInteger(m.k) && m.k >= MP.tick) { MP.buf.set(m.k, m); MP.lastTickAt = performance.now(); } }
+      if (m.t === 'k') { if (MP.playing && Number.isInteger(m.k) && m.k >= MP.tick) { if (REC) repTick(m); MP.buf.set(m.k, m); MP.lastTickAt = performance.now(); } }
       else if (m.t === 'sala') {
         if (MP.playing) return;
         MP.myId = m.tu; MP.code = m.code || MP.code; MP.humans = new Set(m.jug.map(j => j[0])); MP.squads = Object.fromEntries(m.jug); MP.mapa = m.mapa;
@@ -7449,7 +7510,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Cámara del espectador: el equipo elegido o, en automático, el líder (sin saltar por 1-2 gemas de diferencia)
     // v9.4: elegir a quién ves tocando el marcador
     let watchPicked = false;
-    const canPickWatch = () => MARCADOR_CAMARA && gameActive && (AI_ONLY || (!!myTeam && !teamAlive(myTeam) && (MUERTO_QUIETO || (MP && !inGame(myTeam)))));
+    const canPickWatch = () => MARCADOR_CAMARA && gameActive && (AI_ONLY || !!REP || (!!myTeam && !teamAlive(myTeam) && (MUERTO_QUIETO || (MP && !inGame(myTeam)))));
     function pickWatch(id) {
       if (!canPickWatch()) return false;
       const t = teamsById[id]; if (!t) return false;
@@ -7462,7 +7523,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function focusTeam() {
       const myDown = MUERTO_QUIETO && gameActive && myTeam && !teamAlive(myTeam);   // v9.3: esperando a reagruparse o fuera
-      if (!AI_ONLY && !(MP && myTeam && !inGame(myTeam)) && !myDown) return myTeam;
+      if (!AI_ONLY && !(MP && myTeam && !inGame(myTeam)) && !myDown && !(REP && watchFocus !== 'auto' && teamsById[watchFocus] && teamAlive(teamsById[watchFocus]))) return myTeam;
       if (watchFocus !== 'auto') { const t = teamsById[watchFocus]; if (t && teamAlive(t)) return t; }
       const alive = teams.filter(teamAlive);
       if (!alive.length) return teamsById[autoFocusId] || teams[0] || null;
@@ -7577,6 +7638,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let mx = leftStick.dx, mz = leftStick.dy;
         if (keys['KeyW'] || keys['ArrowUp']) mz -= 1; if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        if (REP) { mx = REP.mx; mz = REP.mz; }   // v10.6: los mandos grabados
+        else if (REC) { mx = mpClamp(mx); mz = mpClamp(mz); repPush(dt, mx, mz); }
         if (MUERTO_QUIETO && !teamAlive(myTeam)) { mx = 0; mz = 0; }   // v9.3
         const ml = DM.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
         moveInput.x = mx; moveInput.z = mz;
@@ -7788,7 +7851,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         hudLeader = null;
         for (const t of teams) if (inGame(t) && t.gems > 0 && (!hudLeader || t.gems > hudLeader.gems)) hudLeader = t;
         const pickNow = canPickWatch(); hudEl.classList.toggle('pick', pickNow);   // v9.4
-        if (MARCADOR_CAMARA && !AI_ONLY && myTeam && teamAlive(myTeam) && watchFocus !== 'auto') watchFocus = 'auto';   // reagrupado: otra vez el líder la próxima
+        if (MARCADOR_CAMARA && !AI_ONLY && !REP && myTeam && teamAlive(myTeam) && watchFocus !== 'auto') watchFocus = 'auto';   // reagrupado: otra vez el líder la próxima
         for (const t of teams) {
           const h = hudEls.teams[t.id];
           h.gems.textContent = t === myTeam && !AI_ONLY ? Math.max(0, t.gems - hudGemLag) : t.gems;
@@ -7801,7 +7864,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const lu = hudLeader && hudLeader.units.find(u => u.alive && !u.dying);
         crownMesh.visible = !!lu;
         if (lu) { crownMesh.position.set(lu.x, (PERSONAJES ? 2.55 : 2.15) + DM.sin(now * 0.004) * 0.15 + groundAt(lu.x, lu.z), lu.z); crownMesh.rotation.y = now * 0.002; }
-        const ht = AI_ONLY ? ft : myTeam;
+        const ht = AI_ONLY || REP ? ft : myTeam;
         hudEls.lvl.textContent = `${AI_ONLY ? ht.label + ' · ' : ''}Nivel ${ht.level} · ${sqName(ht)}`;
         hudEls.xp.textContent = `${ht.xp} / ${ht.nextXp} XP`;
         hudEls.xpFill.style.width = `${Math.min(100, (ht.xp/ht.nextXp)*100)}%`;
@@ -7879,7 +7942,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       requestAnimationFrame(update);
       trackPerf(now - last);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (MP && MP.playing) mpFrame(dt, now);
+      if (REP) repFrame(dt, now);   // v10.6
+      else if (MP && MP.playing) mpFrame(dt, now);
       else if (AI_ONLY) {
         // Paso fijo: la misma semilla da la misma partida a cualquier velocidad y en el simulador
         if (gameActive && !watchPaused) {
@@ -7896,10 +7960,366 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (v > 1) { for (let i = 0; i < v && gameActive; i++) step(dt); } else if (v > 0) step(dt * v);
         present(v > 0 ? Math.min(0.1, dt * v) : 0, now);
       } else {
-        step(dt);
+        if (REC) { repPre(); step(repDt(dt)); if (REC) repMarks(REC.t); } else step(dt);
         present(dt, now);
       }
     }
+    // ---------- v10.6: REPETICIONES ----------
+    // No se graba vídeo: se guardan la semilla, el mapa, los mazos y los mandos de cada paso (~50-150 KB) y al verla se vuelve a
+    // simular la partida. Por eso solo vale con el mismo motor: REP_MOTOR se cambia cuando una versión nueva altera la partida.
+    const REP_MOTOR = '10.6', REP_MAX = 20, REP_HUELLA = 300, REP_MIN_SEG = 15, REP_FOTO_SEG = 20, REP_VELS = [0.5, 1, 2, 4, 8];
+    const repEl = id => document.getElementById(id);
+    const repClock = t => { const v = Math.max(0, Math.floor(t + 1e-6)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
+
+    // --- Grabar ---
+    function repOnStart(squadKey) {
+      if (REP) return;
+      REC = null; repLast = null; repEndButtons();
+      if (!REPETICIONES) return;
+      REC = { v: 1, motor: REP_MOTOR, ver: GAME_VERSION, cfg: OVR, id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), fecha: Date.now(),
+              modo: MP ? 'mp' : 'solo', seed: currentSeed, mapa: MP ? (MP.mapa || 'ciudad') : mapChoice, vox: !MP && Object.keys(voxUser).length ? { ...voxUser } : null,
+              n: 0, ev: [], h: [], marks: [], t: 0, fav: false, _dt: [], _m: [], _resto: 0, _cur: {}, _w: {} };
+      if (MP) Object.assign(REC, { myId: MP.myId, humans: MP_ORDER.filter(x => MP.humans.has(x)), squads: { ...MP.squads }, tk: [], x: [] });
+      else REC.sq = squadKey;
+    }
+    const repEv = (...e) => { REC.ev.push([REC.n, ...e]); };
+    // En solo el paso dura lo que el fotograma: se redondea a 0,1 ms y lo que sobra pasa al siguiente (el reloj no se desvía)
+    function repDt(dt) { const v = dt + REC._resto, q = Math.max(0, Math.min(500, Math.round(v * 1e4))); REC._resto = v - q / 1e4; return q / 1e4; }
+    function repPre() { if (!pausedByUpgrade && REC.n % REP_HUELLA === 0 && !(REC.h.length && REC.h[REC.h.length - 1][0] === REC.n)) REC.h.push([REC.n, mpHash()]); }
+    function repPush(dt, mx, mz) { REC._dt.push(Math.round(dt * 1e4)); REC._m.push(Math.round(mx * 100), Math.round(mz * 100)); REC.n++; REC.t += dt; }
+    // Multijugador: el paso que reparte el anfitrión, guardando solo lo que cambia
+    function repTick(msg) {
+      for (const id of MP_ORDER) {
+        const a = msg.i && msg.i[id]; if (!a) continue;
+        const m = Array.isArray(a.m) ? a.m : [0, 0], key = m[0] + ',' + m[1];
+        if ((REC._cur[id] || '0,0') !== key) { REC._cur[id] = key; REC.tk.push([msg.k, id, m[0], m[1]]); }
+        const e = {}; for (const f of ['d', 'u', 'g', 'c']) if (a[f] != null) e[f] = a[f];
+        if (Object.keys(e).length) REC.ev.push([msg.k, id, e]);
+      }
+      if (Array.isArray(msg.x)) REC.x.push([msg.k, msg.x.slice()]);
+      if (msg.h != null && msg.k % REP_HUELLA === 0) REC.h.push([msg.k, msg.h]);
+    }
+    function repMarks(t) {   // señales de la barra: escuadrones caídos y eliminados
+      REC.t = t;
+      for (const o of teams) {
+        const w = REC._w[o.id] || (REC._w[o.id] = [0, false]), out = o.eliminatedAt !== null;
+        if (out && !w[1]) REC.marks.push([Math.round(t * 10) / 10, 'out', o.id]);
+        else if (o.wipes > w[0] && !out) REC.marks.push([Math.round(t * 10) / 10, 'cae', o.id]);
+        w[0] = o.wipes; w[1] = out;
+      }
+    }
+    let repLast = null;
+    function repFinish(reason) {
+      const r = REC; REC = null;
+      const t = r.modo === 'mp' ? r.n * SIM_DT : r.t;
+      if (!r.n || (!reason && t < REP_MIN_SEG)) return;
+      const ranked = rankTeams(), w = ranked[0], meIn = inGame(myTeam);
+      r.t = t; r.hf = reason ? mpHash() : null;
+      if (reason) for (const o of teams) if (o.eliminatedAt !== null && !(r._w[o.id] || [])[1]) r.marks.push([Math.round(t * 10) / 10, 'out', o.id]);
+      r.res = { fin: reason || '', puesto: ranked.indexOf(myTeam) + 1, gana: w.id, gemas: myTeam.gems, bajas: myTeam.kills, mazo: sqName(myTeam), yo: myTeam.id, cae: !meIn, mapa: mapName };
+      if (r.modo === 'solo') {
+        const n = r._dt.length, b = new Uint8Array(n * 4);
+        for (let i = 0; i < n; i++) { b[i * 4] = r._dt[i] & 255; b[i * 4 + 1] = r._dt[i] >> 8; b[i * 4 + 2] = r._m[i * 2] + 128; b[i * 4 + 3] = r._m[i * 2 + 1] + 128; }
+        r.d = bytesToB64(b);
+      } else { r.tk = r.tk.filter(e => e[0] < r.n); r.ev = r.ev.filter(e => e[0] < r.n); r.x = r.x.filter(e => e[0] < r.n); r.h = r.h.filter(e => e[0] < r.n); }
+      for (const k of Object.keys(r)) if (k[0] === '_') delete r[k];
+      repLast = r; repEndButtons();
+      repStore.put(r).then(repPrune).catch(() => {});
+    }
+    function repEndButtons() {
+      const on = REPETICIONES && !!repLast, v = repEl('rep-ver'), f = repEl('rep-fav');
+      v.style.display = on && !MP ? '' : 'none'; f.style.display = on ? '' : 'none';   // en una sala no se puede ver hasta salir
+      f.textContent = on && repLast.fav ? '★ Guardada' : '☆ Guardar repetición';
+    }
+
+    // --- Guardar: IndexedDB (el localStorage se queda corto); si el navegador no deja, en memoria hasta cerrar ---
+    const repStore = (() => {
+      const mem = new Map(); let dbp = null, broken = false;
+      const open = () => dbp || (dbp = new Promise((ok, no) => {
+        const q = indexedDB.open('voxelsquad', 1);
+        q.onupgradeneeded = () => { q.result.createObjectStore('repes', { keyPath: 'id' }); };
+        q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); q.onblocked = () => no(new Error('bloqueada'));
+      }));
+      const run = async (mode, fn) => {
+        const db = await open();
+        return new Promise((ok, no) => { const tx = db.transaction('repes', mode), q = fn(tx.objectStore('repes')); tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error); });
+      };
+      return {
+        get volatil() { return broken; },
+        async put(r) { try { await run('readwrite', st => st.put(r)); mem.delete(r.id); } catch (e) { broken = true; mem.set(r.id, r); } },
+        async del(id) { mem.delete(id); try { await run('readwrite', st => st.delete(id)); } catch (e) { broken = true; } },
+        async get(id) { if (mem.has(id)) return mem.get(id); try { return await run('readonly', st => st.get(id)); } catch (e) { return null; } },
+        async all() { let a = []; try { a = await run('readonly', st => st.getAll()); } catch (e) { broken = true; } return [...a.filter(r => !mem.has(r.id)), ...mem.values()].sort((x, y) => y.fecha - x.fecha); }
+      };
+    })();
+    async function repPrune() { const a = (await repStore.all()).filter(r => !r.fav); for (const r of a.slice(REP_MAX)) await repStore.del(r.id); }
+    async function repFav(r, on) {
+      r.fav = on; await repStore.put(r);
+      if (on && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // que el navegador no la borre por falta de sitio
+      if (repLast && repLast.id === r.id) { repLast.fav = on; repEndButtons(); }
+    }
+    function repDownload(r) {
+      const f = new Date(r.fecha), p = v => String(v).padStart(2, '0');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' })), a = document.createElement('a');
+      a.href = url; a.download = `voxelsquad_${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}_${p(f.getHours())}${p(f.getMinutes())}.vxrep`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+    // Un archivo puede venir de cualquiera: se comprueba todo antes de guardarlo y solo se copian los campos conocidos
+    function repClean(o) {
+      const bad = () => { throw new Error('el archivo no es una repetición válida'); };
+      const num = (v, a, b) => (typeof v === 'number' && v >= a && v <= b) || bad(), team = v => MP_ORDER.includes(v) || bad(), obj = v => (!!v && typeof v === 'object' && !Array.isArray(v)) || bad();
+      const list = v => (Array.isArray(v) && v.length <= 400000) || bad(), str = (v, n) => (typeof v === 'string' && v.length <= n) || bad();
+      obj(o); if (o.v !== 1) bad();
+      str(o.motor, 12); str(o.ver, 12); if (!/^\d+(\.\d+)*$/.test(o.motor) || !/^\d+(\.\d+)*$/.test(o.ver)) bad();
+      str(o.id, 40); if (!/^[a-z0-9]+$/.test(o.id)) bad();
+      obj(o.cfg); num(o.fecha, 0, 1e14); num(o.seed, 0, 4294967295); num(o.n, 1, 400000); num(o.t, 0, 36000); str(o.mapa, 200);
+      if (o.modo !== 'solo' && o.modo !== 'mp') bad();
+      for (const k of ['ev', 'h', 'marks']) { list(o[k]); o[k].forEach(list); }
+      o.h.forEach(e => { num(e[0], 0, 400000); num(e[1], 0, 4294967295); }); o.marks.forEach(e => { num(e[0], 0, 36000); team(e[2]); });
+      if (o.hf !== null) num(o.hf, 0, 4294967295);
+      obj(o.res); num(o.res.puesto, 1, 4); num(o.res.gemas, 0, 1e7); num(o.res.bajas, 0, 1e6); team(o.res.gana); team(o.res.yo); for (const k of ['fin', 'mazo', 'mapa']) str(o.res[k], 200);
+      const r = { v: 1, motor: o.motor, ver: o.ver, cfg: o.cfg, id: o.id, fecha: o.fecha, modo: o.modo, seed: o.seed, mapa: o.mapa, vox: null, n: Math.floor(o.n), ev: o.ev, h: o.h, marks: o.marks, t: o.t, hf: o.hf, fav: true,
+        res: { fin: o.res.fin, puesto: o.res.puesto, gana: o.res.gana, gemas: o.res.gemas, bajas: o.res.bajas, mazo: o.res.mazo, yo: o.res.yo, cae: !!o.res.cae, mapa: o.res.mapa } };
+      if (o.vox) { obj(o.vox); r.vox = {}; for (const [k, v] of Object.entries(o.vox)) { str(v, 4e6); r.vox[k] = v; } }
+      if (o.modo === 'solo') {
+        str(o.sq, 300); if (!sqValid(o.sq)) bad(); r.sq = o.sq; str(o.d, 4e6); if (b64ToBytes(o.d).length !== r.n * 4) bad(); r.d = o.d;
+        r.ev.forEach(e => { num(e[0], 0, 400000); if (!['g', 'd', 'u', 'c'].includes(e[1])) bad(); num(e[2], -1e4, 1e6); if (e[1] !== 'g') num(e[3], -1e4, 1e4); });
+      } else {
+        team(o.myId); list(o.humans); o.humans.forEach(team); obj(o.squads); list(o.tk); list(o.x); r.myId = o.myId; r.humans = o.humans; r.squads = {};
+        for (const id of o.humans) { str(o.squads[id], 300); if (!sqValid(o.squads[id])) bad(); r.squads[id] = o.squads[id]; }
+        o.tk.forEach(e => { list(e); num(e[0], 0, 400000); team(e[1]); num(e[2], -1, 1); num(e[3], -1, 1); }); r.ev.forEach(e => { num(e[0], 0, 400000); team(e[1]); obj(e[2]); }); o.x.forEach(e => { list(e); num(e[0], 0, 400000); list(e[1]); e[1].forEach(team); });
+        r.tk = o.tk; r.x = o.x;
+      }
+      return r;
+    }
+    async function repImport(file) {
+      try {
+        if (file.size > 3e7) throw new Error('el archivo es demasiado grande');
+        let o; try { o = JSON.parse(await file.text()); } catch (e) { throw new Error('el archivo no es una repetición'); }
+        const r = repClean(o); await repStore.put(r); await repList(); repMsg('Repetición cargada y guardada.');
+      } catch (e) { repMsg('No se puede cargar: ' + e.message, true); }
+    }
+
+    // --- Lista ---
+    function repMsg(t, bad) { const m = repEl('rep-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
+    const repMine = r => r.motor === REP_MOTOR && JSON.stringify(r.cfg) === JSON.stringify(OVR);
+    function repOtherUrl(r) {   // otra versión u otros parámetros: se abre en la página que la grabó
+      const local = location.protocol === 'file:', dir = location.pathname.replace(/[^/]*$/, ''), q = Object.keys(r.cfg).length ? '?cfg=' + encodeURIComponent(JSON.stringify(r.cfg)) : '';
+      const page = r.motor === REP_MOTOR ? location.pathname : local ? `${dir}voxel_squad_4teams_v${r.ver.replace(/\./g, '_')}.html` : `${dir.replace(/v\/$/, '')}v/${r.ver}.html`;
+      return page + q + '#repe=' + r.id;
+    }
+    async function repList() {
+      const box = repEl('rep-list'), all = await repStore.all(); box.textContent = '';
+      if (!all.length) { const p = document.createElement('p'); p.textContent = 'Todavía no hay ninguna. Juega una partida y aparecerá aquí.'; box.appendChild(p); }
+      for (const r of all) {
+        const it = document.createElement('div'), tx = document.createElement('div'), b = document.createElement('b'), s1 = document.createElement('span');
+        const win = !!r.res.fin && r.res.gana === r.res.yo;
+        it.className = 'rep-it' + (win ? ' win' : r.res.fin ? ' lose' : '') + (r.fav ? ' fav' : ''); tx.className = 'ri-t';
+        b.textContent = `${!r.res.fin ? 'Sin terminar' : win ? 'Victoria' : r.res.cae ? 'Derrota' : r.res.puesto + '.º puesto'} · ${r.res.mazo}${r.modo === 'mp' ? ' · Multijugador' : ''}`;
+        s1.textContent = `${new Date(r.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${repClock(r.t)} min · ${r.res.gemas} gemas · ${r.res.bajas} bajas · v${r.ver}`;
+        tx.append(b, s1); it.appendChild(tx);
+        const btn = (txt, label, cls, fn) => { const e = document.createElement('button'); e.textContent = txt; e.setAttribute('aria-label', label); e.title = label; e.className = cls; e.addEventListener('click', () => fn(e)); it.appendChild(e); };
+        btn('▶ Ver', 'Ver la repetición', 'go', () => repOpen(r));
+        btn(r.fav ? '★' : '☆', r.fav ? 'Dejar de guardar' : 'Guardar para siempre', 'st' + (r.fav ? ' on' : ''), async () => { await repFav(r, !r.fav); repList(); });
+        btn('⤓', 'Descargar el archivo', '', () => repDownload(r));
+        btn('✕', 'Borrar', '', async e => {
+          if (!e.classList.contains('sure')) { e.classList.add('sure'); e.textContent = '¿Borrar?'; setTimeout(() => { e.classList.remove('sure'); e.textContent = '✕'; }, 2500); return; }
+          await repStore.del(r.id); if (repLast && repLast.id === r.id) { repLast = null; repEndButtons(); } repList();
+        });
+        box.appendChild(it);
+      }
+      if (repStore.volatil) repMsg('Este navegador no deja guardar datos: las repeticiones se pierden al cerrar. Descárgalas con ⤓.', true);
+    }
+    function repShowList() { repEl('start-screen').style.display = 'none'; repEl('end-screen').style.display = 'none'; repEl('rep-screen').style.display = 'flex'; repMsg(''); return repList(); }
+    function repHideList() { repEl('rep-screen').style.display = 'none'; repEl('start-screen').style.display = 'flex'; }
+
+    // --- Ver ---
+    function repOpen(r, from) {
+      if (MP || REP || !r) return;
+      if (!repMine(r)) { location.href = repOtherUrl(r); return; }
+      try { ensureAudio(); } catch (e) {}
+      goFullscreen();
+      REP = { r, k: 0, t: 0, mx: 0, mz: 0, acc: 0, vel: 1, paused: false, goal: null, bad: false, end: false, from: from || 'lista', evs: new Map(), tk: new Map(), x: new Map(), h: new Map(r.h), cur: {}, pausedAt: 0, fotos: [] };
+      for (const e of r.ev) { if (!REP.evs.has(e[0])) REP.evs.set(e[0], []); REP.evs.get(e[0]).push(e); }
+      if (r.modo === 'mp') { for (const e of r.tk) { if (!REP.tk.has(e[0])) REP.tk.set(e[0], []); REP.tk.get(e[0]).push(e); } for (const e of r.x) REP.x.set(e[0], e[1]); }
+      else REP.b = b64ToBytes(r.d);
+      repEl('rep-screen').style.display = 'none';
+      document.body.classList.add('repe'); watchFocus = 'auto';
+      const mk = repEl('rep-marks'); mk.textContent = '';
+      for (const [t, k, id] of r.marks) { const i = document.createElement('i'); i.className = k === 'out' ? 'out' : ''; i.style.left = Math.min(100, 100 * t / Math.max(1, r.t)) + '%'; i.style.background = TEAM_META[id].css; mk.appendChild(i); }
+      try { repBuild(); } catch (e) { console.error(e); repExit(); repMsg('No se ha podido abrir esta repetición.', true); return; }
+      updateRotate(); repSnapCam(); repBar();
+    }
+    function repBuild() {   // deja la partida en el segundo 0
+      const r = REP.r, wf = watchFocus;
+      Object.assign(REP, { k: 0, t: 0, mx: 0, mz: 0, acc: 0, end: false, cur: {} });
+      if (r.modo === 'mp') {
+        DM = DET;
+        MP = Object.assign(mpNew(true), { playing: true, repe: true, tick: 0, cur: null, pend: {}, inp: {}, ev: {}, leftQ: [], buf: new Map(), snapReq: new Set(), conns: new Map(), net: null,
+                                          myId: r.myId, mapa: r.mapa, humans: new Set(r.humans), squads: { ...r.squads } });
+        clearInterval(MP.timer);   // sin latidos: no hay red
+        startMatch(null, r.seed);
+      } else {
+        const lib = voxLib, mc = mapChoice, vu = voxUser, ve = voxErrors;
+        try {
+          if (r.vox) { voxUser = r.vox; rebuildVoxLib(); } else voxLib = serieLib();
+          mapChoice = r.mapa; startMatch(r.sq, r.seed);
+        } finally { voxLib = lib; mapChoice = mc; voxUser = vu; voxErrors = ve; }
+      }
+      watchFocus = wf;
+    }
+    const repNextDt = () => REP.r.modo === 'mp' ? SIM_DT : (REP.b[REP.k * 4] | REP.b[REP.k * 4 + 1] << 8) / 1e4;
+    // Fotos cada 20 s de lo ya visto (la misma foto que recupera a un móvil en multijugador, más cráteres y escombros): para volver
+    // atrás se parte de la más cercana en vez de repetir la partida desde el principio. Solo en memoria mientras se ve.
+    function repFoto() {
+      const R = REP;
+      if (pausedByUpgrade || !gameActive || R.t < REP_FOTO_SEG * (R.fotos.length + 1)) return;
+      R.fotos.push({ k: R.k, t: R.t, cur: JSON.stringify(R.cur), S: JSON.stringify(mpSnapshot()), gu: groundUsed, g: [gH.slice(), gNor.slice(), gCol.slice()],
+        rs: [restX, restZ, restY, restS, restR, restOn, restCell, restMesh.instanceColor.array].map(a => a.slice()), rn: [restCursor, restTop, restLive], rf: restFree.slice() });
+    }
+    function repVuelve(f) {
+      const R = REP;
+      mpRestore(JSON.parse(f.S));
+      Object.assign(R, { k: f.k, t: f.t, acc: 0, end: false, cur: JSON.parse(f.cur) }); upgradeQueue = []; pjChoice = null;
+      groundUsed = true; resetGround();   // también quita los escombros
+      if (f.gu) {
+        gH.set(f.g[0]); gNor.set(f.g[1]); gCol.set(f.g[2]); for (let v = 0; v < GN * GN; v++) gPos[v * 3 + 1] = -0.5 + gH[v];
+        groundUsed = true; gRow0 = 0; gRow1 = GN - 1;
+      }
+      [restX, restZ, restY, restS, restR, restOn, restCell, restMesh.instanceColor.array].forEach((a, i) => a.set(f.rs[i]));
+      [restCursor, restTop, restLive] = f.rn; restFree.push(...f.rf); restMesh.instanceColor.clearUpdateRanges(); restMesh.instanceColor.needsUpdate = true;
+      for (let i = 0; i < restTop; i++) if (restOn[i]) placeRest(i);
+      trimRest();
+      repEl('end-screen').style.display = 'none'; repEl('hud').style.display = 'block'; hpLayer.style.display = '';
+    }
+    function repStep() {
+      repFoto();
+      const R = REP, r = R.r, k = R.k, evs = R.evs.get(k), dt = repNextDt();
+      if (r.modo === 'mp') {
+        if (R.h.has(k) && mpHash() !== R.h.get(k)) R.bad = true;
+        for (const e of R.tk.get(k) || []) R.cur[e[1]] = [e[2], e[3]];
+        const i = {}; for (const id in R.cur) i[id] = { m: R.cur[id] };
+        for (const e of evs || []) i[e[1]] = Object.assign({ m: R.cur[e[1]] || [0, 0] }, e[2]);
+        const msg = { k, i }; if (R.x.has(k)) msg.x = R.x.get(k);
+        mpRunTick(msg);
+      } else {
+        for (const e of evs || []) {
+          if (e[1] === 'g') { pendingUpgradeChoices = [UPGRADE_POOL[e[2]] || UPGRADE_POOL[0]]; applyUpgradeChoice(0); }
+          else if (e[1] === 'd') startDash(myTeam, e[2], e[3]);
+          else if (e[1] === 'u') queueUlti(myTeam, e[2], e[3]);
+          else if (e[1] === 'c') pjChoice = { n: e[2], i: e[3] };
+        }
+        if (R.h.has(k) && mpHash() !== R.h.get(k)) R.bad = true;
+        R.mx = (R.b[k * 4 + 2] - 128) / 100; R.mz = (R.b[k * 4 + 3] - 128) / 100;
+        step(dt);
+      }
+      R.k++; R.t += dt;
+      if (!R.end && R.k >= r.n) repEnd();   // partida que se dejó a medias
+    }
+    function repEnd() {
+      const R = REP, r = R.r;
+      if (R.end) return;
+      R.end = true;
+      if (r.hf !== null && mpHash() !== r.hf) R.bad = true;
+      gameActive = false; pausedByUpgrade = false; upgradeQueue = [];
+      repEl('hud').style.display = 'none'; hpLayer.style.display = 'none'; repEl('end-screen').style.display = 'flex';
+      repEl('end-title').textContent = 'FIN DE LA REPETICIÓN';
+      repEl('end-stats').textContent = (r.res.fin ? `${r.res.fin} · Gana ${TEAM_META[r.res.gana].label}` : 'La partida se dejó aquí') + ` · ${r.res.puesto}º puesto · ${r.res.gemas} gemas · ${r.res.bajas} bajas` +
+        (R.bad ? ' · Ojo: esta repetición no ha salido igual que la partida original' : '');
+      if (R.goal === null) repBar();
+    }
+    function repSnapCam() {
+      const ft = focusTeam(); if (!ft) return;
+      const cz = CAMARA_CERCA ? camZoom : 1;
+      camFt = ft; camFrom = null; camLX = ft.x; camLZ = ft.z; shake = 0;
+      camera.position.set(ft.x, 24 * cz, ft.z + 22 * cz);
+    }
+    function repSeek(t) {
+      if (!REP) return;
+      t = Math.max(0, Math.min(REP.r.t, t));
+      const f = REP.fotos.filter(x => x.t <= t).pop();
+      if (t < REP.t || REP.end) { if (f) repVuelve(f); else repBuild(); }
+      else if (f && f.t > REP.t) repVuelve(f);   // adelante, por donde ya se ha pasado
+      REP.goal = t; REP.acc = 0; repBar();
+    }
+    function repFrame(dt, now) {
+      const R = REP;
+      if (R.goal !== null) {   // saltando: pasos seguidos sin dibujar ni sonar
+        const t0 = performance.now(); repSkip = true;
+        try { while (R.t < R.goal - 1e-6 && !R.end && performance.now() - t0 < 45) repStep(); } finally { repSkip = false; }
+        if (R.t < R.goal - 1e-6 && !R.end) { repBar(); return; }
+        R.goal = null;
+        floatTexts.forEach(f => f.el.remove()); floatTexts = []; clearPickFx(); clearPieces(); fxParticles = []; for (const g of gems) g.mesh.visible = true;
+        hudMsgReset(); if (gameActive) flushChunks();
+        repSnapCam(); present(0, now); repBar(); return;
+      }
+      if (R.paused || rotateNeeded()) { if (now - R.pausedAt > 60) { R.pausedAt = now; present(0, now); } return; }
+      if (!R.end) {
+        R.acc += dt * R.vel;
+        const t0 = performance.now();
+        while (!R.end && R.acc >= repNextDt()) { R.acc -= repNextDt(); repStep(); if (performance.now() - t0 > 40) { R.acc = 0; break; } }
+      }
+      present(Math.min(0.1, dt * R.vel), now);
+      if (now - (R.barAt || 0) > 100) { R.barAt = now; repBar(); }
+    }
+    let repDrag = false;
+    function repBar() {
+      const R = REP; if (!R) return;
+      const set = (id, t) => { const e = repEl(id); if (e.textContent !== t) e.textContent = t; }, shown = R.goal !== null ? R.goal : Math.min(R.t, R.r.t);
+      set('rep-play', R.end ? '↻' : R.paused ? '▶' : '❚❚'); set('rep-vel', '×' + String(R.vel).replace('.', ','));
+      if (!repDrag) { repEl('rep-range').value = Math.round(1000 * shown / Math.max(0.1, R.r.t)); set('rep-time', `${R.goal !== null ? '⏳' : ''}${repClock(shown)} / ${repClock(R.r.t)}`); }
+      const ft = focusTeam(), c = repEl('rep-cam'); set('rep-cam', ft ? (ft === myTeam ? ft.label + ' (tú)' : ft.label) : 'Cámara'); c.style.color = ft ? ft.css : '';
+    }
+    function repToggle() { const R = REP; if (!R) return; if (R.end) { R.paused = false; repSeek(0); return; } R.paused = !R.paused; repBar(); }
+    function repVel(d) { const R = REP, i = REP_VELS.indexOf(R.vel); R.vel = d ? REP_VELS[Math.max(0, Math.min(REP_VELS.length - 1, i + d))] : REP_VELS[(i + 1) % REP_VELS.length]; repBar(); }
+    function repCam(id) {   // sin id: el siguiente equipo en pie
+      if (!REP || !gameActive) return;
+      if (!id) { const l = MP_ORDER.filter(x => teamsById[x] && teamAlive(teamsById[x])), cur = focusTeam(); if (!l.length) return; id = l[(l.indexOf(cur ? cur.id : '') + 1) % l.length]; }
+      if (!teamsById[id] || !teamAlive(teamsById[id])) return;
+      watchFocus = id === myTeam.id ? 'auto' : id; elimKey = '';
+      if (REP.paused) repSnapCam();
+      repBar();
+    }
+    function repExit() {
+      const R = REP; if (!R) return;
+      REP = null; repSkip = false; MP = null; watchFocus = 'auto';
+      document.body.classList.remove('repe');
+      repEl('end-screen').style.display = 'none';
+      quitMatch();
+      repShowList();
+    }
+
+    function repInit() {
+      const on = (id, fn) => repEl(id).addEventListener('click', fn);
+      on('rep-link', e => { e.preventDefault(); repShowList(); });
+      on('rep-back', repHideList); on('rep-import', () => repEl('rep-file').click());
+      repEl('rep-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) repImport(f); });
+      on('rep-ver', () => { if (repLast && !MP) repOpen(repLast); });
+      on('rep-fav', () => { if (repLast) repFav(repLast, !repLast.fav); });
+      on('rep-again', () => { REP.paused = false; repSeek(0); }); on('rep-quit', repExit); on('rep-x', repExit);
+      on('rep-play', repToggle); on('rep-b10', () => repSeek((REP.goal !== null ? REP.goal : REP.t) - 10)); on('rep-f10', () => repSeek((REP.goal !== null ? REP.goal : REP.t) + 10));
+      on('rep-vel', () => repVel(0)); on('rep-cam', () => repCam());
+      const rg = repEl('rep-range');
+      rg.addEventListener('input', () => { repDrag = true; if (REP) repEl('rep-time').textContent = `${repClock(rg.value / 1000 * REP.r.t)} / ${repClock(REP.r.t)}`; });
+      rg.addEventListener('change', () => { repDrag = false; if (REP) repSeek(rg.value / 1000 * REP.r.t); });
+      window.addEventListener('keydown', e => {
+        if (!REP) return;
+        const c = e.code, teamsK = { Digit1: 'blue', Digit2: 'red', Digit3: 'amber', Digit4: 'emerald' };
+        if (['KeyM', 'KeyZ', 'KeyF', 'KeyG'].includes(c)) return;   // sonido, zoom, fps y gráficos, como siempre
+        e.stopImmediatePropagation();
+        if (c === 'Space' || c === 'KeyP') { e.preventDefault(); if (!e.repeat) repToggle(); }
+        else if (c === 'ArrowLeft' || c === 'ArrowRight') { e.preventDefault(); repSeek((REP.goal !== null ? REP.goal : REP.t) + (c === 'ArrowLeft' ? -10 : 10)); }
+        else if (c === 'Equal' || c === 'NumpadAdd') repVel(1); else if (c === 'Minus' || c === 'NumpadSubtract') repVel(-1);
+        else if (teamsK[c]) repCam(teamsK[c]); else if (c === 'Digit0') repCam(myTeam.id);
+        else if (c === 'Escape') repExit();
+      }, true);
+      const m = /repe=([a-z0-9]+)/.exec(location.hash || '');   // llega desde otra versión
+      if (m) {
+        try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+        repShowList(); repStore.get(m[1]).then(r => { if (!r) repMsg('Esa repetición no está en este navegador: carga su archivo.', true); else if (repMine(r)) repOpen(r); else repMsg(`Esa repetición es de la v${r.ver} y no se puede ver aquí.`, true); });
+      }
+    }
+
     // ---------- CALIDAD: aplicar, contador de fps y modo automático ----------
     let shadowFrame = 0;
     let camFt, camFrom = null, camBlend = 1, camLX = 0, camLZ = 0;   // v9.3: paso suave de la cámara entre equipos
@@ -8021,6 +8441,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
              unknown: Object.keys(OVR).filter(x => !(x in TUNABLES)), n: NUM, seed: SEED0 });
       nextMatch(); ch.port2.postMessage(0);
     }
+
+    if (REPETICIONES) repInit();   // v10.6
 
     // ---------- ESPECTADOR: ?ver=1&seed=7&vel=2&equipo=red&cfg={...} ----------
     if (WATCH) {
