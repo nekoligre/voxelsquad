@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Voxel Squad - v11.1</title>
+  <title>Voxel Squad - v11.1.1</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f0f6fc; touch-action: none; }
@@ -830,7 +830,7 @@
 
   <!-- START SCREEN -->
   <div id="start-screen" class="overlay">
-    <h1>VOXEL SQUAD <span style="color:#38bdf8">6 EQUIPOS · V11.1</span></h1>
+    <h1>VOXEL SQUAD <span style="color:#38bdf8">6 EQUIPOS · V11.1.1</span></h1>
     <p id="desc-short">Derriba edificios, recoge gemas y haz crecer tu escuadrón. Gana el último equipo en pie o, si se acaba el tiempo, el que lleve más gemas.</p>
     <p id="desc-long">Los edificios se derrumban si les quitas los apoyos, los barriles estallan en cadena y la metralla hiere. Cada escuadrón tiene su propia Ulti, puede embestir a través de los muros y recupera a los caídos cuando deja de pelear, pero suelta gemas al caer. Los escuadrones crecen con las gemas que llevan encima y los pequeños tienen ventajas para remontar. Hay cofres con vida, armas y habilidades escondidos en edificios y cayendo del cielo. La ciudad de 128×128 tiene monumentos que se pueden derribar; partidas de 3 minutos.</p>
     <div class="squad-cards">
@@ -1026,7 +1026,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </script>
   <script>
     // ---------- MODOS: juego normal, espectador (?ver=1) y simulación (?sim=1) ----------
-    const GAME_VERSION = '11.1';
+    const GAME_VERSION = '11.1.1';
     const QS = new URLSearchParams(location.search);
     const SIM = QS.has('sim');      // simulación rápida sin dibujar: la usa voxel_squad_simulador.html
     const WATCH = QS.has('ver');    // espectador: la IA lleva los 4 equipos y se ve la partida
@@ -1349,7 +1349,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const ULTI_RECARGA_MAX = 12 * ULTI_CARGA;   // lo que rompe o recoge una ulti nueva casi no la vuelve a cargar (como mucho +12)
     // Un mazo viaja como texto: 'asalto' (de serie) o 'zas,recluta,brasa,voltio,urraca,chispa|assault' (el tuyo)
     function parseDeck(v) {
-      if (typeof v !== 'string') return null;
+      if (typeof v !== 'string' || !/^[a-z]+(,[a-z]+){0,5}(\|[a-z]+)?$/.test(v) || v.split(/[,|]/).some(k => k in Object.prototype)) return null;   // v11.2.1
       if (MAZO_VIEJO[v]) v = MAZO_VIEJO[v];
       if (MAZOS[v]) return { id: v, name: MAZOS[v].name, cards: [...MAZOS[v].cards], ulti: MAZOS[v].ulti };
       const [c, u] = v.split('|'), cards = (c || '').split(',');
@@ -9579,7 +9579,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // ---------- PANTALLA DE INICIO: mapa y edificios .vox ----------
-    const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function voxWarnings(p) {
       const w = [];
       if (p.check.floating) w.push(`${p.check.floating} pieza(s) en el aire`);
@@ -9854,7 +9854,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const MP_ORDER = TEAM_IDS, MP_IDLE = { m: [0, 0] }, MP_UPG_SECS = 5, MP_HASH_EVERY = 30, MP_TIMEOUT = 15000, MP_SNAP_CHUNK = 6000;
     // v10.13: dónde están las salas. Si el juego lo sirve el propio servidor, en él; en la web pública, en SALAS_FUERA (vacío: de móvil a móvil).
     // ?red=directa fuerza la conexión directa; ?red=ws://… vale para probar, solo con el juego abierto desde un archivo o en casa
-    const SALAS_FUERA = '';
+    const SALAS_FUERA = 'wss://voxel.cardeleven.myds.me/salas';
     const MP_SRV = (() => {
       const r = QS.get('red') || '';
       if (/^wss?:\/\//.test(r) && location.protocol !== 'https:') return r;
@@ -10191,8 +10191,37 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       MP.snapWait = performance.now(); MP.desync = true;
       MP.hostConn.send({ t: 'desync', k });   // lo avisa el cartel «Recuperando la partida…»
     }
+    // v11.2.1: la partida que pasa otro jugador no se pone sin mirarla. Los textos (valores y claves) solo pueden llevar letras, números y
+    // unos pocos signos: nada con lo que escribir HTML o estilos. Y los equipos, personajes y mapas tienen que existir.
+    const SNAP_TXT = /^[\p{L}\p{N} _#*|,:.$-]{0,60}$/u;
+    function snapLimpia(S) {
+      const mira = (v, n) => {
+        if (v === null || typeof v === 'boolean' || typeof v === 'number') return true;
+        if (typeof v === 'string') return SNAP_TXT.test(v);
+        if (typeof v !== 'object' || n > 60) return false;
+        if (Array.isArray(v)) { for (const x of v) if (!mira(x, n + 1)) return false; return true; }
+        for (const k of Object.keys(v)) if (!SNAP_TXT.test(k) || k in Object.prototype || !mira(v[k], n + 1)) return false;
+        return true;
+      };
+      const tramos = (r, a) => { if (!Array.isArray(r) || r.length % 2) return false; let p = 0; for (let i = 0; i < r.length; i += 2) { if (typeof r[i] !== 'number' || !Number.isInteger(r[i + 1]) || r[i + 1] < 1) return false; p += r[i + 1]; } return p === a.length; };
+      try {
+        if (!S || S.v !== MP_SIG || !Number.isInteger(S.k)) return false;
+        const { monu, ...R } = S; if (!mira(R, 0) || (monu !== undefined && !mira(JSON.parse(monu), 0))) return false;
+        if (!tramos(S.grid, grid) || !tramos(S.lying, lyingAt) || !tramos(S.hp, mpHp32) || (SEIS && !tramos(S.cd, cdAt))) return false;
+        const o = snapDecode(S.o), ids = o.teams.map(t => t.id);
+        if (new Set(ids).size !== ids.length || ids.join() !== teams.map(t => t.id).join() || o.sc[9] !== mapName) return false;
+        if (o.humans.some(id => !ids.includes(id)) || (o.aus || []).some(id => !ids.includes(id))) return false;
+        const pj = k => !k || (typeof k === 'string' && !(k in Object.prototype) && !!CHARS[k]);
+        return o.teams.every(t => t.label === TEAM_META[t.id].label && t.css === TEAM_META[t.id].css && Array.isArray(t.units) && t.units.length <= 40 && t.units.every(u => ids.includes(u.team) && pj(u.ch)) && (!t.offer || t.offer.every(pj)));
+      } catch (e) { return false; }
+    }
+    function snapMala() {   // no se usa: se pide a otro (en la sala directa solo la tiene el anfitrión, y se vuelve a pedir si sigue sin cuadrar)
+      MP.snapMalas = (MP.snapMalas || 0) + 1; console.warn('Voxel Squad: la partida que ha llegado no es válida y no se usa');
+      if (MP.srv) srvDi({ t: 'mala' }); else { MP.snapWait = 0; MP.desync = false; }
+    }
     function mpApplySnap(S) {
-      if (!MP || !MP.playing || S.v !== MP_SIG) return;
+      if (!MP || !MP.playing) return;
+      if (!snapLimpia(S)) { snapMala(); return; }
       juFin(); const wasActive = gameActive;
       mpRestore(S);
       for (const k of [...MP.buf.keys()]) if (k < S.k) MP.buf.delete(k);
@@ -10658,10 +10687,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       else if (m.t === 'lobby') { if (MP.playing) mpToLobby(); }
       else if (m.t === 'snap') {
         if (!MP.playing) return;
+        if (!Number.isInteger(m.n) || m.n < 1 || m.n > 999 || !Number.isInteger(m.i) || m.i < 0 || m.i >= m.n || typeof m.d !== 'string') return;   // v11.2.1
         if (!MP.snapParts || MP.snapParts.id !== m.id) MP.snapParts = { id: m.id, n: m.n, got: 0, parts: new Array(m.n) };
         const P = MP.snapParts;
         if (P.parts[m.i] == null) { P.parts[m.i] = m.d; P.got++; }
-        if (P.got === P.n) { MP.snapParts = null; mpApplySnap(JSON.parse(P.parts.join(''))); }
+        if (P.got === P.n) { MP.snapParts = null; let S = null; try { S = JSON.parse(P.parts.join('')); } catch (e) {} mpApplySnap(S); }
       }
       else if (m.t === 'fin') MP.fin = { k: m.k, why: m.why };
       else if (m.t === 'no' && /versiones distintas/.test(m.why || '') && !QS.has('nueva') && MP.code) { const q = new URLSearchParams(location.search); q.set('nueva', Date.now().toString(36)); location.replace(location.pathname + '?' + q + '#sala=' + MP.code); }
@@ -11284,7 +11314,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (WATCH) {
         const modeTxt = { gemas: 'busca gemas', caza: 'caza', huye: 'huye', esquiva: 'esquiva', demoler: 'derribando' };
-        watchBar.innerHTML = `<b style="color:#facc15">ESPECTADOR</b> · semilla ${currentSeed} · mapa ${mapName} · x${watchSpeed}${watchPaused ? ' · <b>PAUSA</b>' : ''}${suddenDeath ? ' · <b style="color:#f87171">MUERTE SÚBITA</b>' : ''}<br>` +
+        watchBar.innerHTML = `<b style="color:#facc15">ESPECTADOR</b> · semilla ${currentSeed} · mapa ${escHtml(mapName)} · x${watchSpeed}${watchPaused ? ' · <b>PAUSA</b>' : ''}${suddenDeath ? ' · <b style="color:#f87171">MUERTE SÚBITA</b>' : ''}<br>` +
           (ft ? `Cámara: <b style="color:${ft.css}">${ft.label}</b> (${sqName(ft)}${watchFocus === 'auto' ? ', líder' : ''}) · ${ft.size} unidades${ft.under > 0 ? ` (duros +${Math.round(DUROS * ft.under * 100)} %)` : ''}${effectsText(ft).length ? ' · ' + effectsText(ft).join(', ') : ''} · ${ft.wipeT > 0 ? 'reagrupándose ' + ft.wipeT.toFixed(0) + ' s' : (modeTxt[ft.mode] || ft.mode)}<br>` : '') +
           `<span style="color:#94a3b8">1-${TEAM_IDS.length} equipo · 0 líder · +/- velocidad · Espacio pausa · R repetir · N siguiente · G gráficos · F fps · rueda zoom</span>`;
       }
